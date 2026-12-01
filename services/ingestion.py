@@ -9,7 +9,6 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
-import streamlit as st
 
 from utils.dates import file_period, prior_range, range_label
 from utils.money import parse_money
@@ -112,11 +111,10 @@ def _load(sources: list[Source], kind: str) -> tuple[pd.DataFrame, LoadReport]:
     return df.reset_index(drop=True), rep
 
 
-@st.cache_resource(show_spinner="Reading exports…", max_entries=3)
-def load_dataset(signature: tuple, _tx_sources: list[Source], _item_sources: list[Source]) -> dict:
-    """Loaded once per distinct set of files (signature) and shared, not copied, across reruns."""
-    tx, tx_rep = _load(_tx_sources, "transactions") if _tx_sources else (pd.DataFrame(), None)
-    items, it_rep = _load(_item_sources, "items") if _item_sources else (pd.DataFrame(), None)
+def load_dataset(tx_sources: list[Source], item_sources: list[Source]) -> dict:
+    """Read, clean and aggregate a set of exports. Callers cache the result per signature() of the sources."""
+    tx, tx_rep = _load(tx_sources, "transactions") if tx_sources else (pd.DataFrame(), None)
+    items, it_rep = _load(item_sources, "items") if item_sources else (pd.DataFrame(), None)
     return {"tx": tx, "items": items, "tx_report": tx_rep, "items_report": it_rep,
             "daily": daily_table(tx) if not tx.empty else pd.DataFrame()}
 

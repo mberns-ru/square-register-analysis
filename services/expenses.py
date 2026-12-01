@@ -6,7 +6,6 @@ import re
 from datetime import date
 
 import pandas as pd
-import streamlit as st
 
 from utils.constants import FREQUENCIES
 
@@ -35,10 +34,10 @@ def sample_book(start: date) -> pd.DataFrame:
     return df[COLUMNS]
 
 
-def book() -> pd.DataFrame:
-    if "expenses" not in st.session_state:
-        st.session_state.expenses = empty_book()
-    df = st.session_state.expenses
+def normalize_book(df: pd.DataFrame | None) -> pd.DataFrame:
+    """The expense book with exactly COLUMNS, in order (missing Status -> Estimated, other gaps -> None)."""
+    if df is None:
+        return empty_book()
     for c in COLUMNS:
         if c not in df.columns:
             df[c] = "Estimated" if c == "Status" else None

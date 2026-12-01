@@ -27,9 +27,9 @@ st.set_page_config(page_title="Square Register Analysis", layout="wide", initial
                    page_icon=str(ROOT / "assets" / "favicon.png"))
 
 from frontend import theme as T  # noqa: E402
-from services.ingestion import Ctx, load_dataset, local_sources, signature  # noqa: E402
+from services.ingestion import Ctx, local_sources, signature  # noqa: E402
 from utils.dates import filter_range  # noqa: E402
-from services import auth  # noqa: E402
+from frontend import session  # noqa: E402
 from frontend.views import analyst, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
 
 settings.apply_query_params()  # ?theme=ocean etc. in the URL
@@ -44,10 +44,10 @@ LEGAL = {
 # ----------------------------------------------------------------------------
 # Accounts (Supabase). Without SUPABASE_URL / SUPABASE_ANON_KEY the app runs in local mode.
 # ----------------------------------------------------------------------------
-if auth.enabled():
-    if auth.current() is None or not auth.current().businesses:
+if session.auth_enabled():
+    if session.current_account() is None or not session.current_account().businesses:
         gate = (st.Page(login.render, title="Sign in", icon=":material/login:", url_path="signin", default=True)
-                if auth.current() is None else
+                if session.current_account() is None else
                 st.Page(login.render_first_business, title="Welcome", icon=":material/storefront:",
                         url_path="welcome", default=True))
         st.session_state._legal_pages = {**LEGAL, "home": gate}
@@ -81,7 +81,7 @@ st.session_state._pages = pages
 st.session_state._legal_pages = {**LEGAL, "home": pages["Overview"]}
 nav = st.navigation({"": list(pages.values()), "About": list(LEGAL.values())}, position="sidebar")
 login.sidebar_account()
-if not auth.enabled():
+if not session.auth_enabled():
     st.sidebar.caption("Local mode: accounts are off. Add Supabase keys to turn on sign-in.")
 
 with st.sidebar:
@@ -93,7 +93,7 @@ with st.sidebar:
 
 tx_src = [(f.name, f.getvalue()) for f in tx_files] if tx_files else local_sources("transactions")
 it_src = [(f.name, f.getvalue()) for f in item_files] if item_files else local_sources("items")
-ds = load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
+ds = session.load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
 tx_all, items_all, tx_rep, it_rep, daily_all = ds["tx"], ds["items"], ds["tx_report"], ds["items_report"], ds["daily"]
 
 if nav.url_path in ("settings", "privacy", "terms"):  # work with or without data loaded

@@ -6,12 +6,13 @@ import streamlit as st
 
 from frontend import theme as T
 from services.ingestion import Ctx, LoadReport
-from services.expenses import book, daily_allocation
+from frontend import session
+from services.expenses import daily_allocation
 from utils.export import to_csv_bytes
 
 
 def _pl(ctx: Ctx) -> pd.DataFrame:
-    exp = daily_allocation(book(), ctx.start, ctx.end)
+    exp = daily_allocation(session.expense_book(), ctx.start, ctx.end)
     tot = exp.sum(axis=1) if not exp.empty and exp.shape[1] else pd.Series(0.0, index=ctx.daily.index)
     pl = pd.DataFrame({
         "Net Sales": ctx.daily["Net Sales"],
@@ -141,7 +142,7 @@ def render(ctx: Ctx) -> None:
 
 def _pl_full_months(ctx: Ctx) -> pd.DataFrame:
     d = ctx.daily_all
-    exp = daily_allocation(book(), d.index.min().date(), d.index.max().date())
+    exp = daily_allocation(session.expense_book(), d.index.min().date(), d.index.max().date())
     tot = exp.sum(axis=1) if not exp.empty and exp.shape[1] else pd.Series(0.0, index=d.index)
     p = pd.DataFrame({"Net Sales": d["Net Sales"], "Fees": d["Processing Fees"], "Exp": tot})
     p["Profit"] = p["Net Sales"] - p["Fees"] - p["Exp"]

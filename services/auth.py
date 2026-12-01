@@ -1,57 +1,26 @@
-"""Supabase authentication for the dashboard.
+"""Supabase authentication: sign in, sign up, password reset, sign out and business membership.
 
-Configure with SUPABASE_URL and SUPABASE_ANON_KEY in .streamlit/secrets.toml (or environment variables).
-When they are missing the app runs in local mode without accounts.
-
-Each browser session gets its own Supabase client, so the signed-in user's token is used for every query and
-row-level security in the database limits them to their own business.
+Framework-free: every function takes the Supabase client to use and returns plain data, so the same code serves
+the Streamlit app (frontend/session.py keeps one client per browser session) and, later, the API (one client per
+request). The client must carry the signed-in user's token so row-level security limits them to their own
+business; never pass a client built with the service_role key.
 """
 
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass, field
-
-import streamlit as st
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD = 8
 
 
-def _setting(name: str) -> str | None:
-    v = os.environ.get(name)
-    if v:
-        return v
-    try:
-        return st.secrets.get(name)  # type: ignore[no-any-return]
-    except Exception:  # noqa: BLE001  (no secrets file)
-        return None
-
-
-def config() -> tuple[str, str] | None:
-    url = _setting("SUPABASE_URL")
-    key = _setting("SUPABASE_ANON_KEY") or _setting("SUPABASE_KEY")
-    return (url, key) if url and key else None
-
-
-def enabled() -> bool:
-    return config() is not None
-
-
-def _make_client(url: str, key: str):
+def make_client(url: str, key: str):
+    """A Supabase client for one user session (publishable/anon key only)."""
     from supabase import ClientOptions, create_client
 
     return create_client(url, key, options=ClientOptions(auto_refresh_token=True, persist_session=False,
                                                       postgrest_client_timeout=30))
-
-
-def client():
-    """This session's Supabase client (carries the signed-in user's token)."""
-    if "_sb" not in st.session_state:
-        url, key = config()  # type: ignore[misc]
-        st.session_state._sb = _make_client(url, key)
-    return st.session_state._sb
 
 
 @dataclass
@@ -61,11 +30,10 @@ class Account:
     full_name: str = ""
     businesses: list[dict] = field(default_factory=list)  # [{business_id, name, role}]
 
-    @property
-    def business(self) -> dict | None:
-        bid = st.session_state.get("business_id")
+    def business(self, business_id: str | None = None) -> dict | None:
+        """The business with this id, else the first one the user belongs to."""
         for b in self.businesses:
-            if b["business_id"] == bid:
+            if b["business_id"] == business_id:
                 return b
         return self.businesses[0] if self.businesses else None
 
@@ -106,18 +74,18 @@ def _validate_email(email: str) -> str:
 
 
 # Actions ------------------------------------------------------------------------------------------------
-def sign_in(email: str, password: str) -> Account:
+def sign_in(client, email: str, password: str) -> Account:
     email = _validate_email(email)
     if not password:
         raise AuthError("Please enter your password.")
     try:
-        res = client().auth.sign_in_with_password({"email": email, "password": password})
+        res = client.auth.sign_in_with_password({"email": email, "password": password})
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
-    return _start_session(res.user)
+    return load_account(client, res.user)
 
 
-def sign_up(email: str, password: str, confirm: str, full_name: str, business_name: str) -> Account | None:
+def sign_up(client, email: str, password: str, confirm: str, full_name: str, business_name: str) -> Account | None:
     """Returns the account if signed in right away, or None if Supabase asks the user to confirm their email."""
     email = _validate_email(email)
     if not full_name.strip():
@@ -129,7 +97,7 @@ def sign_up(email: str, password: str, confirm: str, full_name: str, business_na
     if password != confirm:
         raise AuthError("Passwords don't match.")
     try:
-        res = client().auth.sign_up({
+        res = client.auth.sign_up({
             "email": email, "password": password,
             # read by the handle_new_user() trigger, which creates the profile and the business
             "options": {"data": {"full_name": full_name.strip(), "business_name": business_name.strip()}},
@@ -141,55 +109,54 @@ def sign_up(email: str, password: str, confirm: str, full_name: str, business_na
         raise AuthError("An account with this email already exists. Try signing in.")
     if res.session is None:
         return None
-    return _start_session(res.user)
+    return load_account(client, res.user)
 
 
-def send_reset_code(email: str) -> None:
+def send_reset_code(client, email: str) -> None:
     email = _validate_email(email)
     try:
-        client().auth.reset_password_for_email(email)
+        client.auth.reset_password_for_email(email)
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
 
 
-def reset_password(email: str, code: str, new_password: str, confirm: str) -> Account:
+def reset_password(client, email: str, code: str, new_password: str, confirm: str) -> Account:
     email = _validate_email(email)
     if len(new_password) < MIN_PASSWORD:
         raise AuthError(f"Password must be at least {MIN_PASSWORD} characters.")
     if new_password != confirm:
         raise AuthError("Passwords don't match.")
     try:
-        res = client().auth.verify_otp({"email": email, "token": code.strip(), "type": "recovery"})
-        client().auth.update_user({"password": new_password})
+        res = client.auth.verify_otp({"email": email, "token": code.strip(), "type": "recovery"})
+        client.auth.update_user({"password": new_password})
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
-    return _start_session(res.user)
+    return load_account(client, res.user)
 
 
-def sign_out() -> None:
+def sign_out(client) -> None:
+    """End the session on the server. Never raises: signing out locally must always work."""
     try:
-        client().auth.sign_out()
+        client.auth.sign_out()
     except Exception:  # noqa: BLE001
         pass
-    for k in ("_sb", "account", "business_id", "auth_mode", "analyst_log"):
-        st.session_state.pop(k, None)
 
 
-def create_business(name: str) -> None:
-    acct = current()
+def create_business(client, acct: Account, name: str) -> None:
+    """Create a business owned by acct (a database trigger adds the owner membership), then reload memberships."""
     if not name.strip():
         raise AuthError("Please enter your business name.")
     try:
-        client().table("businesses").insert({"name": name.strip(), "created_by": acct.user_id}).execute()
+        client.table("businesses").insert({"name": name.strip(), "created_by": acct.user_id}).execute()
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
-    refresh_businesses()
+    refresh_businesses(client, acct)
 
 
-def refresh_businesses() -> None:
-    acct = current()
+def refresh_businesses(client, acct: Account) -> None:
+    """Reload acct.businesses: [{business_id, name, role}] sorted by name."""
     try:
-        rows = (client().table("business_members")
+        rows = (client.table("business_members")
                 .select("role, businesses(business_id, name)")
                 .eq("user_id", acct.user_id).execute().data) or []
     except Exception as e:  # noqa: BLE001
@@ -199,16 +166,10 @@ def refresh_businesses() -> None:
          for r in rows if r.get("businesses")], key=lambda b: b["name"].lower())
 
 
-def _start_session(user) -> Account:
+def load_account(client, user) -> Account:
+    """Build the Account for a Supabase user, with their business memberships."""
     meta = getattr(user, "user_metadata", None) or {}
     acct = Account(user_id=str(user.id), email=user.email or "",
                    full_name=meta.get("full_name") or meta.get("name") or "")
-    st.session_state.account = acct
-    refresh_businesses()
-    if acct.businesses and st.session_state.get("business_id") not in {b["business_id"] for b in acct.businesses}:
-        st.session_state.business_id = acct.businesses[0]["business_id"]
+    refresh_businesses(client, acct)
     return acct
-
-
-def current() -> Account | None:
-    return st.session_state.get("account")

@@ -11,7 +11,8 @@ from frontend import theme as T
 from services.ingestion import Ctx
 from utils.constants import WEEKDAYS
 from utils.dates import filter_range
-from services.expenses import book, daily_allocation
+from frontend import session
+from services.expenses import daily_allocation
 from frontend.views import analyst
 
 
@@ -68,7 +69,7 @@ def render(ctx: Ctx) -> None:
 
     net, txns = d["Net Sales"].sum(), d["Transactions"].sum()
     p_net, p_txns = prior["Net Sales"].sum(), prior["Transactions"].sum()
-    exp = daily_allocation(book(), ctx.start, ctx.end)
+    exp = daily_allocation(session.expense_book(), ctx.start, ctx.end)
     exp_total = float(exp.values.sum()) if not exp.empty else 0.0
     profit = net - d["Processing Fees"].sum() - exp_total
 

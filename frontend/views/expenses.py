@@ -9,13 +9,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from frontend import session
 from frontend import theme as T
-from services.analyst.service import api_key, claude_available
+from services.analyst.service import claude_available
+from services.expenses import daily_allocation, draft_from_text, draft_summary, empty_book, sample_book
 from services.ingestion import Ctx
 from utils.constants import EXPENSE_CATEGORIES, FREQUENCIES, STATUSES
 from utils.export import to_csv_bytes
-from services.expenses import (book, daily_allocation, draft_from_text,
-                           draft_summary, empty_book, sample_book)
 
 LINE_COLS = ["Item", "Qty", "Unit price", "Category", "Source"]
 
@@ -24,7 +24,7 @@ def _claude_extract(text: str | None, file) -> dict | None:
     """Ask Claude to read a purchase description or receipt into structured lines."""
     import anthropic
 
-    client = anthropic.Anthropic(api_key=api_key())
+    client = anthropic.Anthropic(api_key=session.anthropic_key())
     content = []
     if file is not None:
         data = base64.standard_b64encode(file.getvalue()).decode()
@@ -79,14 +79,14 @@ def _capture_panel(ctx: Ctx) -> None:
     if go_ and (text.strip() or receipt is not None):
         st.session_state.exp_chat.append(("user", text.strip() or f"(receipt: {receipt.name})"))
         d = None
-        if claude_available():
+        if claude_available(session.anthropic_key()):
             try:
                 d = _claude_extract(text, receipt)
                 d["text"] = text
             except Exception as e:  # noqa: BLE001
                 st.session_state.exp_chat.append(("assistant", f"Claude couldn't read that ({e}); using the built-in parser."))
         if d is None:
-            d = draft_from_text(text, book()) if text.strip() else {"lines": [], "vendor": "", "stated_total": None}
+            d = draft_from_text(text, session.expense_book()) if text.strip() else {"lines": [], "vendor": "", "stated_total": None}
         _start_draft(d, receipt.name if receipt is not None else None)
         lines = st.session_state.draft["lines"]
         need = lines["Unit price"].isna().sum()
@@ -96,7 +96,7 @@ def _capture_panel(ctx: Ctx) -> None:
             msg += f" {hist} price{'s' if hist > 1 else ''} came from your last invoice."
         if need:
             msg += f" {need} still need{'s' if need == 1 else ''} a price — fill {'it' if need == 1 else 'them'} in on the draft."
-        if receipt is not None and not claude_available():
+        if receipt is not None and not claude_available(session.anthropic_key()):
             msg += " I attached the receipt; add an API key to have it read automatically."
         st.session_state.exp_chat.append(("assistant", msg))
         st.rerun()
@@ -153,7 +153,7 @@ def _draft_panel() -> None:
                          "Amount": round(float(gap), 2), "Frequency": "One-time", "Start Date": d["date"].date(),
                          "End Date": None, "Status": "Estimated"})
         if rows:
-            st.session_state.expenses = pd.concat([book(), pd.DataFrame(rows)], ignore_index=True)
+            st.session_state.expenses = pd.concat([session.expense_book(), pd.DataFrame(rows)], ignore_index=True)
             st.session_state.exp_chat.append(("assistant", f"Posted {len(rows)} line(s) to the books, "
                                                            f"{T.money(sum(r['Amount'] for r in rows), 2)} total."))
         st.session_state.draft = None
@@ -171,7 +171,7 @@ def render(ctx: Ctx) -> None:
     with right, st.container(key="card_draft"):
         _draft_panel()
 
-    exp = book()
+    exp = session.expense_book()
     alloc = daily_allocation(exp, ctx.start, ctx.end)
     total = float(alloc.values.sum()) if not alloc.empty else 0.0
     counts = exp["Status"].value_counts() if not exp.empty else pd.Series(dtype=int)
@@ -194,7 +194,7 @@ def render(ctx: Ctx) -> None:
             s1, s2 = st.columns(2)
             if s1.button("Sample data", type="secondary", width="stretch",
                          help="Load placeholder cafe expenses, all marked Estimated"):
-                st.session_state.expenses = pd.concat([book(), sample_book(ctx.tx_all["Day"].min().date()
+                st.session_state.expenses = pd.concat([session.expense_book(), sample_book(ctx.tx_all["Day"].min().date()
                                                                            if ctx.has_tx else ctx.start)],
                                                       ignore_index=True)
                 st.rerun()

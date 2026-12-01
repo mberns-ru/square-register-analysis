@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import streamlit as st
 
-from services import auth
+from frontend import session
 from frontend import theme as T
+from services import auth
 
 MODES = {"signin": "Sign in", "signup": "Create account"}
 
@@ -66,7 +67,7 @@ def _signin() -> None:
     if go:
         try:
             with st.spinner("Signing in…"):
-                auth.sign_in(email, pw)
+                session.sign_in(email, pw)
             st.session_state.pop("si_no_account", None)
             st.rerun()
         except auth.AuthError as e:
@@ -98,7 +99,7 @@ def _signup() -> None:
     if go:
         try:
             with st.spinner("Creating your account…"):
-                acct = auth.sign_up(email, pw, pw2, name, biz)
+                acct = session.sign_up(email, pw, pw2, name, biz)
             if acct is None:
                 st.session_state.auth_notice = (f"Almost done! We sent a confirmation link to {email.strip()}. "
                                                 f"Click it, then sign in here.")
@@ -121,7 +122,7 @@ def _reset() -> None:
             go = st.form_submit_button("Email me a code", width="stretch")
         if go:
             try:
-                auth.send_reset_code(email)
+                session.send_reset_code(email)
                 st.session_state.reset_sent_to = email.strip().lower()
                 st.rerun()
             except auth.AuthError as e:
@@ -136,7 +137,7 @@ def _reset() -> None:
             go = st.form_submit_button("Set new password and sign in", width="stretch")
         if go:
             try:
-                auth.reset_password(sent, code, pw, pw2)
+                session.reset_password(sent, code, pw, pw2)
                 st.session_state.pop("reset_sent_to", None)
                 st.rerun()
             except auth.AuthError as e:
@@ -181,7 +182,7 @@ def render() -> None:
 def render_first_business() -> None:
     """Shown to a signed-in user who doesn't belong to any business yet."""
     _hide_sidebar()
-    acct = auth.current()
+    acct = session.current_account()
     _, mid, _ = st.columns([1, 1.3, 1])
     with mid, st.container(key="card_firstbiz"):
         T.card_header(f"Welcome{', ' + acct.full_name.split()[0] if acct.full_name else ''}!",
@@ -191,27 +192,27 @@ def render_first_business() -> None:
             go = st.form_submit_button("Create business", width="stretch")
         if go:
             try:
-                auth.create_business(name)
+                session.create_business(name)
                 st.rerun()
             except auth.AuthError as e:
                 _error(e)
         from frontend.views import legal
         legal.footer_links()
         if st.button("Sign out", type="tertiary"):
-            auth.sign_out()
+            session.sign_out()
             st.rerun()
 
 
 def sidebar_account() -> None:
     """Account box in the sidebar: who's signed in, which business, sign out."""
-    acct = auth.current()
+    acct = session.current_account()
     if acct is None:
         return
     with st.sidebar:
         st.markdown('<div style="height:4px"></div>', unsafe_allow_html=True)
         with st.container(key="sb_account"):
             initials = "".join(w[0] for w in (acct.full_name or acct.email).split()[:2]).upper()
-            biz = acct.business
+            biz = session.current_business()
             st.markdown(
                 f'<div style="display:flex;align-items:center;gap:10px">'
                 f'<div style="width:34px;height:34px;border-radius:50%;background:#fff;color:{T.INDIGO};'
@@ -225,5 +226,5 @@ def sidebar_account() -> None:
                 names = {b["business_id"]: b["name"] for b in acct.businesses}
                 st.selectbox("Business", ids, format_func=names.get, key="business_id")
             if st.button("Sign out", key="sign_out", type="secondary", width="stretch", icon=":material/logout:"):
-                auth.sign_out()
+                session.sign_out()
                 st.rerun()

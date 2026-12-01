@@ -1,6 +1,6 @@
 """AI analyst: turns a plain-language question into calls to approved metric functions.
 
-If ANTHROPIC_API_KEY is set (env or Streamlit secrets) and the `anthropic` package is installed, Claude picks
+If an Anthropic API key is passed in and the `anthropic` package is installed, Claude picks
 which approved functions to call via tool use. Otherwise a built-in rule-based planner does it. Either way the
 answer only ever contains numbers returned by approved functions, and lists every call it made.
 """
@@ -254,19 +254,8 @@ def answer_rule_based(q: str, m: Metrics, default: Period, data_min: date, data_
 
 
 # Claude-backed planner ----------------------------------------------------------------
-def api_key() -> str | None:
-    k = os.environ.get("ANTHROPIC_API_KEY")
-    if k:
-        return k
-    try:
-        import streamlit as st
-        return st.secrets.get("ANTHROPIC_API_KEY")  # type: ignore[no-any-return]
-    except Exception:  # noqa: BLE001
-        return None
-
-
-def claude_available() -> bool:
-    if not api_key():
+def claude_available(api_key: str | None) -> bool:
+    if not api_key:
         return False
     try:
         import anthropic  # noqa: F401
@@ -285,10 +274,11 @@ def _jsonable(x):
     return x
 
 
-def answer_claude(q: str, m: Metrics, default: Period, data_min: date, data_max: date, history: list[dict]) -> Answer:
+def answer_claude(q: str, m: Metrics, default: Period, data_min: date, data_max: date, history: list[dict],
+                  api_key: str) -> Answer:
     import anthropic
 
-    client = anthropic.Anthropic(api_key=api_key())
+    client = anthropic.Anthropic(api_key=api_key)
     model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
     system = (
         "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, "
@@ -324,10 +314,11 @@ def answer_claude(q: str, m: Metrics, default: Period, data_min: date, data_max:
 
 
 def ask(q: str, m: Metrics, default: Period, data_min: date, data_max: date, window: int,
-        history: list[dict] | None = None, use_claude: bool = True) -> Answer:
-    if use_claude and claude_available():
+        history: list[dict] | None = None, api_key: str | None = None) -> Answer:
+    """Answer with Claude when an API key is given (falling back to the rule-based planner on any error)."""
+    if claude_available(api_key):
         try:
-            return answer_claude(q, m, default, data_min, data_max, history or [])
+            return answer_claude(q, m, default, data_min, data_max, history or [], api_key)
         except Exception as e:  # noqa: BLE001
             a = answer_rule_based(q, m, default, data_min, data_max, window)
             a.text += f"\n\n_(Claude was unavailable: {e}; answered with the built-in planner.)_"

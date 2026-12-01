@@ -29,11 +29,9 @@ def sources(data_dir, kind: str) -> list[tuple]:
 
 @pytest.fixture(scope="session")
 def dataset(data_dir) -> dict:
-    """What app.py gets from load_dataset(), built from the undecorated loaders (no Streamlit cache)."""
-    from services.ingestion import _load, daily_table
-    tx, tx_rep = _load(sources(data_dir, "transactions"), "transactions")
-    items, it_rep = _load(sources(data_dir, "items"), "items")
-    return {"tx": tx, "items": items, "tx_report": tx_rep, "items_report": it_rep, "daily": daily_table(tx)}
+    """What app.py gets: services.ingestion.load_dataset (the app only adds a Streamlit cache around it)."""
+    from services.ingestion import load_dataset
+    return load_dataset(sources(data_dir, "transactions"), sources(data_dir, "items"))
 
 
 def build_ctx(ds: dict, start: date, end: date, window: int = 7):

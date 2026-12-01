@@ -281,7 +281,7 @@ services/               business logic
   ingestion.py          CSV ingestion, cleaning, daily aggregates, Ctx
   metrics.py            approved metric functions (the analyst's only data access)
   expenses.py           expense book, allocation by day, purchase drafting
-  auth.py               Supabase sign-in, sign-up, password reset, business membership
+  auth.py               Supabase sign-in, sign-up, password reset, business membership (client passed in)
   analyst/service.py    question → metric calls (Claude tool use or rule-based)
   analyst/rule_based.py, analyst/llm/{base,anthropic,openai_compat,router}.py          (placeholders)
   ml/{base,registry,seasonal_blend,anomaly_zscore}.py                                (placeholders)
@@ -291,6 +291,7 @@ utils/                  pure helpers, no app imports: constants, money, dates, t
 frontend/               Streamlit UI
   app.py                navigation, sidebar filters, data loading
   theme.py              colors, CSS, Plotly template, card helpers
+  session.py            per-session state: settings, dataset cache, Supabase client and account, expense book
   views/                one module per page
 supabase/migrations/    SQL schema: tables, views, row-level security
 tests/                  (placeholder)

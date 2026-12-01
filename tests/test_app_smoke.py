@@ -60,9 +60,10 @@ def _page_script(page: str, data_dir: str, root: str) -> None:
     import streamlit as st
 
     from frontend import theme as T
+    from frontend.session import load_dataset
     from frontend.views import analyst
     from services.expenses import sample_book
-    from services.ingestion import load_dataset, signature
+    from services.ingestion import signature
     from tests.conftest import LAST_90, build_ctx
 
     d = Path(data_dir)

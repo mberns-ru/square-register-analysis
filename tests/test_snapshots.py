@@ -127,9 +127,10 @@ def test_expense_allocation():
 
 
 def test_profit_and_loss(dataset, monkeypatch):
+    from frontend import session
     from frontend.views import reports
     from services.expenses import sample_book
-    monkeypatch.setattr(reports, "book", lambda: sample_book(date(2024, 9, 1)))
+    monkeypatch.setattr(session, "expense_book", lambda: sample_book(date(2024, 9, 1)))
     out = {"pl_last_90": reports._pl(build_ctx(dataset, *LAST_90)),
            "pl_full_months": reports._pl_full_months(build_ctx(dataset, *LAST_90))}
     assert_snapshot("profit_and_loss", out)
