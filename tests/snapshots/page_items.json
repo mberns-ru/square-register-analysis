@@ -1,0 +1,291 @@
+{
+ "markdown": [
+  "<p class=\"card-title\"><span style=\"color:#5B5BD6\">✦</span> AI analyst</p><p class=\"card-sub\">Ask about your sales in plain language. Answers use only approved metrics and show their dates.</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Approved metrics only</span><span>8 functions</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Every answer traceable</span><span>calls + dates shown</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Scoped to this business</span><span>read-only</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Logged</span><span>0 questions</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#F6BF9E\"></div></div></div>",
+  "**Approved functions**",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">metric_total</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Total of one metric over a date range. Net sales include refunds netted against payments.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">metric_by</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">One metric broken down by a dimension over a date range.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">compare_periods</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Compare one metric between period A and period B, optionally broken down by a dimension.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">top_items</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Top N items over a date range ranked by net sales or units.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">item_movers</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Items whose net sales changed most between period A and period B.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">anomalies</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Days whose net sales were unusually high or low against the trailing rolling baseline.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">refunds_by_reason</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Refund count and amount grouped by refund reason over a date range.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">best_worst_days</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Best and worst trading days (by net sales) in a date range, excluding closed days.</div></div>",
+  "<div class=\"page-h\"><h1>Item performance</h1><span class=\"sub\">Jun 3, 2026 – Aug 31, 2026</span></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Units sold</div><div class=\"num\">4,611</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Item net sales</div><div class=\"num\">$22,027</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Est. item margin</div><div class=\"num\">$15,419</div><div class=\"dlt pos\">70% of net</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Distinct items</div><div class=\"num\">13</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Flagged items</div><div class=\"num\">1</div><div class=\"dlt neg\">sell well, earn little</div></div>",
+  "",
+  "<p class=\"card-title\">Top items</p><p class=\"card-sub\">Ranked over the selected period</p>",
+  "<div class=\"legend\"><span><i style=\"background:#5B5BD6\"></i>Item</span><span><i style=\"background:#EE8A4E\"></i>Flagged: high volume, low margin per unit</span></div>",
+  "<p class=\"card-title\">Category share</p><p class=\"card-sub\">Item net sales</p>",
+  "<p class=\"card-title\">Sells well, earns little</p><p class=\"card-sub\">Top-quartile volume, bottom-quartile margin per unit</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Drip Coffee</span><span>566 units · $1.92/unit</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div>",
+  "<p class=\"card-title\">Item trend</p><p class=\"card-sub\">Daily units, 7-day rolling average</p>",
+  "<p class=\"card-title\">Every item</p><p class=\"card-sub\">Units, sales and estimated margin. Margin uses the cost % per category below.</p>"
+ ],
+ "captions": [
+  "Built-in planner. Set ANTHROPIC_API_KEY to have Claude plan the calls.",
+  "Ingredient and packaging cost as a share of each category's net sales. Square exports don't include costs, so these are estimates until ingredient costing is added."
+ ],
+ "info": [],
+ "dataframes": [
+  {
+   "columns": [
+    "Category",
+    "Item",
+    "Units",
+    "Avg price",
+    "Net",
+    "Discounts",
+    "Est. margin",
+    "Margin / unit",
+    "Flag"
+   ],
+   "index": [
+    10,
+    5,
+    0,
+    8,
+    1,
+    6,
+    7,
+    9,
+    11,
+    3,
+    4,
+    2,
+    12
+   ],
+   "data": [
+    [
+     "Coffee",
+     "Latte",
+     771,
+     5.21978,
+     4024.45,
+     -23.3,
+     2817.115,
+     3.653846,
+     false
+    ],
+    [
+     "Food",
+     "Breakfast Sandwich",
+     336,
+     7.914315,
+     2659.21,
+     -11.99,
+     1861.447,
+     5.540021,
+     false
+    ],
+    [
+     "Coffee",
+     "Americano",
+     504,
+     3.729643,
+     1879.74,
+     -10.26,
+     1315.818,
+     2.61075,
+     false
+    ],
+    [
+     "Bakery",
+     "Croissant",
+     460,
+     3.922239,
+     1804.23,
+     -12.77,
+     1262.961,
+     2.745567,
+     false
+    ],
+    [
+     "Food",
+     "Avocado Toast",
+     190,
+     9.43,
+     1791.7,
+     -13.3,
+     1254.19,
+     6.601,
+     false
+    ],
+    [
+     "Tea",
+     "Chai Latte",
+     331,
+     4.960725,
+     1642.0,
+     -13.0,
+     1149.4,
+     3.472508,
+     false
+    ],
+    [
+     "Coffee",
+     "Cold Brew",
+     361,
+     4.473823,
+     1615.05,
+     -9.45,
+     1130.535,
+     3.131676,
+     false
+    ],
+    [
+     "Coffee",
+     "Drip Coffee",
+     566,
+     2.736184,
+     1548.68,
+     -7.82,
+     1084.076,
+     1.915329,
+     true
+    ],
+    [
+     "Tea",
+     "Matcha Latte",
+     230,
+     5.719739,
+     1315.54,
+     -6.96,
+     920.878,
+     4.003817,
+     false
+    ],
+    [
+     "Drinks",
+     "Berry Smoothie",
+     173,
+     6.451156,
+     1116.05,
+     -8.45,
+     781.235,
+     4.515809,
+     false
+    ],
+    [
+     "Bakery",
+     "Blueberry Muffin",
+     307,
+     3.479479,
+     1068.2,
+     -6.3,
+     747.74,
+     2.435635,
+     false
+    ],
+    [
+     "Bakery",
+     "Bagel",
+     262,
+     3.236221,
+     847.89,
+     -3.61,
+     593.523,
+     2.265355,
+     false
+    ],
+    [
+     "(none)",
+     "Seasonal Special",
+     120,
+     5.955,
+     714.6,
+     -5.4,
+     500.22,
+     4.1685,
+     false
+    ]
+   ]
+  },
+  {
+   "columns": [
+    "Category",
+    "Cost %"
+   ],
+   "index": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "data": [
+    [
+     "(none)",
+     30.0
+    ],
+    [
+     "Bakery",
+     30.0
+    ],
+    [
+     "Coffee",
+     30.0
+    ],
+    [
+     "Drinks",
+     30.0
+    ],
+    [
+     "Food",
+     30.0
+    ],
+    [
+     "Tea",
+     30.0
+    ]
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "sha": "074acfb9595956e3",
+   "traces": [
+    {
+     "type": "bar",
+     "name": null,
+     "n": null
+    }
+   ]
+  },
+  {
+   "sha": "e9b217a9ddb6420f",
+   "traces": [
+    {
+     "type": "pie",
+     "name": null,
+     "n": null
+    }
+   ]
+  },
+  {
+   "sha": "216ea0a717c5bf8f",
+   "traces": [
+    {
+     "type": "scatter",
+     "name": "Americano",
+     "n": 90
+    },
+    {
+     "type": "scatter",
+     "name": "Breakfast Sandwich",
+     "n": 90
+    },
+    {
+     "type": "scatter",
+     "name": "Latte",
+     "n": 90
+    }
+   ]
+  }
+ ]
+}

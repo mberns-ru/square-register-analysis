@@ -1,0 +1,461 @@
+{
+ "markdown": [
+  "<p class=\"card-title\"><span style=\"color:#5B5BD6\">✦</span> AI analyst</p><p class=\"card-sub\">Ask about your sales in plain language. Answers use only approved metrics and show their dates.</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Approved metrics only</span><span>8 functions</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Every answer traceable</span><span>calls + dates shown</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Scoped to this business</span><span>read-only</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Logged</span><span>0 questions</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#F6BF9E\"></div></div></div>",
+  "**Approved functions**",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">metric_total</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Total of one metric over a date range. Net sales include refunds netted against payments.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">metric_by</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">One metric broken down by a dimension over a date range.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">compare_periods</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Compare one metric between period A and period B, optionally broken down by a dimension.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">top_items</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Top N items over a date range ranked by net sales or units.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">item_movers</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Items whose net sales changed most between period A and period B.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">anomalies</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Days whose net sales were unusually high or low against the trailing rolling baseline.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">refunds_by_reason</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Refund count and amount grouped by refund reason over a date range.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">best_worst_days</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Best and worst trading days (by net sales) in a date range, excluding closed days.</div></div>",
+  "<div class=\"page-h\"><h1>Refunds</h1><span class=\"sub\">Jun 3, 2026 – Aug 31, 2026</span></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Refunded</div><div class=\"num\">$238.61</div><div class=\"dlt pos\">-6% vs prior</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Refunds</div><div class=\"num\">32</div><div class=\"dlt \">36 in prior period</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Refund rate</div><div class=\"num\">1.08%</div><div class=\"dlt \">of net sales</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Same-day refunds</div><div class=\"num\">28%</div><div class=\"dlt \">likely ring-up mistakes</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Matched to payment</div><div class=\"num\">100%</div><div class=\"dlt \">0 partial refunds</div></div>",
+  "",
+  "<p class=\"card-title\">Refunds over time</p><p class=\"card-sub\">Monthly amount refunded and count</p>",
+  "<p class=\"card-title\">Why refunds happen</p><p class=\"card-sub\">By reason, amount refunded</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Customer complaint</span><span>$95 · 11</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>(no reason)</span><span>$55 · 7</span></div><div class=\"track\"><div class=\"fill\" style=\"width:58.3%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Duplicate charge</span><span>$47 · 8</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.7%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Wrong order</span><span>$42 · 6</span></div><div class=\"track\"><div class=\"fill\" style=\"width:43.9%;background:#F6BF9E\"></div></div></div>",
+  "<p class=\"card-title\">When refunds happen</p><p class=\"card-sub\">Count by daypart, selected period</p>",
+  "<p class=\"card-title\">Refund log</p><p class=\"card-sub\">Each refund linked to its original payment</p>"
+ ],
+ "captions": [
+  "Built-in planner. Set ANTHROPIC_API_KEY to have Claude plan the calls."
+ ],
+ "info": [],
+ "dataframes": [
+  {
+   "columns": [
+    "Day",
+    "Time",
+    "Amount",
+    "Reason",
+    "Original",
+    "Paid on",
+    "Days to refund",
+    "Staff",
+    "Payment ID"
+   ],
+   "index": [
+    31,
+    30,
+    29,
+    28,
+    26,
+    27,
+    25,
+    22,
+    24,
+    23,
+    21,
+    20,
+    19,
+    18,
+    17,
+    16,
+    15,
+    14,
+    13,
+    12,
+    11,
+    9,
+    10,
+    8,
+    7,
+    6,
+    5,
+    4,
+    2,
+    3,
+    1,
+    0
+   ],
+   "data": [
+    [
+     "2026-08-31T00:00:00",
+     "17:33:00",
+     2.75,
+     "Duplicate charge",
+     2.75,
+     "2026-08-28T00:00:00",
+     3,
+     "Robin Park",
+     "PAY0026116"
+    ],
+    [
+     "2026-08-28T00:00:00",
+     "09:20:00",
+     5.25,
+     "Customer complaint",
+     5.25,
+     "2026-08-27T00:00:00",
+     1,
+     "Sam Ortiz",
+     "PAY0026095"
+    ],
+    [
+     "2026-08-28T00:00:00",
+     "12:20:00",
+     3.5,
+     "Wrong order",
+     3.5,
+     "2026-08-27T00:00:00",
+     1,
+     "Robin Park",
+     "PAY0026092"
+    ],
+    [
+     "2026-08-27T00:00:00",
+     "08:35:00",
+     9.0,
+     "Duplicate charge",
+     9.0,
+     "2026-08-25T00:00:00",
+     2,
+     "Robin Park",
+     "PAY0026029"
+    ],
+    [
+     "2026-08-26T00:00:00",
+     "14:39:00",
+     2.75,
+     "(no reason)",
+     2.75,
+     "2026-08-23T00:00:00",
+     3,
+     "Robin Park",
+     "PAY0025971"
+    ],
+    [
+     "2026-08-25T00:00:00",
+     "14:26:00",
+     5.75,
+     "Customer complaint",
+     5.75,
+     "2026-08-23T00:00:00",
+     2,
+     "Robin Park",
+     "PAY0025992"
+    ],
+    [
+     "2026-08-18T00:00:00",
+     "13:01:00",
+     6.5,
+     "Wrong order",
+     6.5,
+     "2026-08-16T00:00:00",
+     2,
+     "Sam Ortiz",
+     "PAY0025741"
+    ],
+    [
+     "2026-08-15T00:00:00",
+     "13:05:00",
+     7.95,
+     "Duplicate charge",
+     7.95,
+     "2026-08-14T00:00:00",
+     1,
+     "Sam Ortiz",
+     "PAY0025627"
+    ],
+    [
+     "2026-08-14T00:00:00",
+     "13:07:08",
+     4.5,
+     "Customer complaint",
+     4.5,
+     "2026-08-14T00:00:00",
+     0,
+     "Robin Park",
+     "PAY0025671"
+    ],
+    [
+     "2026-08-14T00:00:00",
+     "09:53:07",
+     3.25,
+     "Duplicate charge",
+     3.25,
+     "2026-08-14T00:00:00",
+     0,
+     "Jules Moreau",
+     "PAY0025656"
+    ],
+    [
+     "2026-08-13T00:00:00",
+     "14:16:00",
+     3.75,
+     "Customer complaint",
+     3.75,
+     "2026-08-10T00:00:00",
+     3,
+     "Jules Moreau",
+     "PAY0025508"
+    ],
+    [
+     "2026-08-11T00:00:00",
+     "09:41:00",
+     26.75,
+     "Customer complaint",
+     26.75,
+     "2026-08-09T00:00:00",
+     2,
+     "Kai Lennox",
+     "PAY0025484"
+    ],
+    [
+     "2026-08-11T00:00:00",
+     "11:08:00",
+     9.2,
+     "Customer complaint",
+     9.2,
+     "2026-08-09T00:00:00",
+     2,
+     "Sam Ortiz",
+     "PAY0025459"
+    ],
+    [
+     "2026-08-09T00:00:00",
+     "09:08:00",
+     4.5,
+     "Customer complaint",
+     4.5,
+     "2026-08-08T00:00:00",
+     1,
+     "Kai Lennox",
+     "PAY0025427"
+    ],
+    [
+     "2026-08-07T00:00:00",
+     "08:54:23",
+     6.5,
+     "(no reason)",
+     6.5,
+     "2026-08-07T00:00:00",
+     0,
+     "Robin Park",
+     "PAY0025412"
+    ],
+    [
+     "2026-08-04T00:00:00",
+     "10:58:32",
+     3.5,
+     "Wrong order",
+     3.5,
+     "2026-08-04T00:00:00",
+     0,
+     "Robin Park",
+     "PAY0025309"
+    ],
+    [
+     "2026-08-03T00:00:00",
+     "16:28:00",
+     6.0,
+     "Duplicate charge",
+     6.0,
+     "2026-08-02T00:00:00",
+     1,
+     "Jules Moreau",
+     "PAY0025254"
+    ],
+    [
+     "2026-08-01T00:00:00",
+     "08:28:22",
+     18.75,
+     "Customer complaint",
+     18.75,
+     "2026-08-01T00:00:00",
+     0,
+     "Robin Park",
+     "PAY0025211"
+    ],
+    [
+     "2026-07-21T00:00:00",
+     "08:46:55",
+     8.25,
+     "Wrong order",
+     8.25,
+     "2026-07-21T00:00:00",
+     0,
+     "Sam Ortiz",
+     "PAY0024930"
+    ],
+    [
+     "2026-07-12T00:00:00",
+     "07:41:31",
+     7.25,
+     "(no reason)",
+     7.25,
+     "2026-07-12T00:00:00",
+     0,
+     "Jules Moreau",
+     "PAY0024694"
+    ],
+    [
+     "2026-07-08T00:00:00",
+     "16:39:00",
+     7.5,
+     "Wrong order",
+     7.5,
+     "2026-07-06T00:00:00",
+     2,
+     "Jules Moreau",
+     "PAY0024512"
+    ],
+    [
+     "2026-07-06T00:00:00",
+     "08:59:00",
+     8.25,
+     "Customer complaint",
+     8.25,
+     "2026-07-03T00:00:00",
+     3,
+     "Robin Park",
+     "PAY0024429"
+    ],
+    [
+     "2026-07-05T00:00:00",
+     "13:14:00",
+     16.95,
+     "(no reason)",
+     16.95,
+     "2026-07-04T00:00:00",
+     1,
+     "Robin Park",
+     "PAY0024473"
+    ],
+    [
+     "2026-06-27T00:00:00",
+     "14:44:00",
+     12.36,
+     "Wrong order",
+     12.36,
+     "2026-06-24T00:00:00",
+     3,
+     "Jules Moreau",
+     "PAY0024153"
+    ],
+    [
+     "2026-06-24T00:00:00",
+     "15:51:26",
+     12.75,
+     "(no reason)",
+     12.75,
+     "2026-06-24T00:00:00",
+     0,
+     "Kai Lennox",
+     "PAY0024145"
+    ],
+    [
+     "2026-06-16T00:00:00",
+     "08:23:00",
+     4.5,
+     "Customer complaint",
+     4.5,
+     "2026-06-13T00:00:00",
+     3,
+     "Sam Ortiz",
+     "PAY0023781"
+    ],
+    [
+     "2026-06-13T00:00:00",
+     "12:48:00",
+     5.0,
+     "Duplicate charge",
+     5.0,
+     "2026-06-12T00:00:00",
+     1,
+     "Kai Lennox",
+     "PAY0023748"
+    ],
+    [
+     "2026-06-13T00:00:00",
+     "10:25:00",
+     3.5,
+     "Customer complaint",
+     3.5,
+     "2026-06-12T00:00:00",
+     1,
+     "Kai Lennox",
+     "PAY0023744"
+    ],
+    [
+     "2026-06-11T00:00:00",
+     "13:11:00",
+     7.9,
+     "Duplicate charge",
+     7.9,
+     "2026-06-08T00:00:00",
+     3,
+     "Sam Ortiz",
+     "PAY0023628"
+    ],
+    [
+     "2026-06-10T00:00:00",
+     "08:40:18",
+     5.25,
+     "(no reason)",
+     5.25,
+     "2026-06-10T00:00:00",
+     0,
+     "Kai Lennox",
+     "PAY0023686"
+    ],
+    [
+     "2026-06-06T00:00:00",
+     "14:26:00",
+     5.25,
+     "Duplicate charge",
+     5.25,
+     "2026-06-03T00:00:00",
+     3,
+     "Jules Moreau",
+     "PAY0023450"
+    ],
+    [
+     "2026-06-03T00:00:00",
+     "16:35:00",
+     3.75,
+     "(no reason)",
+     3.75,
+     "2026-06-02T00:00:00",
+     1,
+     "Sam Ortiz",
+     "PAY0023420"
+    ]
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "sha": "20dca059c9ab3f5a",
+   "traces": [
+    {
+     "type": "bar",
+     "name": "Amount",
+     "n": 3
+    },
+    {
+     "type": "scatter",
+     "name": "Count",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "sha": "3ba7cbf0156a47ed",
+   "traces": [
+    {
+     "type": "bar",
+     "name": null,
+     "n": 4
+    }
+   ]
+  }
+ ]
+}

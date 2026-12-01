@@ -1,0 +1,154 @@
+{
+ "markdown": [
+  "<p class=\"card-title\"><span style=\"color:#5B5BD6\">✦</span> AI analyst</p><p class=\"card-sub\">Ask about your sales in plain language. Answers use only approved metrics and show their dates.</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Approved metrics only</span><span>8 functions</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Every answer traceable</span><span>calls + dates shown</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Scoped to this business</span><span>read-only</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Logged</span><span>0 questions</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#F6BF9E\"></div></div></div>",
+  "**Approved functions**",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">metric_total</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Total of one metric over a date range. Net sales include refunds netted against payments.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">metric_by</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">One metric broken down by a dimension over a date range.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">compare_periods</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Compare one metric between period A and period B, optionally broken down by a dimension.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">top_items</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Top N items over a date range ranked by net sales or units.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">item_movers</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Items whose net sales changed most between period A and period B.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">anomalies</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Days whose net sales were unusually high or low against the trailing rolling baseline.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">refunds_by_reason</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Refund count and amount grouped by refund reason over a date range.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">best_worst_days</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Best and worst trading days (by net sales) in a date range, excluding closed days.</div></div>",
+  "<div class=\"page-h\"><h1>Overview</h1><span class=\"sub\">Jun 3, 2026 – Aug 31, 2026</span></div>",
+  "<p class=\"card-title\">Sales summary<span class=\"pill\">90d</span></p><p class=\"card-sub\">vs prior 90 days</p>",
+  "<div class=\"kpi\"><span class=\"arrow down\">↓</span><span class=\"val\">$21,925</span></div><div class=\"kpi-note\"><b class='down'>-26.5%</b> net sales, refunds netted</div><div class=\"kpi\"><span class=\"arrow down\">↓</span><span class=\"val\">2,739</span></div><div class=\"kpi-note\"><b class='down'>-25.3%</b> transactions</div><div class=\"kpi\"><span class=\"arrow up\">•</span><span class=\"val\">-$30,984</span></div><div class=\"kpi-note\">est. profit after $52,137 expenses + fees</div>",
+  "<div class=\"cal-head\">August 2026</div>",
+  "<table class=\"cal\"><tr><th>sun</th><th>mon</th><th>tue</th><th>wed</th><th>thu</th><th>fri</th><th>sat</th></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td title=\"Sat Aug 1: $296\"><span class=\"d\">1</span><div class=\"bar\" style=\"opacity:0.62\"></div></td></tr><tr><td title=\"Sun Aug 2: $175\"><span class=\"d\">2</span><div class=\"bar\" style=\"opacity:0.47\"></div></td><td title=\"Mon Aug 3: $149\"><span class=\"d\">3</span><div class=\"bar\" style=\"opacity:0.44\"></div></td><td title=\"Tue Aug 4: $193\"><span class=\"d\">4</span><div class=\"bar\" style=\"opacity:0.49\"></div></td><td title=\"Wed Aug 5: $305\"><span class=\"d\">5</span><div class=\"bar\" style=\"opacity:0.63\"></div></td><td title=\"Thu Aug 6: $275\"><span class=\"d\">6</span><div class=\"bar\" style=\"opacity:0.59\"></div></td><td title=\"Fri Aug 7: $214\"><span class=\"d\">7</span><div class=\"bar\" style=\"opacity:0.52\"></div></td><td title=\"Sat Aug 8: $302\"><span class=\"d\">8</span><div class=\"bar\" style=\"opacity:0.63\"></div></td></tr><tr><td title=\"Sun Aug 9: $250\"><span class=\"d\">9</span><div class=\"bar\" style=\"opacity:0.56\"></div></td><td title=\"Mon Aug 10: $225\"><span class=\"d\">10</span><div class=\"bar\" style=\"opacity:0.53\"></div></td><td title=\"Tue Aug 11: $322\"><span class=\"d\">11</span><div class=\"bar\" style=\"opacity:0.65\"></div></td><td title=\"Wed Aug 12: $217\"><span class=\"d\">12</span><div class=\"bar\" style=\"opacity:0.52\"></div></td><td title=\"Thu Aug 13: $306\"><span class=\"d\">13</span><div class=\"bar\" style=\"opacity:0.63\"></div></td><td title=\"Fri Aug 14: $298\"><span class=\"d\">14</span><div class=\"bar\" style=\"opacity:0.62\"></div></td><td title=\"Sat Aug 15: $279\"><span class=\"d\">15</span><div class=\"bar\" style=\"opacity:0.60\"></div></td></tr><tr><td title=\"Sun Aug 16: $317\"><span class=\"d\">16</span><div class=\"bar\" style=\"opacity:0.64\"></div></td><td title=\"Mon Aug 17: $226\"><span class=\"d\">17</span><div class=\"bar\" style=\"opacity:0.53\"></div></td><td title=\"Tue Aug 18: $237\"><span class=\"d\">18</span><div class=\"bar\" style=\"opacity:0.55\"></div></td><td title=\"Wed Aug 19: $247\"><span class=\"d\">19</span><div class=\"bar\" style=\"opacity:0.56\"></div></td><td title=\"Thu Aug 20: $316\"><span class=\"d\">20</span><div class=\"bar\" style=\"opacity:0.64\"></div></td><td title=\"Fri Aug 21: $224\"><span class=\"d\">21</span><div class=\"bar\" style=\"opacity:0.53\"></div></td><td title=\"Sat Aug 22: $602\"><span class=\"d best\">22</span><div class=\"bar\" style=\"opacity:1.00\"></div></td></tr><tr><td title=\"Sun Aug 23: $238\"><span class=\"d\">23</span><div class=\"bar\" style=\"opacity:0.55\"></div></td><td title=\"Mon Aug 24: $164\"><span class=\"d\">24</span><div class=\"bar\" style=\"opacity:0.45\"></div></td><td title=\"Tue Aug 25: $118\"><span class=\"d worst\">25</span><div class=\"bar\" style=\"opacity:0.40\"></div></td><td title=\"Wed Aug 26: $202\"><span class=\"d\">26</span><div class=\"bar\" style=\"opacity:0.50\"></div></td><td title=\"Thu Aug 27: $231\"><span class=\"d\">27</span><div class=\"bar\" style=\"opacity:0.54\"></div></td><td title=\"Fri Aug 28: $164\"><span class=\"d\">28</span><div class=\"bar\" style=\"opacity:0.45\"></div></td><td title=\"Sat Aug 29: $319\"><span class=\"d\">29</span><div class=\"bar\" style=\"opacity:0.65\"></div></td></tr><tr><td title=\"Sun Aug 30: $337\"><span class=\"d\">30</span><div class=\"bar\" style=\"opacity:0.67\"></div></td><td title=\"Mon Aug 31: $171\"><span class=\"d\">31</span><div class=\"bar\" style=\"opacity:0.46\"></div></td><td></td><td></td><td></td><td></td><td></td></tr></table><div class=\"legend\" style=\"justify-content:center;margin-top:4px\"><span><i style=\"background:#EE8A4E\"></i>Best $602</span><span><i style=\"background:#5B5BD6\"></i>Slowest $118</span></div>",
+  "<p class=\"card-title\">Net sales trend<span class=\"pill\">7-day</span></p><p class=\"card-sub\">7-day rolling average, against the same days last year</p>",
+  "<p class=\"card-title\">Category mix by month</p><p class=\"card-sub\">Net sales, last 4 months in range</p>",
+  "<p class=\"card-title\">Sales by weekday</p><p class=\"card-sub\">Average per open day, this period vs prior</p>",
+  "<p class=\"card-title\">Top categories</p><p class=\"card-sub\">Share of item net sales</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Coffee</span><span>41%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Food</span><span>20%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.1%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Bakery</span><span>17%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:41.0%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Tea</span><span>13%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:32.6%;background:#F6BF9E\"></div></div></div>",
+  "<p class=\"card-title\">Pace vs last year</p><p class=\"card-sub\">Net sales as a share of the same days in 2025</p>",
+  "<p class=\"card-sub\" style=\"text-align:center\">$21,925 this period against $20,300 last year — ahead by $1,626.</p>",
+  "<p class=\"card-title\">Busiest hours</p><p class=\"card-sub\">Net sales by hour of day</p>",
+  "<p class=\"card-title\">Monthly net sales</p><p class=\"card-sub\">This year and last year</p>",
+  "<p class=\"card-title\">Dining option</p><p class=\"card-sub\">Share of payments</p>",
+  "<div class=\"seg\"><div style=\"width:50.68%;background:#5B5BD6\"></div><div style=\"width:40.38%;background:#ADADEA\"></div><div style=\"width:8.94%;background:#EE8A4E\"></div></div><div class=\"legend\"><span><i style=\"background:#5B5BD6\"></i>For Here 51%</span><span><i style=\"background:#ADADEA\"></i>To Go 40%</span><span><i style=\"background:#EE8A4E\"></i>Not set 9%</span></div>",
+  "<p class=\"card-title\">Payment method</p><p class=\"card-sub\">Share of amount collected</p>"
+ ],
+ "captions": [
+  "Built-in planner. Set ANTHROPIC_API_KEY to have Claude plan the calls."
+ ],
+ "info": [],
+ "dataframes": [],
+ "charts": [
+  {
+   "sha": "dd0068379f277dd6",
+   "traces": [
+    {
+     "type": "scatter",
+     "name": "This period",
+     "n": 90
+    },
+    {
+     "type": "scatter",
+     "name": "Same days last year",
+     "n": 90
+    },
+    {
+     "type": "scatter",
+     "name": "Expenses (allocated)",
+     "n": 90
+    },
+    {
+     "type": "scatter",
+     "name": null,
+     "n": 1
+    }
+   ]
+  },
+  {
+   "sha": "b933fbdf7795e391",
+   "traces": [
+    {
+     "type": "bar",
+     "name": "Coffee",
+     "n": null
+    },
+    {
+     "type": "bar",
+     "name": "Food",
+     "n": null
+    },
+    {
+     "type": "bar",
+     "name": "Bakery",
+     "n": null
+    },
+    {
+     "type": "bar",
+     "name": "Tea",
+     "n": null
+    },
+    {
+     "type": "bar",
+     "name": "Other",
+     "n": null
+    }
+   ]
+  },
+  {
+   "sha": "17d7ea12bf8b30da",
+   "traces": [
+    {
+     "type": "bar",
+     "name": "This period",
+     "n": 7
+    },
+    {
+     "type": "bar",
+     "name": "Prior period",
+     "n": 7
+    }
+   ]
+  },
+  {
+   "sha": "a0e6e51508a2f3be",
+   "traces": [
+    {
+     "type": "pie",
+     "name": null,
+     "n": null
+    }
+   ]
+  },
+  {
+   "sha": "7892b73eca0b92f1",
+   "traces": [
+    {
+     "type": "bar",
+     "name": null,
+     "n": 13
+    }
+   ]
+  },
+  {
+   "sha": "200e47aecaba4eb2",
+   "traces": [
+    {
+     "type": "scatter",
+     "name": "2026",
+     "n": null
+    },
+    {
+     "type": "scatter",
+     "name": "2025",
+     "n": null
+    }
+   ]
+  },
+  {
+   "sha": "7df446df8b2347d6",
+   "traces": [
+    {
+     "type": "pie",
+     "name": null,
+     "n": null
+    }
+   ]
+  }
+ ]
+}

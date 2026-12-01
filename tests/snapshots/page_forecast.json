@@ -1,0 +1,73 @@
+{
+ "markdown": [
+  "<p class=\"card-title\"><span style=\"color:#5B5BD6\">✦</span> AI analyst</p><p class=\"card-sub\">Ask about your sales in plain language. Answers use only approved metrics and show their dates.</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Approved metrics only</span><span>8 functions</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Every answer traceable</span><span>calls + dates shown</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Scoped to this business</span><span>read-only</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Logged</span><span>0 questions</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#F6BF9E\"></div></div></div>",
+  "**Approved functions**",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">metric_total</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Total of one metric over a date range. Net sales include refunds netted against payments.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">metric_by</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">One metric broken down by a dimension over a date range.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">compare_periods</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Compare one metric between period A and period B, optionally broken down by a dimension.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">top_items</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Top N items over a date range ranked by net sales or units.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">item_movers</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Items whose net sales changed most between period A and period B.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">anomalies</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Days whose net sales were unusually high or low against the trailing rolling baseline.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">refunds_by_reason</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Refund count and amount grouped by refund reason over a date range.</div></div>",
+  "<div style=\"margin:0 0 6px 0\"><code style=\"color:#5B5BD6;background:#F4F4FC;border-radius:6px;padding:1px 6px;font-size:.75rem\">best_worst_days</code><div class=\"card-sub\" style=\"margin:2px 0 0 2px\">Best and worst trading days (by net sales) in a date range, excluding closed days.</div></div>",
+  "<div class=\"page-h\"><h1>Forecast</h1><span class=\"sub\">Demand forecast for prep and staffing</span></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Forecast net sales, next 30 days</div><div class=\"num\">$10,635</div><div class=\"dlt pos\">+4.7% vs same days last year</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Expected transactions</div><div class=\"num\">1,325</div><div class=\"dlt \">~44 per day</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Busiest expected day</div><div class=\"num\">Sat Sep 19</div><div class=\"dlt \">$546</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Backtest error (MAPE)</div><div class=\"num\">20%</div><div class=\"dlt \">avg daily miss over the last 4 windows</div></div>",
+  "",
+  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">weekday × season model</span></p><p class=\"card-sub\">From Sep 1, 2026. Band shows the typical miss (80%).</p>",
+  "<p class=\"card-title\">Next week: expected transactions</p><p class=\"card-sub\">By weekday and daypart, for staffing and prep</p>",
+  "<p class=\"card-title\">Prep list: expected units next 7 days</p><p class=\"card-sub\">Top items, same weekday × season model</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Latte</span><span>~54</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Drip Coffee</span><span>~42</span></div><div class=\"track\"><div class=\"fill\" style=\"width:79.4%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Americano</span><span>~37</span></div><div class=\"track\"><div class=\"fill\" style=\"width:69.2%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Croissant</span><span>~34</span></div><div class=\"track\"><div class=\"fill\" style=\"width:62.6%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Cold Brew</span><span>~26</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.5%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Chai Latte</span><span>~23</span></div><div class=\"track\"><div class=\"fill\" style=\"width:43.0%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Breakfast Sandwich</span><span>~24</span></div><div class=\"track\"><div class=\"fill\" style=\"width:44.9%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Blueberry Muffin</span><span>~22</span></div><div class=\"track\"><div class=\"fill\" style=\"width:40.2%;background:#ADADEA\"></div></div></div>"
+ ],
+ "captions": [
+  "Built-in planner. Set ANTHROPIC_API_KEY to have Claude plan the calls.",
+  "Model: half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from the same weekday last year scaled by recent year-over-year growth. It doesn't know about holidays, events or weather yet."
+ ],
+ "info": [],
+ "dataframes": [],
+ "charts": [
+  {
+   "sha": "b3fe2ca723541f70",
+   "traces": [
+    {
+     "type": "scatter",
+     "name": "Actual (7-day avg)",
+     "n": 120
+    },
+    {
+     "type": "bar",
+     "name": "Actual daily",
+     "n": 120
+    },
+    {
+     "type": "scatter",
+     "name": "Likely range",
+     "n": 60
+    },
+    {
+     "type": "scatter",
+     "name": "Forecast",
+     "n": 30
+    },
+    {
+     "type": "scatter",
+     "name": "Same days last year",
+     "n": 30
+    }
+   ]
+  },
+  {
+   "sha": "9ccdd6c1dbe34f03",
+   "traces": [
+    {
+     "type": "heatmap",
+     "name": null,
+     "n": 4
+    }
+   ]
+  }
+ ]
+}

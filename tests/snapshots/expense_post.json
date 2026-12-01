@@ -1,0 +1,95 @@
+{
+ "draft_lines": {
+  "columns": [
+   "Item",
+   "Qty",
+   "Unit price",
+   "Category",
+   "Source"
+  ],
+  "index": [
+   0,
+   1
+  ],
+  "data": [
+   [
+    "Cases of cups",
+    3.0,
+    24.0,
+    "Supplies",
+    "stated"
+   ],
+   [
+    "Eggs",
+    12.0,
+    null,
+    "Ingredients",
+    "needs price"
+   ]
+  ]
+ },
+ "vendor": "Costco",
+ "stated_total": 95.0,
+ "chat": [
+  [
+   "user",
+   "Went to Costco and bought 3 cases of cups for $24 each and a dozen eggs, spent about $95"
+  ],
+  [
+   "assistant",
+   "I drafted 2 line items. 1 still needs a price — fill it in on the draft."
+  ]
+ ],
+ "book": {
+  "columns": [
+   "Category",
+   "Description",
+   "Vendor",
+   "Amount",
+   "Frequency",
+   "Start Date",
+   "End Date",
+   "Status"
+  ],
+  "index": [
+   0,
+   1
+  ],
+  "data": [
+   [
+    "Supplies",
+    "Cases of cups ×3 @ $24.00",
+    "Costco",
+    72.0,
+    "One-time",
+    "2026-08-15",
+    null,
+    "Estimated"
+   ],
+   [
+    "Other",
+    "Unitemized remainder of receipt",
+    "Costco",
+    23.0,
+    "One-time",
+    "2026-08-15",
+    null,
+    "Estimated"
+   ]
+  ]
+ },
+ "chat_after_post": [
+  [
+   "user",
+   "Went to Costco and bought 3 cases of cups for $24 each and a dozen eggs, spent about $95"
+  ],
+  [
+   "assistant",
+   "I drafted 2 line items. 1 still needs a price — fill it in on the draft."
+  ],
+  [
+   "assistant",
+   "Posted 2 line(s) to the books, $95.00 total."
+  ]
+ ]
+}
