@@ -232,12 +232,13 @@ def tool_specs() -> list[dict]:
     return specs
 
 
-def call(m: Metrics, name: str, **kwargs):
-    if name not in REGISTRY:
-        raise ValueError(f"{name} is not an approved metric function")
-    return getattr(m, name)(**kwargs)
+def call(m: Metrics, fn_name: str, /, **kwargs):
+    """Run an approved metric function. Positional-only, so model-supplied arguments can't collide with ours."""
+    if fn_name not in REGISTRY:
+        raise ValueError(f"{fn_name} is not an approved metric function")
+    return getattr(m, fn_name)(**kwargs)
 
 
-def fmt_call(name: str, **kwargs) -> str:
+def fmt_call(fn_name: str, /, **kwargs) -> str:
     args = ", ".join(f"{k}={v!r}" if not isinstance(v, str) else f"{k}={v}" for k, v in kwargs.items())
-    return f"{name}({args})"
+    return f"{fn_name}({args})"

@@ -14,7 +14,10 @@ import os
 import pandas as pd
 import streamlit as st
 
+import config
 from services import auth, ingestion
+from services.analyst.llm.anthropic import AnthropicProvider
+from services.analyst.llm.router import LLMRouter
 from services.expenses import empty_book, normalize_book
 
 
@@ -31,6 +34,25 @@ def setting(name: str) -> str | None:
 
 def anthropic_key() -> str | None:
     return setting("ANTHROPIC_API_KEY")
+
+
+def anthropic_ready() -> bool:
+    """Claude can be called directly (receipt reading): an API key is set and the package is installed."""
+    return bool(anthropic_key()) and AnthropicProvider.installed()
+
+
+def anthropic_model() -> str:
+    """The Claude model for direct calls (receipt reading): ANTHROPIC_MODEL, else the default route's model."""
+    provider, _, model = config.LLM_DEFAULT.partition(":")
+    return setting("ANTHROPIC_MODEL") or (model if provider == "anthropic" else "claude-sonnet-5-5")
+
+
+def llm_router() -> LLMRouter:
+    """The analyst's LLM router: config.LLM_DEFAULT then config.LLM_FALLBACKS, over the API keys in settings."""
+    default = config.LLM_DEFAULT
+    if default.startswith("anthropic:") and setting("ANTHROPIC_MODEL"):
+        default = f"anthropic:{setting('ANTHROPIC_MODEL')}"
+    return LLMRouter({"anthropic": anthropic_key()}, default, config.LLM_FALLBACKS)
 
 
 def supabase_config() -> tuple[str, str] | None:

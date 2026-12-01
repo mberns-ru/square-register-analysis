@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from datetime import date
 
 import pandas as pd
@@ -9,7 +8,6 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
-from services.analyst.service import claude_available
 from services import expenses as svc
 from services.expenses import draft_from_text, draft_summary, empty_book, sample_book
 from services.ingestion import Ctx
@@ -44,11 +42,11 @@ def _capture_panel(ctx: Ctx) -> None:
     if go_ and (text.strip() or receipt is not None):
         st.session_state.exp_chat.append(("user", text.strip() or f"(receipt: {receipt.name})"))
         d = None
-        if claude_available(session.anthropic_key()):
+        if session.anthropic_ready():
             try:
                 d = svc.extract_with_claude(text, receipt.getvalue() if receipt is not None else None,
                                             receipt.type if receipt is not None else None, session.anthropic_key(),
-                                            os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5"))
+                                            session.anthropic_model())
                 d["text"] = text
             except Exception as e:  # noqa: BLE001
                 st.session_state.exp_chat.append(("assistant", f"Claude couldn't read that ({e}); using the built-in parser."))
@@ -63,7 +61,7 @@ def _capture_panel(ctx: Ctx) -> None:
             msg += f" {hist} price{'s' if hist > 1 else ''} came from your last invoice."
         if need:
             msg += f" {need} still need{'s' if need == 1 else ''} a price — fill {'it' if need == 1 else 'them'} in on the draft."
-        if receipt is not None and not claude_available(session.anthropic_key()):
+        if receipt is not None and not session.anthropic_ready():
             msg += " I attached the receipt; add an API key to have it read automatically."
         st.session_state.exp_chat.append(("assistant", msg))
         st.rerun()

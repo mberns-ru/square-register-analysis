@@ -10,7 +10,7 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
-from services.analyst.service import N_FUNCTIONS, Answer, ask, claude_available
+from services.analyst.service import N_FUNCTIONS, Answer, ask
 from services.ingestion import Ctx
 from services.metrics import REGISTRY, Metrics
 from utils.dates import Period
@@ -62,7 +62,8 @@ def _guardrails() -> None:
         ("Scoped to this business", 1, "read-only"),
         ("Logged", 1, f"{len(st.session_state.analyst_log)} questions"),
     ], colors=[T.INDIGO, T.LAVENDER, T.ORANGE, T.PEACH]), unsafe_allow_html=True)
-    st.caption("Claude picks the metric calls." if claude_available(session.anthropic_key())
+    llms = session.llm_router().candidates()
+    st.caption(f"{llms[0].label} picks the metric calls." if llms
                else "Built-in planner. Set ANTHROPIC_API_KEY to have Claude plan the calls.")
     st.markdown("**Approved functions**")
     for f in REGISTRY.values():
@@ -153,7 +154,7 @@ def _answer(q: str, m: Metrics, ctx: Ctx, dmin, dmax) -> None:
     with st.spinner("Running approved metrics…"):
         try:
             ans = ask(q, m, Period(ctx.start, ctx.end, ctx.range_label()), dmin, dmax, ctx.window, hist,
-                      api_key=session.anthropic_key())
+                      router=session.llm_router())
         except Exception as e:  # noqa: BLE001
             ans = Answer(f"I couldn't answer that with the approved metrics ({e}). Try naming a month, a metric "
                          f"(sales, transactions, tips, refunds) or a breakdown (by item, by daypart).")

@@ -102,24 +102,12 @@ def test_normalize_book():
 
 
 # analyst ------------------------------------------------------------------------------------
-def test_ask_without_key_uses_rule_based(metrics):
-    from services.analyst.service import ask, claude_available
+def test_ask_without_router_uses_rule_based(metrics):
+    from services.analyst.service import ask, build_router
     from utils.dates import Period
-    assert not claude_available(None) and not claude_available("")
-    a = ask("net sales by weekday", metrics, Period(date(2026, 6, 3), date(2026, 8, 31), "x"),
-            date(2024, 9, 1), date(2026, 8, 31), 7)
+    p = Period(date(2026, 6, 3), date(2026, 8, 31), "x")
+    a = ask("net sales by weekday", metrics, p, date(2024, 9, 1), date(2026, 8, 31), 7)
     assert a.engine == "rule-based" and a.calls
-
-
-def test_ask_falls_back_when_claude_fails(metrics, monkeypatch):
-    import services.analyst.service as svc
-    from utils.dates import Period
-    monkeypatch.setattr(svc, "claude_available", lambda key: key == "sk-test")
-
-    def boom(*args):
-        assert args[-1] == "sk-test"  # the key is passed through, not read from settings
-        raise RuntimeError("API down")
-    monkeypatch.setattr(svc, "answer_claude", boom)
-    a = svc.ask("net sales by weekday", metrics, Period(date(2026, 6, 3), date(2026, 8, 31), "x"),
-                date(2024, 9, 1), date(2026, 8, 31), 7, api_key="sk-test")
-    assert a.engine == "rule-based" and "Claude was unavailable: API down" in a.text
+    no_keys = build_router({"anthropic": None}, "anthropic:claude-sonnet-5-5")
+    b = ask("net sales by weekday", metrics, p, date(2024, 9, 1), date(2026, 8, 31), 7, router=no_keys)
+    assert b.text == a.text  # no usable provider: same answer, no "unavailable" note

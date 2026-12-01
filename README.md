@@ -110,6 +110,10 @@ export ANTHROPIC_MODEL=claude-sonnet-5-5
 
 or add `ANTHROPIC_API_KEY = "sk-ant-..."` to `.streamlit/secrets.toml` (also git-ignored).
 
+Which model answers is set by `LLM_DEFAULT` and `LLM_FALLBACKS` in [`config.py`](config.py) (routes look like
+`anthropic:claude-sonnet-5-5`). The default is tried first, then each fallback; if none works, the analyst answers
+with its built-in planner and says so.
+
 ### Accounts and database (Supabase)
 
 Sign-in and the database run on [Supabase](https://supabase.com) (hosted PostgreSQL). Without Supabase keys the
@@ -271,7 +275,7 @@ for now and get filled in as the migration progresses; the Streamlit app in `fro
 
 ```
 main.py                 FastAPI app: settings, routers, startup                              (placeholder)
-config.py               settings from env / secrets                                          (placeholder)
+config.py               settings; for now fixed placeholder values (LLM routes)
 endpoints/              FastAPI routers, one per page + auth, users, uploads; deps.py         (placeholders)
 models/                 database layer
   db.py                 Supabase client factory                                              (placeholder)
@@ -282,14 +286,17 @@ services/               business logic
   metrics.py            approved metric functions (the analyst's only data access)
   expenses.py           expense book, allocation by day, drafting, posting, CSV, reading receipts with Claude
   auth.py               Supabase sign-in, sign-up, password reset, business membership (client passed in)
-  analyst/service.py    question → metric calls (Claude tool use or rule-based)
+  analyst/service.py    ask(): LLM tool-use loop over approved metrics, else the rule-based planner
+  analyst/rule_based.py keyword/date planner (no API key needed; also the fallback)
+  analyst/llm/          provider-neutral chat interface (base.py), Claude adapter (anthropic.py),
+                        router.py: default route, then fallbacks, then rule-based
   overview.py, items.py, refunds.py, forecast.py, seasonality.py, reports.py
                         the numbers behind each page (pages only draw them)
   ml/base.py            Forecaster / AnomalyDetector interfaces and the shared backtest
   ml/seasonal_blend.py  default forecaster (weekday x season, blended with last year x growth)
   ml/anomaly_zscore.py  default anomaly detector (same-weekday z-score)
   ml/registry.py        algorithms by name; add new ones here
-  analyst/rule_based.py, analyst/llm/{base,anthropic,openai_compat,router}.py          (placeholders)
+  analyst/llm/openai_compat.py                                                       (placeholder)
   dataset.py, users.py                                                               (placeholders)
 utils/                  pure helpers, no app imports: constants, money, dates, timeparts, formatting, colors,
                         export (security.py, logging.py: placeholders)

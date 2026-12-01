@@ -191,7 +191,7 @@ QUESTIONS = [
 
 @pytest.mark.parametrize("q", QUESTIONS)
 def test_analyst_rule_based(metrics, q):
-    from services.analyst.service import answer_rule_based
+    from services.analyst.rule_based import answer_rule_based
     from utils.dates import Period
     default = Period(LAST_90[0], LAST_90[1], "the last 90 days")
     a = answer_rule_based(q, metrics, default, date(2024, 9, 1), DATA_MAX, window=7)

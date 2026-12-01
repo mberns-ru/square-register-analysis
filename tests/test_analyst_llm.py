@@ -78,10 +78,8 @@ def fake(monkeypatch):
 def _ask(q, metrics, history=None):
     """Calls the analyst the way the app does, with an Anthropic key and MODEL as the default model."""
     from services.analyst import service
-    if hasattr(service, "build_router"):  # Step 5 API
-        router = service.build_router({"anthropic": KEY}, default=f"anthropic:{MODEL}")
-        return service.ask(q, metrics, DEFAULT, date(2024, 9, 1), DATA_MAX, 7, history, router=router)
-    return service.ask(q, metrics, DEFAULT, date(2024, 9, 1), DATA_MAX, 7, history, api_key=KEY)
+    router = service.build_router({"anthropic": KEY}, default=f"anthropic:{MODEL}")
+    return service.ask(q, metrics, DEFAULT, date(2024, 9, 1), DATA_MAX, 7, history, router=router)
 
 
 def _record(f, a):
