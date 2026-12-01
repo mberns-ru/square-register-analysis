@@ -8,7 +8,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
-from services.ingestion import Ctx, WEEKDAYS, filter_range
+from services.ingestion import Ctx
+from utils.constants import WEEKDAYS
+from utils.dates import filter_range
 from services.expenses import book, daily_allocation
 from frontend.views import analyst
 

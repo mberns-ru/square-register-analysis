@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -18,7 +19,7 @@ JULY_2025 = (date(2025, 7, 1), date(2025, 7, 31))
 
 
 @pytest.fixture(scope="session")
-def data_dir(tmp_path_factory) -> "Path":  # noqa: F821
+def data_dir(tmp_path_factory) -> Path:
     return write_fixtures(tmp_path_factory.mktemp("square") / "data")
 
 
@@ -37,7 +38,8 @@ def dataset(data_dir) -> dict:
 
 def build_ctx(ds: dict, start: date, end: date, window: int = 7):
     """Same Ctx construction as frontend/app.py."""
-    from services.ingestion import Ctx, filter_range
+    from services.ingestion import Ctx
+    from utils.dates import filter_range
     daily_all = ds["daily"]
     return Ctx(
         tx_all=ds["tx"], items_all=ds["items"],

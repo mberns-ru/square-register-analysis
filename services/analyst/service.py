@@ -16,8 +16,10 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from services.ingestion import DAYPART_HOURS
 from services.metrics import REGISTRY, Metrics, call, fmt_call, tool_specs
+from utils.constants import DAYPART_HOURS, METRIC_LABEL
+from utils.dates import Period, month_period, prev_period
+from utils.formatting import format_metric
 
 MONTHS = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
 MONTHS |= {m.lower(): i for i, m in enumerate(calendar.month_abbr) if m}
@@ -43,19 +45,6 @@ DIM_WORDS = [
     ("week", ["by week", "weekly"]),
     ("dining_option", ["for here", "to go", "dine", "takeout", "dining"]),
 ]
-METRIC_LABEL = {"net_sales": "net sales", "gross_sales": "gross sales", "transactions": "transactions",
-                "avg_ticket": "average ticket", "tips": "tips", "discounts": "discounts", "refunds": "refunds",
-                "units": "units sold"}
-MONEY_METRICS = {"net_sales", "gross_sales", "avg_ticket", "tips", "discounts", "refunds"}
-
-
-@dataclass
-class Period:
-    start: date
-    end: date
-    label: str
-
-
 @dataclass
 class Answer:
     text: str
@@ -64,38 +53,6 @@ class Answer:
     bars: list[tuple[str, float]] | None = None
     range_note: str = ""
     engine: str = "rule-based"
-
-
-def fmt(metric: str, v: float) -> str:
-    if v is None:
-        return "–"
-    sign = "-" if v < 0 else ""
-    if metric in MONEY_METRICS:
-        return f"{sign}${abs(v):,.2f}" if metric == "avg_ticket" else f"{sign}${abs(v):,.0f}"
-    return f"{v:,.0f}"
-
-
-def month_period(y: int, m: int) -> Period:
-    last = calendar.monthrange(y, m)[1]
-    return Period(date(y, m, 1), date(y, m, last), f"{calendar.month_name[m]} {y}")
-
-
-def prev_period(p: Period) -> Period:
-    if p.start.day == 1 and (p.end + timedelta(days=1)).day == 1:  # whole month(s)
-        pe = p.start - timedelta(days=1)
-        months = (p.end.year - p.start.year) * 12 + p.end.month - p.start.month + 1
-        y, m = pe.year, pe.month - months + 1
-        while m <= 0:
-            m += 12
-            y -= 1
-        ps = date(y, m, 1)
-        if months == 1:
-            return month_period(ps.year, ps.month)
-        return Period(ps, pe, f"{ps:%b %Y}–{pe:%b %Y}")
-    span = (p.end - p.start).days + 1
-    pe = p.start - timedelta(days=1)
-    ps = pe - timedelta(days=span - 1)
-    return Period(ps, pe, f"{ps:%b %-d}–{pe:%b %-d, %Y}")
 
 
 def parse_periods(q: str, data_min: date, data_max: date) -> list[Period]:
@@ -234,8 +191,8 @@ def answer_rule_based(q: str, m: Metrics, default: Period, data_min: date, data_
         ch = res["change_pct"]
         direction = "up" if (ch or 0) >= 0 else "down"
         label = METRIC_LABEL[metric]
-        text = (f"{a.label} {label} were **{fmt(metric, res['a'])}**, {direction} "
-                f"**{abs(ch or 0):.1f}%** on {b.label} ({fmt(metric, res['b'])}).")
+        text = (f"{a.label} {label} were **{format_metric(metric, res['a'])}**, {direction} "
+                f"**{abs(ch or 0):.1f}%** on {b.label} ({format_metric(metric, res['b'])}).")
         asked_slow = bool(re.search(r"slow|down|drop|dip|decline|worse|weak|bad", ql))
         if asked_slow and (ch or 0) >= 0:
             text += " So the period was not slower overall."
@@ -254,12 +211,12 @@ def answer_rule_based(q: str, m: Metrics, default: Period, data_min: date, data_
             if worst["Change"] < 0:
                 wp = f"down {abs(worst['Change %']):.1f}%, " if pd.notna(worst["Change %"]) else ""
                 text += (f" By {by.replace('_', ' ')}, the part that fell most was **{name}{hours}**, "
-                         f"{wp}{fmt(metric, worst['B'])} → {fmt(metric, worst['A'])}.")
+                         f"{wp}{format_metric(metric, worst['B'])} → {format_metric(metric, worst['A'])}.")
             elif asked_slow:
                 text += f" Every {by.replace('_', ' ')} was up."
             if best["Change"] > 0 and str(best[by]) != name:
                 bp = f", up {best['Change %']:.1f}%" if pd.notna(best["Change %"]) else ""
-                text += f" {best[by]} added the most ({fmt(metric, best['Change'])}{bp})."
+                text += f" {best[by]} added the most ({format_metric(metric, best['Change'])}{bp})."
             if by in ("daypart", "weekday") or len(big) <= 8:
                 bars = [(str(r[by]), float(r["Change %"]) if pd.notna(r["Change %"]) else 0.0) for _, r in big.iterrows()]
             tables.append((f"{label.capitalize()} by {by.replace('_', ' ')}",
@@ -271,14 +228,14 @@ def answer_rule_based(q: str, m: Metrics, default: Period, data_min: date, data_
                 drop = mv[mv["Change"] < 0].head(2)
                 if not drop.empty:
                     text += " Biggest item declines: " + ", ".join(
-                        f"{r['Item']} ({fmt('net_sales', r['Change'])})" for _, r in drop.iterrows()) + "."
+                        f"{r['Item']} ({format_metric('net_sales', r['Change'])})" for _, r in drop.iterrows()) + "."
                 tables.append(("Item movers", mv.rename(columns={"A": a.label, "B": b.label})))
         return Answer(text, calls, tables, bars, range_note=f"{a.label} ({a.start} to {a.end}) vs {b.label} ({b.start} to {b.end})")
 
     # Plain total, optionally broken down -------------------------------------------------
     p = periods[0] if periods else default
     tot = run("metric_total", metric=metric, start=iso(p.start), end=iso(p.end))["value"]
-    text = f"{METRIC_LABEL[metric].capitalize()} for {p.label}: **{fmt(metric, tot)}**."
+    text = f"{METRIC_LABEL[metric].capitalize()} for {p.label}: **{format_metric(metric, tot)}**."
     tables = []
     if dim:
         df = run("metric_by", metric=metric, start=iso(p.start), end=iso(p.end), by=dim)
@@ -289,7 +246,7 @@ def answer_rule_based(q: str, m: Metrics, default: Period, data_min: date, data_
             top = df.loc[df[metric].idxmax()]
             k = top[dim]
             k = k.strftime("%b %Y") if isinstance(k, pd.Timestamp) else k
-            text += f" Highest {dim.replace('_', ' ')}: **{k}** ({fmt(metric, top[metric])})."
+            text += f" Highest {dim.replace('_', ' ')}: **{k}** ({format_metric(metric, top[metric])})."
             if isinstance(df[dim].iloc[0], pd.Timestamp):
                 df[dim] = df[dim].dt.strftime("%Y-%m-%d" if dim in ("day", "week") else "%b %Y")
             tables.append((f"{METRIC_LABEL[metric].capitalize()} by {dim.replace('_', ' ')}", df))

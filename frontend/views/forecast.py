@@ -6,7 +6,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
-from services.ingestion import DAYPARTS, WEEKDAYS, Ctx
+from services.ingestion import Ctx
+from utils.constants import DAYPARTS, WEEKDAYS
 
 
 def month_index(s: pd.Series) -> pd.Series:
@@ -34,11 +35,11 @@ def forecast(s: pd.Series, origin: pd.Timestamp, horizon: int, weeks: int = 8) -
 def _weekday_season(s: pd.Series, origin: pd.Timestamp, horizon: int, weeks: int = 8) -> pd.Series:
     hist = s[s.index <= origin]
     recent = hist[hist.index > origin - pd.Timedelta(weeks=weeks)]
-    level = recent.groupby(recent.index.dayofweek).median()
+    level = recent.groupby(recent.index.day_of_week).median()
     midx = month_index(hist) if len(hist) > 400 else pd.Series(1.0, index=range(1, 13))
     rec_idx = midx.reindex(recent.index.month).mean()
     fut = pd.date_range(origin + pd.Timedelta(days=1), periods=horizon)
-    vals = [level.get(d.dayofweek, 0) * midx[d.month] / rec_idx for d in fut]
+    vals = [level.get(d.day_of_week, 0) * midx[d.month] / rec_idx for d in fut]
     return pd.Series(vals, index=fut)
 
 

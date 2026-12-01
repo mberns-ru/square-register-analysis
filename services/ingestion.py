@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import io
-import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+
+from utils.dates import file_period, prior_range, range_label
+from utils.money import parse_money
+from utils.timeparts import daypart, parse_hour
 
 MONEY_COLS = [
     "Gross Sales", "Discounts", "Service Charges", "Net Sales", "Gift Card Sales",
@@ -19,27 +22,7 @@ MONEY_COLS = [
 ]
 ITEM_MONEY_COLS = ["Gross Sales", "Discounts", "Net Sales", "Tax"]
 
-DAYPARTS = ["Morning", "Midday", "Afternoon", "Evening"]
-DAYPART_HOURS = {"Morning": "before 11am", "Midday": "11am–1pm", "Afternoon": "1pm–5pm", "Evening": "5pm on"}
-WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-
-
-def daypart(hour: pd.Series) -> pd.Series:
-    bins = [-1, 10, 12, 16, 24]
-    return pd.cut(hour, bins=bins, labels=DAYPARTS).astype("object")
-
-
-def parse_money(series: pd.Series) -> pd.Series:
-    """Convert strings like '$1,234.50', '-$3.00', '($3.00)' to floats."""
-    if series.dtype.kind in "fi":
-        return series.astype(float)
-    s = series.astype(str).str.strip()
-    neg = (s.str.startswith("(") & s.str.endswith(")")) | s.str.startswith("-")
-    s = s.str.replace(r"[^0-9.]", "", regex=True)
-    out = pd.to_numeric(s, errors="coerce").fillna(0.0)
-    return out.where(~neg, -out)
 
 
 @dataclass
@@ -59,8 +42,6 @@ TX_KEEP = set(MONEY_COLS) | {"Date", "Time", "Transaction ID", "Payment ID", "Ev
                               "Deposit ID", "Source", "Channel"}
 ITEM_KEEP = set(ITEM_MONEY_COLS) | {"Date", "Time", "Category", "Item", "Qty", "Price Point Name", "Transaction ID",
                                    "Payment ID", "Event Type", "Location", "Dining Option", "Channel"}
-PERIOD_RE = re.compile(r"(\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2})")
-
 Source = tuple  # (display name, bytes | Path)
 
 
@@ -75,8 +56,7 @@ def _load(sources: list[Source], kind: str) -> tuple[pd.DataFrame, LoadReport]:
     frames, seen = [], {}
     money = MONEY_COLS if kind == "transactions" else ITEM_MONEY_COLS
     for name, src in sources:
-        m = PERIOD_RE.search(name)
-        period = m.group(1) if m else name
+        period = file_period(name)
         if period in seen:  # same month uploaded twice
             rep.extra["Duplicate files skipped"] = rep.extra.get("Duplicate files skipped", 0) + 1
             continue
@@ -105,7 +85,7 @@ def _load(sources: list[Source], kind: str) -> tuple[pd.DataFrame, LoadReport]:
     if "Qty" in df.columns:
         df["Qty"] = pd.to_numeric(df["Qty"], errors="coerce").fillna(0)
     if "Time" in df.columns:
-        df["Hour"] = pd.to_datetime(df["Time"], format="%H:%M:%S", errors="coerce").dt.hour
+        df["Hour"] = parse_hour(df["Time"])
         df["Daypart"] = daypart(df["Hour"])
     df["Day"] = df["Date"].dt.normalize()
 
@@ -207,18 +187,8 @@ class Ctx:
         return not self.items.empty
 
     def prior_range(self) -> tuple[date, date]:
-        span = (pd.Timestamp(self.end) - pd.Timestamp(self.start)).days + 1
-        pe = pd.Timestamp(self.start) - pd.Timedelta(days=1)
-        ps = pe - pd.Timedelta(days=span - 1)
-        return ps.date(), pe.date()
+        return prior_range(self.start, self.end)
 
     def range_label(self) -> str:
-        return f"{self.start:%b %-d, %Y} – {self.end:%b %-d, %Y}"
+        return range_label(self.start, self.end)
 
-
-def filter_range(df: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
-    if df.empty:
-        return df
-    col = df["Day"] if "Day" in df.columns else df.index
-    m = (col >= pd.Timestamp(start)) & (col <= pd.Timestamp(end))
-    return df[m]

@@ -12,7 +12,9 @@ import streamlit as st
 from frontend import theme as T
 from services.analyst.service import api_key, claude_available
 from services.ingestion import Ctx
-from services.expenses import (EXPENSE_CATEGORIES, FREQUENCIES, STATUSES, book, daily_allocation, draft_from_text,
+from utils.constants import EXPENSE_CATEGORIES, FREQUENCIES, STATUSES
+from utils.export import to_csv_bytes
+from services.expenses import (book, daily_allocation, draft_from_text,
                            draft_summary, empty_book, sample_book)
 
 LINE_COLS = ["Item", "Qty", "Unit price", "Category", "Source"]
@@ -211,7 +213,7 @@ def render(ctx: Ctx) -> None:
         if not edited.equals(exp):
             st.session_state.expenses = edited
         d1, d2 = st.columns([1, 1])
-        d1.download_button("Download expenses CSV", edited.to_csv(index=False).encode(), "expenses.csv", "text/csv",
+        d1.download_button("Download expenses CSV", to_csv_bytes(edited), "expenses.csv", "text/csv",
                            width="stretch")
         up = d2.file_uploader("Load expenses CSV", type="csv", key="exp_up", label_visibility="collapsed")
         if up is not None and st.session_state.get("_exp_loaded") != up.name:

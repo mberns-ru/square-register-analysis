@@ -27,7 +27,8 @@ st.set_page_config(page_title="Square Register Analysis", layout="wide", initial
                    page_icon=str(ROOT / "assets" / "favicon.png"))
 
 from frontend import theme as T  # noqa: E402
-from services.ingestion import Ctx, filter_range, load_dataset, local_sources, signature  # noqa: E402
+from services.ingestion import Ctx, load_dataset, local_sources, signature  # noqa: E402
+from utils.dates import filter_range  # noqa: E402
 from services import auth  # noqa: E402
 from frontend.views import analyst, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
 

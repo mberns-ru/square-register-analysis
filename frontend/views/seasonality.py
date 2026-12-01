@@ -7,7 +7,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
-from services.ingestion import DAYPART_HOURS, DAYPARTS, WEEKDAYS, Ctx
+from services.ingestion import Ctx
+from utils.constants import DAYPART_HOURS, DAYPARTS, WEEKDAYS
 from frontend.views.forecast import month_index
 
 
@@ -21,7 +22,7 @@ def render(ctx: Ctx) -> None:
     midx = month_index(s)
     peak, low = midx.idxmax(), midx.idxmin()
     wd = ctx.daily[ctx.daily["Transactions"] > 0]
-    wdm = wd.groupby(wd.index.dayofweek)["Net Sales"].mean()
+    wdm = wd.groupby(wd.index.day_of_week)["Net Sales"].mean()
     dp = ctx.tx.groupby("Daypart")["Net Sales"].sum().reindex(DAYPARTS).fillna(0)
 
     T.tiles([
@@ -67,7 +68,7 @@ def render(ctx: Ctx) -> None:
         T.card_header("When customers come in", "Average net sales per week, by weekday and hour (selected period)")
         t = ctx.tx.dropna(subset=["Hour"])
         weeks = max(1, (pd.Timestamp(ctx.end) - pd.Timestamp(ctx.start)).days / 7)
-        g = t.groupby([t["Day"].dt.dayofweek, "Hour"])["Net Sales"].sum().unstack(fill_value=0) / weeks
+        g = t.groupby([t["Day"].dt.day_of_week, "Hour"])["Net Sales"].sum().unstack(fill_value=0) / weeks
         g = g.reindex(range(7)).fillna(0)
         g = g.loc[:, g.sum() > g.values.sum() * 0.002]
         fig = go.Figure(go.Heatmap(z=g.values, x=[f"{int(h) % 12 or 12}{'a' if h < 12 else 'p'}" for h in g.columns],

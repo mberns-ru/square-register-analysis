@@ -9,8 +9,10 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
-from services.analyst.service import N_FUNCTIONS, Answer, Period, ask, claude_available
+from services.analyst.service import N_FUNCTIONS, Answer, ask, claude_available
 from services.ingestion import Ctx
+from utils.dates import Period
+from utils.export import to_csv_bytes
 from services.metrics import REGISTRY, Metrics
 
 
@@ -133,8 +135,8 @@ def render_panel(ctx: Ctx) -> None:
             if c2.button("Clear", key="analyst_clear", type="secondary", width="stretch"):
                 st.session_state.analyst_log = []
                 st.rerun()
-            c3.download_button("Log", pd.DataFrame([{"Asked": t, "Question": qq, "Calls": len(a.calls)}
-                                                    for t, qq, a in log]).to_csv(index=False).encode(),
+            c3.download_button("Log", to_csv_bytes(pd.DataFrame([{"Asked": t, "Question": qq, "Calls": len(a.calls)}
+                                                                for t, qq, a in log])),
                                "analyst_log.csv", "text/csv", key="analyst_dl", width="stretch",
                                icon=":material/download:")
         if q:

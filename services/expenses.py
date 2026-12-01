@@ -8,10 +8,8 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
-EXPENSE_CATEGORIES = ["Rent", "Payroll", "Utilities / Bills", "Supplies", "Ingredients", "Insurance",
-                      "Marketing", "Equipment", "Loan / Debt", "Taxes", "Other"]
-FREQUENCIES = ["Monthly", "Weekly", "Yearly", "One-time"]
-STATUSES = ["Estimated", "Confirmed", "Document-backed"]
+from utils.constants import FREQUENCIES
+
 COLUMNS = ["Category", "Description", "Vendor", "Amount", "Frequency", "Start Date", "End Date", "Status"]
 
 

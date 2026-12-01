@@ -13,10 +13,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from services.ingestion import DAYPARTS, WEEKDAYS
-
-DIMENSIONS = ["day", "week", "month", "weekday", "daypart", "hour", "category", "item", "dining_option"]
-METRICS = ["net_sales", "gross_sales", "transactions", "avg_ticket", "tips", "discounts", "refunds", "units"]
+from utils.constants import DAYPARTS, DIMENSIONS, METRICS, WEEKDAYS
 
 
 @dataclass
@@ -202,7 +199,7 @@ class Metrics:
             return pd.DataFrame()
         d = self.tx.groupby("Day")["Net Sales"].sum()
         d = d.reindex(pd.date_range(d.index.min(), d.index.max()), fill_value=0)
-        dow = d.index.dayofweek
+        dow = d.index.day_of_week
         # baseline: same weekday over trailing `window` days
         base = pd.Series(index=d.index, dtype=float)
         sd = pd.Series(index=d.index, dtype=float)

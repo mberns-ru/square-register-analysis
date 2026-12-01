@@ -286,7 +286,8 @@ services/               business logic
   analyst/rule_based.py, analyst/llm/{base,anthropic,openai_compat,router}.py          (placeholders)
   ml/{base,registry,seasonal_blend,anomaly_zscore}.py                                (placeholders)
   dataset.py, users.py, overview.py, items.py, refunds.py, seasonality.py, reports.py (placeholders)
-utils/                  pure helpers: money, dates, constants, formatting, colors, export, security (placeholders)
+utils/                  pure helpers, no app imports: constants, money, dates, timeparts, formatting, colors,
+                        export (security.py, logging.py: placeholders)
 frontend/               Streamlit UI
   app.py                navigation, sidebar filters, data loading
   theme.py              colors, CSS, Plotly template, card helpers

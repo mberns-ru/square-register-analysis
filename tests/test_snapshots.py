@@ -45,7 +45,7 @@ def test_ctx_prior_range_and_label(ctx):
 
 
 def test_parse_money():
-    from services.ingestion import parse_money
+    from utils.money import parse_money
     s = pd.Series(["$1,234.50", "-$3.00", "($3.00)", "$0.00", "", "abc", "12"])
     assert parse_money(s).tolist() == [1234.5, -3.0, -3.0, 0.0, 0.0, 0.0, 12.0]
 
@@ -174,7 +174,8 @@ QUESTIONS = [
 
 @pytest.mark.parametrize("q", QUESTIONS)
 def test_analyst_rule_based(metrics, q):
-    from services.analyst.service import Period, answer_rule_based
+    from services.analyst.service import answer_rule_based
+    from utils.dates import Period
     default = Period(LAST_90[0], LAST_90[1], "the last 90 days")
     a = answer_rule_based(q, metrics, default, date(2024, 9, 1), DATA_MAX, window=7)
     assert a.calls, "every answer must show the approved calls it made"

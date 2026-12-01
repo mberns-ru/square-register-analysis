@@ -7,6 +7,7 @@ import streamlit as st
 from frontend import theme as T
 from services.ingestion import Ctx, LoadReport
 from services.expenses import book, daily_allocation
+from utils.export import to_csv_bytes
 
 
 def _pl(ctx: Ctx) -> pd.DataFrame:
@@ -117,11 +118,11 @@ def render(ctx: Ctx) -> None:
         } | {"Margin %": st.column_config.NumberColumn(format="%.1f%%")})
     with b, st.container(key="card_downloads"):
         T.card_header("Downloads", "Exports for your accountant or your records")
-        st.download_button("Monthly P&L (CSV)", show.to_csv().encode(), "monthly_pl.csv", "text/csv",
+        st.download_button("Monthly P&L (CSV)", to_csv_bytes(show, index=True), "monthly_pl.csv", "text/csv",
                            width="stretch")
         d = ctx.daily.copy()
         d[f"Rolling Net Sales ({ctx.window}d)"] = d["Net Sales"].rolling(ctx.window, min_periods=1).mean()
-        st.download_button("Daily summary (CSV)", d.to_csv().encode(), "daily_summary.csv", "text/csv",
+        st.download_button("Daily summary (CSV)", to_csv_bytes(d, index=True), "daily_summary.csv", "text/csv",
                            width="stretch")
         months = pd.period_range(pd.Timestamp(ctx.start), pd.Timestamp(ctx.end), freq="M")[::-1]
         mo = st.selectbox("Monthly report", months, format_func=lambda p: p.strftime("%B %Y"), key="rp_month")

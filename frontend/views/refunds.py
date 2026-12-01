@@ -5,7 +5,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
-from services.ingestion import DAYPARTS, Ctx, filter_range
+from services.ingestion import Ctx
+from utils.constants import DAYPARTS
+from utils.dates import filter_range
 
 
 def render(ctx: Ctx) -> None:

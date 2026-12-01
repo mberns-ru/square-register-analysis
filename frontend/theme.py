@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import base64
 import functools
-import html
 import tempfile
 from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
+
+from utils.colors import luminance, mix, rgba  # noqa: F401  (T.mix etc. used by pages)
+from utils.formatting import esc
+from utils.money import format_money as money  # noqa: F401  (T.money)
+from utils.money import pct_change as pct  # noqa: F401  (T.pct)
 
 # Palette ---------------------------------------------------------------------
 # Colors are per browser session (users can change them on the Settings page), so the uppercase names below
@@ -25,34 +29,6 @@ PRESETS: dict[str, dict[str, str]] = {
     "Graphite": {"primary": "#3D4451", "accent": "#3E86F5", "canvas": "#ECEEF1", "sidebar": "#2A2F38"},
 }
 DEFAULT_PRESET = "Lavender"
-
-
-def _rgb(h: str) -> tuple[int, int, int]:
-    h = h.lstrip("#")
-    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-
-
-def _hex(rgb) -> str:
-    return "#" + "".join(f"{max(0, min(255, round(v))):02X}" for v in rgb)
-
-
-def mix(a: str, b: str, t: float) -> str:
-    """Blend color a toward b by t (0 = a, 1 = b)."""
-    ra, rb = _rgb(a), _rgb(b)
-    return _hex([x + (y - x) * t for x, y in zip(ra, rb)])
-
-
-def rgba(h: str, alpha: float) -> str:
-    r, g, b = _rgb(h)
-    return f"rgba({r},{g},{b},{alpha})"
-
-
-def luminance(h: str) -> float:
-    def ch(c):
-        c /= 255
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-    r, g, b = (ch(c) for c in _rgb(h))
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
 def build_palette(primary: str, accent: str, canvas: str, sidebar: str) -> dict:
@@ -311,10 +287,6 @@ def chart(fig: go.Figure, height: int = 260, key: str | None = None, bg: str | N
 
 
 # HTML snippets ----------------------------------------------------------------
-def esc(s: object) -> str:
-    return html.escape(str(s))
-
-
 def card_header(title: str, sub: str = "", pill: str = "") -> None:
     p = f'<span class="pill">{esc(pill)}</span>' if pill else ""
     s = f'<p class="card-sub">{esc(sub)}</p>' if sub else '<div style="height:6px"></div>'
@@ -373,19 +345,6 @@ def segmented(parts: list[tuple[str, float]], colors: list[str] | None = None) -
     leg = "".join(f'<span><i style="background:{colors[i % len(colors)]}"></i>{esc(n)} {v / total * 100:.0f}%</span>'
                   for i, (n, v) in enumerate(parts))
     return f'<div class="seg">{segs}</div><div class="legend">{leg}</div>'
-
-
-def money(x: float, decimals: int = 0) -> str:
-    if x is None:
-        return "–"
-    sign = "-" if x < 0 else ""
-    return f"{sign}${abs(x):,.{decimals}f}"
-
-
-def pct(a: float, b: float) -> float | None:
-    if b is None or b == 0 or a is None:
-        return None
-    return (a - b) / abs(b) * 100
 
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
