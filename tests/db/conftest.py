@@ -115,3 +115,79 @@ def acting_as(conn, user_id: str | None):
     finally:
         conn.execute("reset role")
         conn.execute("select set_config('request.jwt.claims', '', true)")
+
+
+# PostgREST (Supabase's Data API) on top of the throwaway database ------------------------------------
+JWT_SECRET = secrets.token_urlsafe(48)
+
+
+def make_jwt(user_id: str | None, secret: str = JWT_SECRET, ttl: int = 3600) -> str:
+    """An HS256 access token like Supabase Auth issues (role authenticated, or anon without a user)."""
+    import base64
+    import hashlib
+    import hmac
+    import time
+
+    def enc(obj) -> str:
+        return base64.urlsafe_b64encode(json.dumps(obj, separators=(",", ":")).encode()).decode().rstrip("=")
+    claims = {"role": "authenticated", "sub": user_id} if user_id else {"role": "anon"}
+    body = f"{enc({'alg': 'HS256', 'typ': 'JWT'})}.{enc({**claims, 'exp': int(time.time()) + ttl})}"
+    sig = hmac.new(secret.encode(), body.encode(), hashlib.sha256).digest()
+    return f"{body}.{base64.urlsafe_b64encode(sig).decode().rstrip('=')}"
+
+
+@pytest.fixture(scope="session")
+def postgrest_url(db_url, tmp_path_factory):
+    """Start PostgREST like Supabase runs it (authenticator role, exposed schemas, 1000-row cap). Skips if the
+    postgrest program isn't installed (brew install postgrest)."""
+    import time
+
+    import httpx
+
+    exe = os.environ.get("POSTGREST_BIN") or shutil.which("postgrest")
+    if not exe:
+        pytest.skip("PostgREST not found (brew install postgrest)")
+    pw = secrets.token_urlsafe(16)
+    with psycopg.connect(**db_url, autocommit=True) as c:
+        c.execute(f"create role authenticator login noinherit password '{pw}'")
+        c.execute("grant anon, authenticated, service_role to authenticator")
+    port = _free_port()
+    conf = tmp_path_factory.mktemp("postgrest") / "postgrest.conf"
+    conf.write_text("\n".join([
+        f'db-uri = "postgres://authenticator:{pw}@{db_url["host"]}:{db_url["port"]}/{db_url["dbname"]}"',
+        'db-schemas = "public,core,analytics"', 'db-anon-role = "anon"', f'jwt-secret = "{JWT_SECRET}"',
+        "db-max-rows = 1000", 'server-host = "127.0.0.1"', f"server-port = {port}", "db-pool = 4", ""]))
+    log = open(conf.with_suffix(".log"), "w")
+    proc = subprocess.Popen([exe, str(conf)], stdout=log, stderr=subprocess.STDOUT)
+    url = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(100):
+            try:
+                if httpx.get(url, timeout=1).status_code < 500:
+                    break
+            except httpx.TransportError:
+                pass
+            if proc.poll() is not None:
+                pytest.fail(f"PostgREST exited: {conf.with_suffix('.log').read_text()}")
+            time.sleep(0.1)
+        else:
+            pytest.fail("PostgREST didn't start")
+        yield url
+    finally:
+        proc.terminate()
+        proc.wait(5)
+        log.close()
+
+
+def api_client(postgrest_url: str, user_id: str | None):
+    """A Data API client acting as user_id (or signed out): the same table()/schema()/rpc() surface the app's
+    Supabase client has, minus the /rest/v1 prefix that Supabase's gateway adds."""
+    from postgrest import SyncPostgrestClient
+    return SyncPostgrestClient(postgrest_url, headers={"Authorization": f"Bearer {make_jwt(user_id)}"})
+
+
+@pytest.fixture
+def committed(db_url):
+    """An autocommit superuser connection, for setup that PostgREST (separate connections) must see."""
+    with psycopg.connect(**db_url, autocommit=True) as conn:
+        yield conn

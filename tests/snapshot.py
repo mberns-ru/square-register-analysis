@@ -1,7 +1,8 @@
 """Tiny snapshot helper: compare a result with the JSON saved in tests/snapshots/.
 
 Results are converted to plain JSON (DataFrames keep their columns, index and values; floats are rounded to
-6 decimals) and compared with a small tolerance. To record new expected values after an *intended* change:
+6 decimals) and compared with a small tolerance (2e-6 absolute: one unit of the 6-decimal rounding, so last-bit
+float differences from a different summation order pass). To record new expected values after an intended change:
 
     UPDATE_SNAPSHOTS=1 pytest
 
@@ -55,7 +56,7 @@ def _diff(a, b, path="$") -> str | None:
     """Return the path of the first difference, or None if equal (floats within tolerance)."""
     if isinstance(a, float) or isinstance(b, float):
         if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
-            return None if math.isclose(a, b, rel_tol=1e-7, abs_tol=1e-6) else f"{path}: expected {b!r}, got {a!r}"
+            return None if math.isclose(a, b, rel_tol=1e-7, abs_tol=2e-6) else f"{path}: expected {b!r}, got {a!r}"
         return f"{path}: expected {b!r}, got {a!r}"
     if type(a) is not type(b):
         return f"{path}: expected {type(b).__name__} {b!r:.80}, got {type(a).__name__} {a!r:.80}"

@@ -93,3 +93,12 @@ def ask(q: str, m: Metrics, default: Period, data_min: date, data_max: date, win
                 a.text += f"\n\n_({e}; answered with the built-in planner.)_"
                 return a
     return answer_rule_based(q, m, default, data_min, data_max, window)
+
+
+def log_question(client, business_id: str, question: str, answer: Answer, date_range: str = "") -> None:
+    """Record a question and how it was answered in core.analyst_questions (any member may log their own)."""
+    from models.repositories import analyst_log
+    from models.schemas import AnalystQuestionRow
+    analyst_log.add(client, AnalystQuestionRow(business_id=business_id, question=question, answer=answer.text,
+                                               calls=answer.calls, date_range=date_range or answer.range_note,
+                                               engine=answer.engine))

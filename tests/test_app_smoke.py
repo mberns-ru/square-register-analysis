@@ -66,10 +66,14 @@ def _page_script(page: str, data_dir: str, root: str) -> None:
     from services.ingestion import signature
     from tests.conftest import LAST_90, build_ctx
 
-    d = Path(data_dir)
-    tx_src = [(p.name, p) for p in sorted((d / "transactions").glob("*.csv"))]
-    it_src = [(p.name, p) for p in sorted((d / "items").glob("*.csv"))]
-    ds = load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
+    if data_dir.startswith("registry:"):  # a dataset prepared by the test (e.g. loaded from the database)
+        from tests.registry import DATASETS
+        ds = DATASETS[data_dir.removeprefix("registry:")]
+    else:
+        d = Path(data_dir)
+        tx_src = [(p.name, p) for p in sorted((d / "transactions").glob("*.csv"))]
+        it_src = [(p.name, p) for p in sorted((d / "items").glob("*.csv"))]
+        ds = load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
     ctx = build_ctx(ds, *LAST_90)
     st.session_state.setdefault("expenses", sample_book(date(2024, 9, 1)))  # exercise the profit paths
     st.session_state._ctx = ctx

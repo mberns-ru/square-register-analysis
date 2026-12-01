@@ -40,6 +40,40 @@ def _render(page: str, data_dir) -> dict:
     }
 
 
+def _decode(x):
+    """Plotly stores numeric arrays as {"dtype", "bdata"(base64), "shape"?}; turn them back into lists."""
+    import base64
+
+    import numpy as np
+    if isinstance(x, dict):
+        if "bdata" in x and "dtype" in x:
+            arr = np.frombuffer(base64.b64decode(x["bdata"]), dtype=np.dtype(x["dtype"]))
+            if "shape" in x:
+                arr = arr.reshape([int(n) for n in str(x["shape"]).split(",")])
+            return arr.tolist()
+        return {k: _decode(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_decode(v) for v in x]
+    return x
+
+
+def render_values(page: str, data_dir) -> dict:
+    """Like _render, but with every chart's full data (decoded), for comparing two renders with a tolerance."""
+    at = AppTest.from_function(_page_script, args=(page, str(data_dir), str(ROOT)), default_timeout=TIMEOUT).run()
+    assert not at.exception, [e.value for e in at.exception]
+    return {"markdown": [m.value for m in at.markdown if "<style>" not in m.value],
+            "captions": [c.value for c in at.caption],
+            "info": [i.value for i in at.info] + [w.value for w in at.warning],
+            "dataframes": [df.value for df in at.dataframe],
+            "charts": [_decode(json.loads(c.proto.spec)["data"]) for c in at.get("plotly_chart")]}
+
+
+def assert_same_render(got: dict, expected: dict) -> None:
+    from tests.snapshot import _diff, canon
+    a, b = json.loads(json.dumps(canon(got))), json.loads(json.dumps(canon(expected)))
+    assert (d := _diff(a, b)) is None, d
+
+
 @pytest.mark.parametrize("page", DATA_PAGES)
 def test_page_output_unchanged(page, data_dir):
     assert_snapshot(f"page_{page}", _render(page, data_dir))

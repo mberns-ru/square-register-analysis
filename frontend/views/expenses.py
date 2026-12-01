@@ -103,7 +103,8 @@ def _draft_panel() -> None:
     post_anyway = b2.button("Post anyway", type="secondary", width="stretch", disabled=not issues,
                             help="Posts as Estimated, using the stated total for any gap")
     if b1.button("Confirm and post", width="stretch", disabled=bool(issues)) or post_anyway:
-        rows = svc.post_draft(lines, d["vendor"], d["date"].date(), status, gap, estimated=post_anyway)
+        rows = svc.post_draft(lines, d["vendor"], d["date"].date(), status, gap, estimated=post_anyway,
+                              document=d.get("doc"))
         if rows:
             st.session_state.expenses = pd.concat([session.expense_book(), pd.DataFrame(rows)], ignore_index=True)
             st.session_state.exp_chat.append(("assistant", f"Posted {len(rows)} line(s) to the books, "

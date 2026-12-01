@@ -74,9 +74,25 @@ def _load(sources: list[Source], kind: str) -> tuple[pd.DataFrame, LoadReport]:
 
     df = pd.concat(frames, ignore_index=True)
     del frames
+    df, _ = _clean(df, kind, rep)
+    return df.reset_index(drop=True), rep
+
+
+REJECT_BAD_DATE = "Unparseable date"
+REJECT_DUPLICATE = "Duplicate payment (same Payment ID and event type)"
+REJECT_DUPLICATE_ID = "Duplicate Transaction ID"
+
+
+def _clean(df: pd.DataFrame, kind: str, rep: LoadReport, keep_voided: bool = False) -> tuple[pd.DataFrame, dict]:
+    """Parse and filter raw rows (index labels are preserved). Returns the cleaned rows and {index: reason} for
+    every rejected row. Voided rows are counted in rep.voided and dropped unless keep_voided."""
+    rejected: dict = {}
+    money = MONEY_COLS if kind == "transactions" else ITEM_MONEY_COLS
     rep.rows_read = len(df)
     df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
-    rep.bad_dates = int(df["Date"].isna().sum())
+    bad = df["Date"].isna()
+    rep.bad_dates = int(bad.sum())
+    rejected.update(dict.fromkeys(df.index[bad], REJECT_BAD_DATE))
     df = df.dropna(subset=["Date"])
     for c in money:
         if c in df.columns:
@@ -88,27 +104,71 @@ def _load(sources: list[Source], kind: str) -> tuple[pd.DataFrame, LoadReport]:
         df["Daypart"] = daypart(df["Hour"])
     df["Day"] = df["Date"].dt.normalize()
 
-    before = len(df)
+    before = df.index
     if kind == "transactions" and "Payment ID" in df.columns and (df["Payment ID"] != "").any():
         df = df.drop_duplicates(subset=["Payment ID", "Event Type"] if "Event Type" in df.columns else ["Payment ID"])
-    rep.duplicates = before - len(df)
+    rep.duplicates = len(before) - len(df)
+    rejected.update(dict.fromkeys(before.difference(df.index), REJECT_DUPLICATE))
 
-    if "Transaction Status" in df.columns:
-        voided = df["Transaction Status"].eq("Voided")
-        rep.voided = int(voided.sum())
-        df = df[~voided]
+    voided = df["Transaction Status"].eq("Voided") if "Transaction Status" in df.columns else \
+        pd.Series(False, index=df.index)
+    rep.voided = int(voided.sum())
+    live = df[~voided]
+    report_extras(live, kind, rep)
+    rep.rows_kept = len(live)
+    return (df if keep_voided else live), rejected
 
+
+def report_extras(live: pd.DataFrame, kind: str, rep: LoadReport) -> None:
+    """Expected-but-notable counts for the Data quality card, from the rows that are kept."""
     if kind == "transactions":
-        pay = df["Event Type"].eq("Payment") if "Event Type" in df.columns else pd.Series(True, index=df.index)
-        if "Customer ID" in df.columns:
-            rep.extra["Payments without a customer"] = int((pay & df["Customer ID"].eq("")).sum())
-        if "Cash" in df.columns and "Deposit ID" in df.columns:
-            rep.extra["Cash sales (no deposit, expected)"] = int((pay & (df["Cash"] > 0) & df["Deposit ID"].eq("")).sum())
+        pay = live["Event Type"].eq("Payment") if "Event Type" in live.columns else pd.Series(True, index=live.index)
+        if "Customer ID" in live.columns:
+            rep.extra["Payments without a customer"] = int((pay & live["Customer ID"].eq("")).sum())
+        if "Cash" in live.columns and "Deposit ID" in live.columns:
+            rep.extra["Cash sales (no deposit, expected)"] = int((pay & (live["Cash"] > 0) & live["Deposit ID"].eq("")).sum())
         rep.extra["Refund rows"] = int((~pay).sum())
-    elif "Category" in df.columns:
-        rep.extra["Items with no category"] = int(df["Category"].eq("").sum())
-    rep.rows_kept = len(df)
-    return df.reset_index(drop=True), rep
+    elif "Category" in live.columns:
+        rep.extra["Items with no category"] = int(live["Category"].eq("").sum())
+
+
+@dataclass
+class PreparedUpload:
+    """One export file, ready to save: what was received, what was rejected and why, and the cleaned rows."""
+    kind: str
+    file_name: str
+    period_start: date | None
+    period_end: date | None
+    raw: list[dict]           # every row as received (the columns the app uses), in file order
+    rejected: list[dict]      # {row_number (1-based), reason, data}
+    rows: pd.DataFrame        # cleaned rows incl. voided ones, with a 1-based "row_number" column
+    report: LoadReport
+
+
+def prepare_upload(name: str, src, kind: str) -> PreparedUpload:
+    """Read and clean one export file for saving to the database. Raises ValueError if it isn't a Square export."""
+    try:
+        raw = _read(src)
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(f"{name} couldn't be read as CSV: {e}") from e
+    if "Date" not in raw.columns:
+        raise ValueError(f"{name} doesn't look like a Square {kind} export (no Date column)")
+    rep = LoadReport(files=1)
+    df, rejected = _clean(raw.copy(), kind, rep, keep_voided=True)
+    if kind == "transactions" and "Transaction ID" in df.columns:
+        dup = df["Transaction ID"].duplicated()
+        rejected.update(dict.fromkeys(df.index[dup], REJECT_DUPLICATE_ID))
+        df = df[~dup]
+    raw_rows = raw.to_dict("records")
+    df = df.assign(row_number=df.index + 1)
+    period = file_period(name)
+    start = end = None
+    if period != name:
+        start, end = date.fromisoformat(period[:10]), date.fromisoformat(period[11:])
+    return PreparedUpload(kind=kind, file_name=name, period_start=start, period_end=end, raw=raw_rows,
+                          rejected=[{"row_number": i + 1, "reason": r, "data": raw_rows[i]}
+                                    for i, r in sorted(rejected.items())],
+                          rows=df.reset_index(drop=True), report=rep)
 
 
 def load_dataset(tx_sources: list[Source], item_sources: list[Source]) -> dict:

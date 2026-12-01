@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 
 from models import db
+from models.repositories import businesses
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD = 8
@@ -146,7 +147,7 @@ def create_business(client, acct: Account, name: str) -> None:
     if not name.strip():
         raise AuthError("Please enter your business name.")
     try:
-        client.table("businesses").insert({"name": name.strip(), "created_by": acct.user_id}).execute()
+        businesses.create(client, name.strip(), acct.user_id)
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
     refresh_businesses(client, acct)
@@ -155,14 +156,10 @@ def create_business(client, acct: Account, name: str) -> None:
 def refresh_businesses(client, acct: Account) -> None:
     """Reload acct.businesses: [{business_id, name, role}] sorted by name."""
     try:
-        rows = (client.table("business_members")
-                .select("role, businesses(business_id, name)")
-                .eq("user_id", acct.user_id).execute().data) or []
+        rows = businesses.memberships(client, acct.user_id)
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
-    acct.businesses = sorted(
-        [{"business_id": r["businesses"]["business_id"], "name": r["businesses"]["name"], "role": r["role"]}
-         for r in rows if r.get("businesses")], key=lambda b: b["name"].lower())
+    acct.businesses = sorted(rows, key=lambda b: b["name"].lower())
 
 
 def load_account(client, user) -> Account:

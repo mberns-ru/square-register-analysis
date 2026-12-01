@@ -72,3 +72,30 @@ def table(client, name: str):
     if schema not in EXPOSED_SCHEMAS:
         raise ValueError(f"Schema {schema!r} isn't exposed through the Data API (exposed: {EXPOSED_SCHEMAS})")
     return client.table(tbl) if schema == "public" else client.schema(schema).table(tbl)
+
+
+PAGE_SIZE = 1000  # Supabase's default max rows per request
+
+
+def fetch_all(query, order: list[str], page_size: int = PAGE_SIZE) -> list[dict]:
+    """Every row of a query, page by page. `query` is a zero-argument function returning a fresh select builder
+    (builders can't be reused); `order` makes paging stable."""
+    rows: list[dict] = []
+    while True:
+        q = query()
+        for col in order:
+            q = q.order(col)
+        page = q.range(len(rows), len(rows) + page_size - 1).execute().data or []
+        rows.extend(page)
+        if len(page) < page_size:
+            return rows
+
+
+def rpc(client, name: str, params: dict):
+    """Call a database function, e.g. rpc(c, 'core.ingest_upload', {...}); returns its result."""
+    schema, _, fn = name.rpartition(".")
+    schema = schema or "public"
+    if schema not in EXPOSED_SCHEMAS:
+        raise ValueError(f"Schema {schema!r} isn't exposed through the Data API (exposed: {EXPOSED_SCHEMAS})")
+    target = client if schema == "public" else client.schema(schema)
+    return target.rpc(fn, params).execute().data

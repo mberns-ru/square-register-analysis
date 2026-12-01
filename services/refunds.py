@@ -65,5 +65,6 @@ def by_daypart(refunds: pd.DataFrame) -> pd.Series:
 
 
 def refund_log(linked: pd.DataFrame) -> pd.DataFrame:
-    return linked.sort_values("Day", ascending=False)[
-        ["Day", "Time", "Amount", "Reason", "Original", "Paid on", "Days to refund", "Staff", "Payment ID"]]
+    """Newest refund first (by day, then time; Payment ID breaks ties so the order never depends on row order)."""
+    cols = ["Day", "Time", "Amount", "Reason", "Original", "Paid on", "Days to refund", "Staff", "Payment ID"]
+    return linked.sort_values(["Day", "Time", "Payment ID"], ascending=False)[cols].reset_index(drop=True)

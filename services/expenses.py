@@ -190,16 +190,18 @@ def draft_lines(lines: list[dict] | None) -> pd.DataFrame:
 
 
 def post_draft(lines: pd.DataFrame, vendor: str, when: date, status: str, gap: float | None,
-               estimated: bool) -> list[dict]:
+               estimated: bool, document: str | None = None) -> list[dict]:
     """Book rows (one-time expenses) for every named, priced line. `estimated` ("post anyway") marks them
-    Estimated and books any gap to the stated total as an unitemized remainder."""
+    Estimated and books any gap to the stated total as an unitemized remainder. `document` (a receipt's file
+    name) is noted in each description, so it's kept even where the file itself isn't stored."""
+    note = f" (receipt: {document})" if document else ""
     totals = lines["Qty"].astype(float) * pd.to_numeric(lines["Unit price"], errors="coerce")
     rows = []
     for (_, r), tot in zip(lines.iterrows(), totals):
         if not str(r["Item"]).strip() or pd.isna(tot):
             continue
         rows.append({"Category": r["Category"] or "Other",
-                     "Description": f"{r['Item']} ×{r['Qty']:g} @ ${r['Unit price']:.2f}",
+                     "Description": f"{r['Item']} ×{r['Qty']:g} @ ${r['Unit price']:.2f}{note}",
                      "Vendor": vendor, "Amount": round(float(tot), 2), "Frequency": "One-time",
                      "Start Date": when, "End Date": None, "Status": "Estimated" if estimated else status})
     if estimated and gap:
@@ -252,3 +254,53 @@ def extract_with_claude(text: str | None, file_bytes: bytes | None, media_type: 
     for ln in out.get("lines", []):
         ln["Source"] = "receipt" if file_bytes is not None else ("stated" if ln.get("Unit price") is not None else "needs price")
     return out
+
+
+# Saving the book ------------------------------------------------------------------------------------
+# Receipt files aren't stored yet, so a Document-backed expense is saved as Confirmed (its description names the
+# receipt; see post_draft). The database only accepts Document-backed with a stored file (document_path).
+UNSTORED_DOCUMENT_STATUS = "Confirmed"
+
+
+def to_db_rows(book: pd.DataFrame, business_id: str) -> list:
+    """The book as database rows. Incomplete rows (no amount, start date or valid frequency: e.g. a row still
+    being typed in the editor) are left out."""
+    from models.schemas import ExpenseRow
+
+    rows = []
+    for r in book.to_dict("records"):
+        amount, start = r.get("Amount"), pd.to_datetime(r.get("Start Date"), errors="coerce")
+        if amount is None or pd.isna(amount) or pd.isna(start) or r.get("Frequency") not in FREQUENCIES:
+            continue
+        r = {**r, "Start Date": start.date(),
+             "End Date": None if pd.isna(pd.to_datetime(r.get("End Date"), errors="coerce"))
+             else pd.to_datetime(r.get("End Date")).date()}
+        if r.get("Status") == "Document-backed":
+            r["Status"] = UNSTORED_DOCUMENT_STATUS
+        rows.append(ExpenseRow.from_book(business_id, r))
+    return rows
+
+
+def from_db_rows(rows: list[dict]) -> pd.DataFrame:
+    """Database rows back into the book's columns."""
+    if not rows:
+        return empty_book()
+    db = pd.DataFrame(rows)
+    df = pd.DataFrame({
+        "Category": db["category"], "Description": db["description"].fillna(""), "Vendor": db["vendor"].fillna(""),
+        "Amount": db["amount"].astype(float), "Frequency": db["frequency"],
+        "Start Date": pd.to_datetime(db["incurred_on"]).dt.date,
+        "End Date": [pd.Timestamp(v).date() if v else None for v in db["ends_on"]],
+        "Status": db["status"],
+    })
+    return df[COLUMNS]
+
+
+def save_book(client, business_id: str, book: pd.DataFrame) -> int:
+    from models.repositories import expenses as repo
+    return repo.replace(client, business_id, to_db_rows(book, business_id))
+
+
+def load_book(client, business_id: str) -> pd.DataFrame:
+    from models.repositories import expenses as repo
+    return from_db_rows(repo.fetch(client, business_id))
