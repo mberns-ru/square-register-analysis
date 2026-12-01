@@ -15,7 +15,9 @@ from uuid import UUID
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-Role = Literal["owner", "manager", "viewer"]
+Role = Literal["owner", "manager", "viewer"]          # per-business membership
+AppRole = Literal["user", "admin"]
+ViewRole = Literal["owner", "manager", "viewer", "admin"]  # "admin": an app admin viewing any business
 EventType = Literal["Payment", "Refund"]
 TxStatus = Literal["Complete", "Voided"]
 Frequency = Literal["One-time", "Weekly", "Monthly", "Yearly"]
@@ -167,19 +169,33 @@ class DateRange(BaseModel):
 class BusinessOut(BaseModel):
     business_id: str
     name: str
-    role: Role
+    role: ViewRole
 
 
 class AccountOut(BaseModel):
     user_id: str
     email: str
     full_name: str = ""
+    app_role: AppRole = "user"
     businesses: list[BusinessOut] = Field(default_factory=list)
 
     @classmethod
     def from_account(cls, acct) -> "AccountOut":
-        return cls(user_id=acct.user_id, email=acct.email, full_name=acct.full_name,
+        return cls(user_id=acct.user_id, email=acct.email, full_name=acct.full_name, app_role=acct.app_role,
                    businesses=[BusinessOut(**b) for b in acct.businesses])
+
+
+class TeamMemberOut(BaseModel):
+    user_id: str
+    full_name: str | None = None
+    email: str
+    role: Role
+    joined_at: datetime
+
+
+class AddMemberRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    role: Role = "viewer"
 
 
 class TableOut(BaseModel):

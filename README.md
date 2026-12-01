@@ -35,6 +35,7 @@ Square's own exports directly means the owner has one source and no setup.
 | **AI analyst** | A full-width, collapsible panel at the top of every page. Ask questions in plain language; answers use only approved metric functions, and every answer shows the calls it made and the date range |
 | **Reports** | Monthly profit and loss, CSV exports, a printable monthly report, and a data-quality summary |
 | **Sign in** | Email and password accounts on Supabase. Creating an account sets up your business; each business only sees its own data |
+| **Team** | On the Settings page: owners add people who have an account by email, change roles and remove members. App admins also see every account |
 | **Settings** | Change the color scheme: six presets (Lavender, Ocean, Forest, Sunset, Plum, Graphite) or your own primary, accent, background and sidebar colors, with a live preview |
 
 <table>
@@ -137,6 +138,7 @@ app runs in **local mode** with no sign-in, reading CSVs as described above.
    - `20261029000002_table_grants.sql`: exactly which table privileges the app's roles get
    - `20261201000000_save_uploads.sql`: `core.ingest_upload()` and `core.replace_expenses()` (saving from the app)
      and the `core.upload_history` view
+   - `20261202000000_roles_and_team.sql`: app-wide admin role, last-owner protection, team functions
 3. **Check the advisors.** **Advisors → Security Advisor** should show no issues.
 4. **Expose the data schemas.** In **Project Settings → Data API → Exposed schemas**, add `core` and
    `analytics`. Sign-in works without this; the dashboard needs it to read your sales from the database.
@@ -190,7 +192,19 @@ of the system architecture:
 - **`analytics`**: views the dashboard reads: `daily_sales`, `monthly_sales`, `item_sales_monthly`,
   `expense_daily` (recurring costs spread across days) and `monthly_pnl`.
 
-Accounts live in `public`: `profiles`, `businesses` and `business_members` (owner, manager or viewer). Every
+Accounts live in `public`: `profiles`, `businesses` and `business_members` (owner, manager or viewer).
+
+| Role | Read data | Upload, edit expenses | Manage the team | Rename or delete the business | All accounts |
+| --- | --- | --- | --- | --- | --- |
+| viewer | ✓ | | | | |
+| manager | ✓ | ✓ | | | |
+| owner | ✓ | ✓ | ✓ | ✓ | |
+| admin (app-wide) | ✓ every business | | ✓ any business | | ✓ |
+
+Passwords stay with Supabase Auth. A business always keeps at least one owner. Users can't change their own app
+role; to make the first admin, run `update public.profiles set app_role = 'admin' where id = '<user id>';` in the
+SQL Editor, then that admin can promote others from the Settings page. `tests/db/test_roles.py` checks every cell of
+this table against the database. Every
 business-owned row carries a `business_id`, and row-level security policies limit each signed-in user to the
 businesses they belong to. Members can read; owners and managers can write; nobody signed out can read anything.
 

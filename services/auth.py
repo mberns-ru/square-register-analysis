@@ -12,10 +12,9 @@ import re
 from dataclasses import dataclass, field
 
 from models import db
-from models.repositories import businesses
+from models.repositories import businesses, users
 
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-MIN_PASSWORD = 8
+from utils.security import MIN_PASSWORD, normalize_email, password_problem  # noqa: F401  (MIN_PASSWORD: login page)
 
 
 def make_client(url: str, key: str):
@@ -28,7 +27,12 @@ class Account:
     user_id: str
     email: str
     full_name: str = ""
-    businesses: list[dict] = field(default_factory=list)  # [{business_id, name, role}]
+    businesses: list[dict] = field(default_factory=list)  # [{business_id, name, role}]; role "admin" = read-only view
+    app_role: str = "user"  # "admin": sees every business and manages teams
+
+    @property
+    def is_admin(self) -> bool:
+        return self.app_role == "admin"
 
     def business(self, business_id: str | None = None) -> dict | None:
         """The business with this id, else the first one the user belongs to."""
@@ -67,10 +71,10 @@ def _friendly(e: Exception) -> AuthError:
 
 
 def _validate_email(email: str) -> str:
-    email = (email or "").strip().lower()
-    if not EMAIL_RE.match(email):
+    valid = normalize_email(email)
+    if valid is None:
         raise AuthError("Please enter a valid email address.")
-    return email
+    return valid
 
 
 # Actions ------------------------------------------------------------------------------------------------
@@ -92,10 +96,8 @@ def sign_up(client, email: str, password: str, confirm: str, full_name: str, bus
         raise AuthError("Please enter your name.")
     if not business_name.strip():
         raise AuthError("Please enter your business name.")
-    if len(password) < MIN_PASSWORD:
-        raise AuthError(f"Password must be at least {MIN_PASSWORD} characters.")
-    if password != confirm:
-        raise AuthError("Passwords don't match.")
+    if problem := password_problem(password, confirm):
+        raise AuthError(problem)
     try:
         res = client.auth.sign_up({
             "email": email, "password": password,
@@ -122,10 +124,8 @@ def send_reset_code(client, email: str) -> None:
 
 def reset_password(client, email: str, code: str, new_password: str, confirm: str) -> Account:
     email = _validate_email(email)
-    if len(new_password) < MIN_PASSWORD:
-        raise AuthError(f"Password must be at least {MIN_PASSWORD} characters.")
-    if new_password != confirm:
-        raise AuthError("Passwords don't match.")
+    if problem := password_problem(new_password, confirm):
+        raise AuthError(problem)
     try:
         res = client.auth.verify_otp({"email": email, "token": code.strip(), "type": "recovery"})
         client.auth.update_user({"password": new_password})
@@ -157,6 +157,10 @@ def refresh_businesses(client, acct: Account) -> None:
     """Reload acct.businesses: [{business_id, name, role}] sorted by name."""
     try:
         rows = businesses.memberships(client, acct.user_id)
+        acct.app_role = users.app_role(client, acct.user_id)
+        if acct.is_admin:  # every other business, as a read-only "admin" view
+            mine = {r["business_id"] for r in rows}
+            rows += [{**b, "role": "admin"} for b in businesses.all_businesses(client) if b["business_id"] not in mine]
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
     acct.businesses = sorted(rows, key=lambda b: b["name"].lower())

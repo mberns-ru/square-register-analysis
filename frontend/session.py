@@ -160,6 +160,25 @@ def can_edit() -> bool:
     return current_business()["role"] in ("owner", "manager")
 
 
+def is_admin() -> bool:
+    acct = current_account()
+    return bool(acct and acct.is_admin)
+
+
+def can_manage_team() -> bool:
+    """Owners of the selected business, and app admins."""
+    b = current_business()
+    return using_database() and (b["role"] == "owner" or is_admin())
+
+
+def refresh_account() -> None:
+    """Reload the signed-in account's memberships and app role (after team changes)."""
+    acct = current_account()
+    if acct is not None:
+        auth.refresh_businesses(db(), acct)
+        _start(acct)
+
+
 def business_dataset(tx_sources: list, item_sources: list) -> dict:
     """Save any newly uploaded files (once per set of files), then return the business's saved data, cached for
     this session until the next save or a change of business."""

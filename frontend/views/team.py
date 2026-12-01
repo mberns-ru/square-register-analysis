@@ -1,0 +1,124 @@
+"""Team and admin sections of the Settings page (signed in only).
+
+Owners (and app admins) add existing accounts by email, change roles and remove members; everyone else sees the
+team read-only. Admins also get a list of every account and can make other accounts admins. The database enforces
+all of it; this page only hides controls you couldn't use anyway.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+import streamlit as st
+
+from frontend import session
+from frontend import theme as T
+from services import users
+from utils.security import APP_ROLES, BUSINESS_ROLES
+
+ROLE_HELP = {"owner": "everything, including the team", "manager": "uploads and expenses", "viewer": "read only"}
+
+
+def _say(kind: str, text: str) -> None:
+    st.session_state.team_msg = (kind, text)
+
+
+def _change_role(uid: str, old: str) -> None:
+    role = st.session_state[f"role_{uid}"]
+    try:
+        users.change_role(session.db(), session.business_id(), uid, role)
+        session.refresh_account()
+        _say("ok", f"Role changed to {role}.")
+    except users.TeamError as e:
+        st.session_state[f"role_{uid}"] = old  # put the picker back
+        _say("err", str(e))
+
+
+def _remove(uid: str, label: str) -> None:
+    try:
+        users.remove_member(session.db(), session.business_id(), uid)
+        session.refresh_account()
+        _say("ok", f"Removed {label}.")
+    except users.TeamError as e:
+        _say("err", str(e))
+
+
+def _add() -> None:
+    email, role = st.session_state.get("team_add_email", ""), st.session_state.get("team_add_role", "viewer")
+    try:
+        users.add_member(session.db(), session.business_id(), email, role)
+        _say("ok", f"Added {email.strip()} as {role}.")
+        st.session_state.team_add_email = ""
+    except users.TeamError as e:
+        _say("err", str(e))
+
+
+def render_team() -> None:
+    biz = session.current_business()
+    manage = session.can_manage_team()
+    with st.container(key="card_team"):
+        T.card_header("Team", f"Who can see {biz['name']}"
+                      + ("" if manage else ". Only owners can change the team."),
+                      pill=f"you: {biz['role']}")
+        msg = st.session_state.pop("team_msg", None)
+        if msg:
+            (st.success if msg[0] == "ok" else st.error)(msg[1])
+        try:
+            members = users.list_team(session.db(), session.business_id())
+        except users.TeamError as e:
+            st.error(str(e))
+            return
+        me = session.current_account().user_id
+        for m in members:
+            uid, label = m["user_id"], m["full_name"] or m["email"]
+            c1, c2, c3 = st.columns([3, 1.6, 1], vertical_alignment="center")
+            c1.markdown(f"**{T.esc(label)}**{' (you)' if uid == me else ''}<br>"
+                        f"<span class='card-sub'>{T.esc(m['email'])}</span>", unsafe_allow_html=True)
+            if manage:
+                st.session_state.setdefault(f"role_{uid}", m["role"])
+                c2.selectbox("Role", BUSINESS_ROLES, key=f"role_{uid}", label_visibility="collapsed",
+                             format_func=lambda r: f"{r} · {ROLE_HELP[r]}", on_change=_change_role,
+                             args=(uid, m["role"]))
+                c3.button("Remove", key=f"rm_{uid}", type="tertiary", on_click=_remove, args=(uid, label))
+            else:
+                c2.markdown(f"{m['role']}")
+        if manage:
+            st.markdown('<div style="height:6px"></div>', unsafe_allow_html=True)
+            with st.form("team_add", border=False):
+                a, b = st.columns([2.4, 1.4])
+                a.text_input("Email of someone with an account", key="team_add_email",
+                             placeholder="teammate@yourcafe.com")
+                b.selectbox("Role", BUSINESS_ROLES, index=2, key="team_add_role")
+                st.form_submit_button("Add to team", on_click=_add, width="stretch")
+            st.caption("They need to sign up first. Roles: owner can manage the team and the business; manager can "
+                       "upload data and edit expenses; viewer can only look.")
+
+
+def _set_app_role() -> None:
+    uid, role = st.session_state.get("admin_user"), st.session_state.get("admin_role")
+    try:
+        users.set_app_role(session.db(), uid, role)
+        _say("ok", f"App role set to {role}.")
+    except users.TeamError as e:
+        _say("err", str(e))
+
+
+def render_admin() -> None:
+    with st.container(key="card_admin"):
+        T.card_header("Admin: all accounts", "App admins can see every business and manage any team",
+                      pill="admin")
+        try:
+            people = users.list_users(session.db())
+        except users.TeamError as e:
+            st.error(str(e))
+            return
+        df = pd.DataFrame(people)
+        if not df.empty:
+            st.dataframe(df[["email", "full_name", "app_role", "businesses", "created_at"]], hide_index=True,
+                         width="stretch", column_config={"created_at": st.column_config.DatetimeColumn("Joined")})
+        me = session.current_account().user_id
+        others = {p["user_id"]: p["email"] for p in people if p["user_id"] != me}
+        if others:
+            a, b, c = st.columns([2.4, 1.2, 1], vertical_alignment="bottom")
+            a.selectbox("Account", list(others), format_func=others.get, key="admin_user")
+            b.selectbox("App role", APP_ROLES, key="admin_role")
+            c.button("Save", key="admin_save", on_click=_set_app_role, width="stretch")

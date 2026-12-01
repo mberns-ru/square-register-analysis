@@ -23,3 +23,8 @@ def timezone(client, business_id: str) -> str:
     if not rows:
         raise LookupError("business not found")
     return rows[0]["timezone"]
+
+
+def all_businesses(client) -> list[dict]:
+    """Every business the caller can read ({business_id, name}); for an admin, all of them."""
+    return db.table(client, "businesses").select("business_id, name").order("name").execute().data or []

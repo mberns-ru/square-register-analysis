@@ -129,7 +129,7 @@ def test_transaction_and_member_literals():
         S.TransactionRow(business_id=BID, transaction_id="T", event_type="Payment", sold_at="2026-07-01T09:00:00",
                          refunded_payment_id="P1")
     with pytest.raises(ValidationError):
-        S.BusinessOut(business_id="b", name="x", role="admin")
+        S.BusinessOut(business_id="b", name="x", role="superuser")
     with pytest.raises(ValidationError):  # unknown fields are typos, not data
         S.UploadBatchRow(business_id=BID, kind="items", file_name="a.csv", rows=3)
 

@@ -97,7 +97,8 @@ with st.sidebar:
                                       disabled=not can_upload)
         if session.using_database():
             st.caption("Uploads are saved to your business. Re-uploading a month replaces it." if can_upload else
-                       "Viewers can see the data but not upload. Ask an owner or manager.")
+                       f"Your role ({session.current_business()['role']}) can see the data but not upload. "
+                       "Ask an owner or manager.")
         else:
             st.caption("Select every file in the folder at once (Ctrl/Cmd+A). Re-uploading a month is safe: "
                        "duplicates are dropped.")

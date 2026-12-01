@@ -7,6 +7,7 @@ import re
 import plotly.graph_objects as go
 import streamlit as st
 
+from frontend import session
 from frontend import theme as T
 
 HEX = re.compile(r"^#?[0-9A-Fa-f]{6}$")
@@ -118,3 +119,9 @@ def render(ctx=None) -> None:
         T.chart(fig, 230, key="settings_preview")
         st.markdown(T.segmented([("For Here", 77), ("Not set", 11), ("To Go", 9), ("Other", 3)]),
                     unsafe_allow_html=True)
+
+    if session.using_database():  # signed in: the team, and for app admins every account
+        from frontend.views import team
+        team.render_team()
+        if session.is_admin():
+            team.render_admin()

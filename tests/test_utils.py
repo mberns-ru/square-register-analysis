@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from utils import colors, constants, dates, export, formatting, money, timeparts
+from utils import colors, constants, dates, export, formatting, money, security, timeparts
 
 UTILS = Path(__file__).resolve().parents[1] / "utils"
 
@@ -126,3 +126,13 @@ def test_to_csv_bytes():
     df = pd.DataFrame({"a": [1, 2]}, index=["x", "y"])
     assert export.to_csv_bytes(df) == b"a\n1\n2\n"
     assert export.to_csv_bytes(df, index=True) == b",a\nx,1\ny,2\n"
+
+
+# security ----------------------------------------------------------------------------------------
+def test_email_and_password_rules():
+    assert security.normalize_email("  Robin@Example.COM ") == "robin@example.com"
+    assert security.normalize_email("robin@example") is None and security.normalize_email(None) is None
+    assert security.password_problem("short") == "Password must be at least 8 characters."
+    assert security.password_problem("long-enough", "different") == "Passwords don't match."
+    assert security.password_problem("long-enough", "long-enough") is None
+    assert set(security.EDITOR_ROLES) < set(security.BUSINESS_ROLES)

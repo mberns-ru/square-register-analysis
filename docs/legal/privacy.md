@@ -12,7 +12,8 @@ what information the app handles, why, and the choices you have.
 - When you're signed in, the sales files you upload, your expenses and your analyst questions are saved to your
   business in our database, keeping only the columns the dashboard needs.
 - We don't sell your information, show ads, or use tracking or advertising cookies.
-- Each business's data is walled off from every other business's.
+- Each business's data is walled off from every other business's. Only the app's administrators (the team that
+  runs Databased) can see every business, to provide support.
 
 ## What we collect
 
@@ -20,7 +21,8 @@ what information the app handles, why, and the choices you have.
 sign up with an email and password, the password is stored only as a secure hash by our authentication provider
 (Supabase); we never see it.
 
-**Business membership.** We record which business you belong to and your role (owner, manager or viewer).
+**Business membership.** We record which business you belong to and your role (owner, manager or viewer). Members
+of your business can see each other's names, email addresses and roles on the Team page.
 
 **Sales files you upload.** When you upload Square transaction and item exports, the app keeps only the columns it
 needs to calculate sales, refunds, fees and item performance (amounts, dates and times, item names and categories,
@@ -68,7 +70,8 @@ collect its own usage statistics as described in its policies.
 ## Security
 
 Connections to the app are encrypted (HTTPS). In the database, row-level security means each signed-in user can read
-only the businesses they belong to, and people who aren't signed in can't read anything. No method of storing or
+only the businesses they belong to (app administrators can read every business but not change its sales data or
+expenses), and people who aren't signed in can't read anything. No method of storing or
 sending data is perfectly secure, so please use a strong password and keep your login to yourself.
 
 ## How long we keep it
