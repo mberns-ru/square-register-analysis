@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Effective October 29, 2026**
+**Effective December 1, 2026**
 
 These terms cover your use of Databased, the sales analytics dashboard at
 [squareanalysis.streamlit.app](https://squareanalysis.streamlit.app) (the "Service"). By creating an account or using
@@ -47,8 +47,8 @@ business decisions.
 
 ## 6. Availability
 
-We may change, pause or stop the Service, or any feature, at any time, with or without notice. Because uploaded
-sales data isn't stored, keep your original Square exports. Download any expenses you want to keep.
+We may change, pause or stop the Service, or any feature, at any time, with or without notice. Keep your original
+Square exports and download any expenses you want to keep: saved data could be lost if the Service stops.
 
 ## 7. Ending your use
 

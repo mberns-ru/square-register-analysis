@@ -159,3 +159,4 @@ def _answer(q: str, m: Metrics, ctx: Ctx, dmin, dmax) -> None:
             ans = Answer(f"I couldn't answer that with the approved metrics ({e}). Try naming a month, a metric "
                          f"(sales, transactions, tips, refunds) or a breakdown (by item, by daypart).")
     log.append((datetime.now().strftime("%Y-%m-%d %H:%M"), q, ans))
+    session.log_question(q, ans)

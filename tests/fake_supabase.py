@@ -90,7 +90,16 @@ class FakeQuery:
         self.row = row
         return self
 
-    def select(self, _cols):
+    def select(self, _cols, **_kw):
+        return self
+
+    def order(self, *_a, **_kw):
+        return self
+
+    def range(self, *_a):
+        return self
+
+    def limit(self, *_a):
         return self
 
     def eq(self, col, val):
@@ -105,7 +114,12 @@ class FakeQuery:
             rows = [m for m in self.b.members if all(m[k] == v for k, v in self.filters.items())]
             return SimpleNamespace(data=[{"role": m["role"], "businesses": {
                 "business_id": m["business_id"], "name": self.b.businesses[m["business_id"]]}} for m in rows])
-        raise NotImplementedError(self.table)
+        if self.table == "businesses":  # e.g. the business's timezone
+            bid = self.filters.get("business_id")
+            return SimpleNamespace(data=[{"business_id": b, "name": n, "timezone": "America/New_York"}
+                                         for b, n in self.b.businesses.items() if bid in (None, b)])
+        # Sales data, expenses, upload history: a new business has none yet.
+        return SimpleNamespace(data=[], count=0)
 
 
 class FakeClient:
@@ -114,3 +128,6 @@ class FakeClient:
 
     def table(self, name):
         return FakeQuery(self.b, name)
+
+    def schema(self, _name):
+        return self

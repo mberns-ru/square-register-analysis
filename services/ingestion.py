@@ -53,7 +53,6 @@ def _read(src) -> pd.DataFrame:
 def _load(sources: list[Source], kind: str) -> tuple[pd.DataFrame, LoadReport]:
     rep = LoadReport(files=len(sources))
     frames, seen = [], {}
-    money = MONEY_COLS if kind == "transactions" else ITEM_MONEY_COLS
     for name, src in sources:
         period = file_period(name)
         if period in seen:  # same month uploaded twice

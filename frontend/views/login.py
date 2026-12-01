@@ -228,3 +228,22 @@ def sidebar_account() -> None:
             if st.button("Sign out", key="sign_out", type="secondary", width="stretch", icon=":material/logout:"):
                 session.sign_out()
                 st.rerun()
+
+
+def upload_summary(results) -> None:
+    """What the last upload saved, under the Data panel's uploaders (signed in only)."""
+    if not results:
+        return
+    ok = [r for r in results if r.error is None]
+    saved, rejected = sum(r.saved for r in ok), sum(r.rejected for r in ok)
+    replaced = sum(r.replaced for r in ok)
+    if ok:
+        st.success(f"Saved {len(ok)} file{'s' if len(ok) != 1 else ''}: {saved:,} rows"
+                   + (f", {rejected:,} rejected (see Reports → Data quality)" if rejected else "")
+                   + (f". {replaced} replaced an earlier upload of the same month." if replaced else "."),
+                   icon=":material/cloud_done:")
+    for r in results:
+        if r.error:
+            msg = ("Your role can't upload. Ask an owner or manager." if "row-level security" in r.error
+                   else r.error)
+            st.error(f"{r.file_name}: {msg}", icon=":material/error:")

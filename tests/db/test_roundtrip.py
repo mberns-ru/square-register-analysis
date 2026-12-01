@@ -9,21 +9,7 @@ from services import dataset
 from services.metrics import Metrics
 from tests import test_page_golden as golden
 from tests import test_snapshots as snap
-from tests.conftest import sources
-from tests.db.conftest import api_client, new_user
 from tests.registry import DATASETS
-
-
-@pytest.fixture(scope="session")
-def saved(postgrest_url, db_url, data_dir):
-    """All 24 months saved by an owner through PostgREST (committed), plus the upload results."""
-    import psycopg
-    with psycopg.connect(**db_url, autocommit=True) as c:
-        owner = new_user(c, "Robin Park", "Round Trip Cafe")
-        bid = str(c.execute("select business_id from public.business_members where user_id = %s", (owner,)).fetchone()[0])
-    client = api_client(postgrest_url, owner)
-    results = dataset.save_uploads(client, bid, sources(data_dir, "transactions"), sources(data_dir, "items"))
-    return {"client": client, "business_id": bid, "owner": owner, "results": results}
 
 
 @pytest.fixture(scope="session")

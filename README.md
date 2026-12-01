@@ -95,6 +95,10 @@ afterwards; your existing databases are never touched. Without PostgreSQL these 
 `data/` is git-ignored, so customer data never gets committed. Uploading the same month twice is safe because
 duplicates are dropped.
 
+When you're signed in (see *Accounts and database* below), uploads are saved to your business instead: transactions
+first, then items, each file in one transaction, with rejected rows and their reasons kept for the **Reports → Data
+quality** card. Uploading a month again replaces it. The `data/` folder is only read in local mode.
+
 ### Color schemes
 
 Pick a scheme on the **Settings** page. It lasts for your browser session. To keep one, bookmark the app with
@@ -131,6 +135,8 @@ app runs in **local mode** with no sign-in, reading CSVs as described above.
    - `20261029000000_init.sql`: schemas, tables, views, sign-up trigger and row-level security
    - `20261029000001_harden_policies.sql`: one policy per action, helper moved to a private schema, FK indexes
    - `20261029000002_table_grants.sql`: exactly which table privileges the app's roles get
+   - `20261201000000_save_uploads.sql`: `core.ingest_upload()` and `core.replace_expenses()` (saving from the app)
+     and the `core.upload_history` view
 3. **Check the advisors.** **Advisors → Security Advisor** should show no issues.
 4. **Expose the data schemas.** In **Project Settings → Data API → Exposed schemas**, add `core` and
    `analytics`. Sign-in works without this; the dashboard needs it to read your sales from the database.
@@ -320,8 +326,10 @@ assets/, docs/          logo, screenshots, legal pages
 - Square exports have no cost data, so item margins use an estimated cost % per category (30% by default).
 - Daily sales are noisy, so the forecast's typical daily miss is about 25%. It doesn't yet account for holidays,
   local events, weather or academic calendars.
-- Sales data and expenses still come from CSV uploads and live in the browser session; saving them to the database
-  is the next step. Until then, download expenses as CSV from the Expenses page and load them back next time.
+- Signed in, uploads, expenses and analyst questions are saved to your business. In local mode (no Supabase keys)
+  they live only in the browser session: download expenses as CSV to keep them.
+- Receipt files aren't stored yet, so receipt-backed expenses are saved as Confirmed, with the receipt's file name in
+  the description.
 
 ## Roadmap
 

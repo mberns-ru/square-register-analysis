@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective October 29, 2026**
+**Effective December 1, 2026**
 
 Databased ("we", "us") is a student-built sales analytics dashboard for small food and beverage businesses that use
 Square. It's available at [squareanalysis.streamlit.app](https://squareanalysis.streamlit.app). This policy explains
@@ -9,7 +9,8 @@ what information the app handles, why, and the choices you have.
 ## The short version
 
 - We collect only what's needed to give you an account and run the dashboard.
-- Sales files you upload are processed in the app's memory and **not saved to our database**.
+- When you're signed in, the sales files you upload, your expenses and your analyst questions are saved to your
+  business in our database, keeping only the columns the dashboard needs.
 - We don't sell your information, show ads, or use tracking or advertising cookies.
 - Each business's data is walled off from every other business's.
 
@@ -24,12 +25,15 @@ sign up with an email and password, the password is stored only as a secure hash
 **Sales files you upload.** When you upload Square transaction and item exports, the app keeps only the columns it
 needs to calculate sales, refunds, fees and item performance (amounts, dates and times, item names and categories,
 dining option, staff name, refund reason, and Square's own transaction, payment, customer and deposit IDs). It
-**discards** columns such as customer names, card brands and card digits as it reads each file. The processed data
-is held in the app's server memory while you use it and is cleared when the app restarts. It is not currently
-written to our database.
+**discards** columns such as customer names, card brands and card digits as it reads each file. When you're signed
+in, the kept columns are saved to your business in our database: each file's rows as received (those columns
+only), any rows the app rejected and why, and the cleaned sales and item records the dashboard reads. Uploading
+the same month again replaces it. In local mode (no accounts) the data is only held in the app's memory.
 
-**Expenses and analyst questions.** Expenses you enter and questions you ask the AI analyst are kept for your
-browser session only. You can download your expenses as a CSV file to keep them.
+**Expenses and analyst questions.** When you're signed in, the expenses you enter are saved to your business, and
+each question you ask the AI analyst is logged with its answer, the metric calls behind it and who asked. Members
+of your business can see the business's expenses and question log. Receipt images and PDFs are not stored; only the
+receipt's file name is kept in the expense description.
 
 **Technical information.** Our hosting and authentication providers keep standard logs (such as IP address, browser
 type and the time of each sign-in) to operate and secure their services.
@@ -70,8 +74,9 @@ sending data is perfectly secure, so please use a strong password and keep your 
 ## How long we keep it
 
 We keep your account information while your account exists. If you ask us to delete your account, we delete your
-profile, your business memberships and any businesses you own (with their data). Uploaded sales data isn't stored, so
-there's nothing to delete there. Provider logs are kept according to those providers' retention policies.
+profile, your business memberships and any businesses you own, with all of their saved sales data, expenses and
+question log. Saved data otherwise stays until your business is deleted. Provider logs are kept according to those
+providers' retention policies.
 
 ## Your choices and rights
 

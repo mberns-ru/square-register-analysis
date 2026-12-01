@@ -191,3 +191,16 @@ def committed(db_url):
     """An autocommit superuser connection, for setup that PostgREST (separate connections) must see."""
     with psycopg.connect(**db_url, autocommit=True) as conn:
         yield conn
+
+
+@pytest.fixture(scope="session")
+def saved(postgrest_url, db_url, data_dir):
+    """All 24 months saved by an owner through PostgREST (committed), plus the upload results."""
+    from services import dataset
+    from tests.conftest import sources
+    with psycopg.connect(**db_url, autocommit=True) as c:
+        owner = new_user(c, "Robin Park", "Round Trip Cafe", email="roundtrip@example.com")
+        bid = str(c.execute("select business_id from public.business_members where user_id = %s", (owner,)).fetchone()[0])
+    client = api_client(postgrest_url, owner)
+    results = dataset.save_uploads(client, bid, sources(data_dir, "transactions"), sources(data_dir, "items"))
+    return {"client": client, "business_id": bid, "owner": owner, "results": results}

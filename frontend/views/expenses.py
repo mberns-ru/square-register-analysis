@@ -14,6 +14,13 @@ from services.ingestion import Ctx
 from utils.constants import EXPENSE_CATEGORIES, FREQUENCIES, STATUSES
 from utils.export import to_csv_bytes
 
+def _set_book(book: pd.DataFrame) -> None:
+    """Replace the expense book (saved to the business when signed in); a save error shows on the next run."""
+    err = session.set_expense_book(book)
+    if err:
+        st.session_state.exp_save_error = err
+
+
 def _start_draft(d: dict, doc_name: str | None = None) -> None:
     lines = svc.draft_lines(d.get("lines"))
     st.session_state.draft = {
@@ -100,13 +107,14 @@ def _draft_panel() -> None:
     if issues:
         st.warning("Not ready to post. " + " · ".join(issues))
     b1, b2, b3 = st.columns(3)
-    post_anyway = b2.button("Post anyway", type="secondary", width="stretch", disabled=not issues,
+    post_anyway = b2.button("Post anyway", type="secondary", width="stretch",
+                            disabled=not issues or not session.can_edit(),
                             help="Posts as Estimated, using the stated total for any gap")
-    if b1.button("Confirm and post", width="stretch", disabled=bool(issues)) or post_anyway:
+    if b1.button("Confirm and post", width="stretch", disabled=bool(issues) or not session.can_edit()) or post_anyway:
         rows = svc.post_draft(lines, d["vendor"], d["date"].date(), status, gap, estimated=post_anyway,
                               document=d.get("doc"))
         if rows:
-            st.session_state.expenses = pd.concat([session.expense_book(), pd.DataFrame(rows)], ignore_index=True)
+            _set_book(pd.concat([session.expense_book(), pd.DataFrame(rows)], ignore_index=True))
             st.session_state.exp_chat.append(("assistant", f"Posted {len(rows)} line(s) to the books, "
                                                            f"{T.money(sum(r['Amount'] for r in rows), 2)} total."))
         st.session_state.draft = None
@@ -142,18 +150,21 @@ def render(ctx: Ctx) -> None:
         c1, c2 = st.columns([3, 2], vertical_alignment="center")
         with c1:
             T.card_header("Expense book", "Recurring costs spread evenly by day; one-time costs land on their date")
+        if st.session_state.get("exp_save_error"):
+            st.error(st.session_state.pop("exp_save_error"), icon=":material/error:")
         with c2:
             s1, s2 = st.columns(2)
-            if s1.button("Sample data", type="secondary", width="stretch",
+            if s1.button("Sample data", type="secondary", width="stretch", disabled=not session.can_edit(),
                          help="Load placeholder cafe expenses, all marked Estimated"):
-                st.session_state.expenses = pd.concat([session.expense_book(), sample_book(ctx.tx_all["Day"].min().date()
-                                                                           if ctx.has_tx else ctx.start)],
-                                                      ignore_index=True)
+                _set_book(pd.concat([session.expense_book(), sample_book(ctx.tx_all["Day"].min().date()
+                                                                         if ctx.has_tx else ctx.start)],
+                                    ignore_index=True))
                 st.rerun()
-            if s2.button("Clear", type="secondary", width="stretch"):
-                st.session_state.expenses = empty_book()
+            if s2.button("Clear", type="secondary", width="stretch", disabled=not session.can_edit()):
+                _set_book(empty_book())
                 st.rerun()
         edited = st.data_editor(exp, num_rows="dynamic", width="stretch", hide_index=True, key="exp_editor",
+                                disabled=not session.can_edit(),
                                 column_config={
                                     "Category": st.column_config.SelectboxColumn(options=EXPENSE_CATEGORIES, required=True),
                                     "Amount": st.column_config.NumberColumn(format="$%.2f", min_value=0.0, step=10.0),
@@ -163,14 +174,14 @@ def render(ctx: Ctx) -> None:
                                     "Status": st.column_config.SelectboxColumn(options=STATUSES, required=True),
                                 })
         if not edited.equals(exp):
-            st.session_state.expenses = edited
+            _set_book(edited)
         d1, d2 = st.columns([1, 1])
         d1.download_button("Download expenses CSV", to_csv_bytes(edited), "expenses.csv", "text/csv",
                            width="stretch")
         up = d2.file_uploader("Load expenses CSV", type="csv", key="exp_up", label_visibility="collapsed")
         if up is not None and st.session_state.get("_exp_loaded") != up.name:
             try:
-                st.session_state.expenses = svc.book_from_csv(pd.read_csv(up))
+                _set_book(svc.book_from_csv(pd.read_csv(up)))
                 st.session_state._exp_loaded = up.name
                 st.rerun()
             except Exception as e:  # noqa: BLE001

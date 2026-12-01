@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 from datetime import date
 
 import pandas as pd
@@ -10,7 +9,7 @@ import pytest
 
 from services import dataset, expenses
 from tests.conftest import sources
-from tests.db.conftest import api_client, new_user, psycopg
+from tests.db.conftest import api_client, new_user
 
 
 def _business(conn, uid):

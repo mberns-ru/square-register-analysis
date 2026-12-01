@@ -90,14 +90,29 @@ if not session.auth_enabled():
 
 with st.sidebar:
     with st.expander("Data", icon=":material/upload:"):
-        tx_files = st.file_uploader("Transaction CSVs", type="csv", accept_multiple_files=True, key="tx")
-        item_files = st.file_uploader("Item CSVs", type="csv", accept_multiple_files=True, key="items_up")
-        st.caption("Select every file in the folder at once (Ctrl/Cmd+A). Re-uploading a month is safe: "
-                   "duplicates are dropped.")
+        can_upload = session.can_edit()
+        tx_files = st.file_uploader("Transaction CSVs", type="csv", accept_multiple_files=True, key="tx",
+                                    disabled=not can_upload)
+        item_files = st.file_uploader("Item CSVs", type="csv", accept_multiple_files=True, key="items_up",
+                                      disabled=not can_upload)
+        if session.using_database():
+            st.caption("Uploads are saved to your business. Re-uploading a month replaces it." if can_upload else
+                       "Viewers can see the data but not upload. Ask an owner or manager.")
+        else:
+            st.caption("Select every file in the folder at once (Ctrl/Cmd+A). Re-uploading a month is safe: "
+                       "duplicates are dropped.")
+        upload_status = st.container()
 
-tx_src = [(f.name, f.getvalue()) for f in tx_files] if tx_files else local_sources("transactions")
-it_src = [(f.name, f.getvalue()) for f in item_files] if item_files else local_sources("items")
-ds = session.load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
+uploaded_tx = [(f.name, f.getvalue()) for f in tx_files] if tx_files else []
+uploaded_it = [(f.name, f.getvalue()) for f in item_files] if item_files else []
+if session.using_database():  # signed in: the business's saved data (new uploads are saved first)
+    ds = session.business_dataset(uploaded_tx, uploaded_it)
+    with upload_status:
+        login.upload_summary(st.session_state.get("upload_results"))
+else:  # local mode: uploads, else the data/ folder, kept in this session only
+    tx_src = uploaded_tx or local_sources("transactions")
+    it_src = uploaded_it or local_sources("items")
+    ds = session.load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
 tx_all, items_all, tx_rep, it_rep, daily_all = ds["tx"], ds["items"], ds["tx_report"], ds["items_report"], ds["daily"]
 
 if nav.url_path in ("settings", "privacy", "terms"):  # work with or without data loaded
