@@ -1,0 +1,518 @@
+{
+ "requests": [
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "Loop forever"
+    }
+   ]
+  },
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "Loop forever"
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_0",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_0",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "Loop forever"
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_0",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_0",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_1",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_1",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "Loop forever"
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_0",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_0",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_1",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_1",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_2",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_2",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "Loop forever"
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_0",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_0",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_1",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_1",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_2",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_2",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_3",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_3",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "Loop forever"
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_0",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_0",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_1",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_1",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_2",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_2",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_3",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_3",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_4",
+       "name": "metric_total",
+       "input": {
+        "metric": "tips",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_4",
+       "content": "{\"metric\": \"tips\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 453.34}"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "answer": {
+  "text": "I couldn't finish that within the allowed number of metric calls.",
+  "calls": [
+   "metric_total(metric=tips, start=2026-07-01, end=2026-07-31)",
+   "metric_total(metric=tips, start=2026-07-01, end=2026-07-31)",
+   "metric_total(metric=tips, start=2026-07-01, end=2026-07-31)",
+   "metric_total(metric=tips, start=2026-07-01, end=2026-07-31)",
+   "metric_total(metric=tips, start=2026-07-01, end=2026-07-31)",
+   "metric_total(metric=tips, start=2026-07-01, end=2026-07-31)"
+  ],
+  "engine": "Claude (claude-test-model)",
+  "tables": []
+ }
+}

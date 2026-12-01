@@ -1,0 +1,266 @@
+{
+ "requests": [
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "q2"
+    },
+    {
+     "role": "assistant",
+     "content": "a3"
+    },
+    {
+     "role": "user",
+     "content": "q4"
+    },
+    {
+     "role": "assistant",
+     "content": "a5"
+    },
+    {
+     "role": "user",
+     "content": "q6"
+    },
+    {
+     "role": "assistant",
+     "content": "a7"
+    },
+    {
+     "role": "user",
+     "content": "How was July?"
+    }
+   ]
+  },
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "q2"
+    },
+    {
+     "role": "assistant",
+     "content": "a3"
+    },
+    {
+     "role": "user",
+     "content": "q4"
+    },
+    {
+     "role": "assistant",
+     "content": "a5"
+    },
+    {
+     "role": "user",
+     "content": "q6"
+    },
+    {
+     "role": "assistant",
+     "content": "a7"
+    },
+    {
+     "role": "user",
+     "content": "How was July?"
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Let me check."
+      },
+      {
+       "type": "tool_use",
+       "id": "tu_1",
+       "name": "metric_total",
+       "input": {
+        "metric": "net_sales",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      },
+      {
+       "type": "tool_use",
+       "id": "tu_2",
+       "name": "top_items",
+       "input": {
+        "start": "2026-07-01",
+        "end": "2026-07-31",
+        "n": 3
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_1",
+       "content": "{\"metric\": \"net_sales\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 6793.78}"
+      },
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_2",
+       "content": "[{\"Item\": \"Latte\", \"Category\": \"Coffee\", \"Units\": 247, \"Net Sales\": 1291.45}, {\"Item\": \"Breakfast Sandwich\", \"Category\": \"Food\", \"Units\": 103, \"Net Sales\": 815.65}, {\"Item\": \"Avocado Toast\", \"Category\": \"Food\", \"Units\": 62, \"Net Sales\": 586.15}]"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "q2"
+    },
+    {
+     "role": "assistant",
+     "content": "a3"
+    },
+    {
+     "role": "user",
+     "content": "q4"
+    },
+    {
+     "role": "assistant",
+     "content": "a5"
+    },
+    {
+     "role": "user",
+     "content": "q6"
+    },
+    {
+     "role": "assistant",
+     "content": "a7"
+    },
+    {
+     "role": "user",
+     "content": "How was July?"
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Let me check."
+      },
+      {
+       "type": "tool_use",
+       "id": "tu_1",
+       "name": "metric_total",
+       "input": {
+        "metric": "net_sales",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      },
+      {
+       "type": "tool_use",
+       "id": "tu_2",
+       "name": "top_items",
+       "input": {
+        "start": "2026-07-01",
+        "end": "2026-07-31",
+        "n": 3
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_1",
+       "content": "{\"metric\": \"net_sales\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 6793.78}"
+      },
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_2",
+       "content": "[{\"Item\": \"Latte\", \"Category\": \"Coffee\", \"Units\": 247, \"Net Sales\": 1291.45}, {\"Item\": \"Breakfast Sandwich\", \"Category\": \"Food\", \"Units\": 103, \"Net Sales\": 815.65}, {\"Item\": \"Avocado Toast\", \"Category\": \"Food\", \"Units\": 62, \"Net Sales\": 586.15}]"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_3",
+       "name": "compare_periods",
+       "input": {
+        "metric": "net_sales",
+        "a_start": "2026-07-01",
+        "a_end": "2026-07-31",
+        "b_start": "2025-07-01",
+        "b_end": "2025-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_3",
+       "content": "{\"metric\": \"net_sales\", \"a\": 6793.78, \"b\": 6454.22, \"change_pct\": 5.3}"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "answer": {
+  "text": "July net sales were up on last year.",
+  "calls": [
+   "metric_total(metric=net_sales, start=2026-07-01, end=2026-07-31)",
+   "top_items(start=2026-07-01, end=2026-07-31, n=3)",
+   "compare_periods(metric=net_sales, a_start=2026-07-01, a_end=2026-07-31, b_start=2025-07-01, b_end=2025-07-31)"
+  ],
+  "engine": "Claude (claude-test-model)",
+  "tables": [
+   "Top items"
+  ]
+ }
+}

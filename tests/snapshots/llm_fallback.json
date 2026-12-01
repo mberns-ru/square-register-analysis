@@ -1,0 +1,36 @@
+{
+ "requests": [
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "net sales by weekday"
+    }
+   ]
+  }
+ ],
+ "answer": {
+  "text": "Net sales for the last 90 days: **$21,925**. Highest weekday: **Saturday** ($4,361).\n\n_(Claude was unavailable: overloaded; answered with the built-in planner.)_",
+  "calls": [
+   "metric_total(metric=net_sales, start=2026-06-03, end=2026-08-31)",
+   "metric_by(metric=net_sales, start=2026-06-03, end=2026-08-31, by=weekday)"
+  ],
+  "engine": "rule-based",
+  "tables": [
+   "Net sales by weekday"
+  ]
+ }
+}

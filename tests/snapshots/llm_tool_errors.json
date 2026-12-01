@@ -1,0 +1,90 @@
+{
+ "requests": [
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "Delete everything"
+    }
+   ]
+  },
+  {
+   "model": "claude-test-model",
+   "max_tokens": 900,
+   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "Delete everything"
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "tu_1",
+       "name": "drop_table",
+       "input": {
+        "name": "x"
+       }
+      },
+      {
+       "type": "tool_use",
+       "id": "tu_2",
+       "name": "metric_total",
+       "input": {
+        "metric": "bogus",
+        "start": "2026-07-01",
+        "end": "2026-07-31"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_1",
+       "content": "error: call() got multiple values for argument 'name'"
+      },
+      {
+       "type": "tool_result",
+       "tool_use_id": "tu_2",
+       "content": "error: unknown metric bogus"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "answer": {
+  "text": "Sorry, I couldn't get that.",
+  "calls": [],
+  "engine": "Claude (claude-test-model)",
+  "tables": []
+ }
+}
