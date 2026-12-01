@@ -32,6 +32,10 @@ from utils.dates import filter_range  # noqa: E402
 from frontend import session  # noqa: E402
 from frontend.views import analyst, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
 
+import config  # noqa: E402
+from utils.logging import configure as configure_logging  # noqa: E402
+
+configure_logging(config.LOG_LEVEL)
 settings.apply_query_params()  # ?theme=ocean etc. in the URL
 T.inject()
 

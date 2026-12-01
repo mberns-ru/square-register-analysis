@@ -12,3 +12,9 @@ from __future__ import annotations
 # TODO: load from settings. ANTHROPIC_MODEL (env or secrets) still overrides the Anthropic model for now.
 LLM_DEFAULT = "anthropic:claude-sonnet-5-5"
 LLM_FALLBACKS: list[str] = []  # e.g. ["anthropic:claude-haiku-5-5"]
+
+# Logging ------------------------------------------------------------------------------------------------
+LOG_LEVEL = "INFO"  # TODO: load from settings
+
+# Database: SUPABASE_URL / SUPABASE_ANON_KEY are still read from env or .streamlit/secrets.toml by
+# frontend/session.py. TODO: move here with the other settings.

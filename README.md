@@ -76,6 +76,11 @@ the app and every page headlessly. After an intended change to the numbers, re-r
 `UPDATE_SNAPSHOTS=1 pytest` and review the JSON diff. To browse the fixture data in the app:
 `python tests/fixtures/square_fixtures.py data`.
 
+`tests/db/` applies the Supabase migrations to a throwaway PostgreSQL and checks row-level security (each business
+sees only its own data; owners, managers and viewers get exactly their permissions). It uses Postgres.app (or any
+PostgreSQL 16+ on `PATH`, or set `PG_BIN`), starts its own server in a temp folder on 127.0.0.1 and deletes it
+afterwards; your existing databases are never touched. Without PostgreSQL these tests are skipped.
+
 ### Load your data
 
 1. In the Square Dashboard, export **Transactions** and **Item sales** as CSV, one file per month.
@@ -275,11 +280,11 @@ for now and get filled in as the migration progresses; the Streamlit app in `fro
 
 ```
 main.py                 FastAPI app: settings, routers, startup                              (placeholder)
-config.py               settings; for now fixed placeholder values (LLM routes)
+config.py               settings; for now fixed placeholder values (LLM routes, log level)
 endpoints/              FastAPI routers, one per page + auth, users, uploads; deps.py         (placeholders)
 models/                 database layer
-  db.py                 Supabase client factory                                              (placeholder)
-  schemas.py            Pydantic request/response models                                     (placeholder)
+  db.py                 Supabase clients: publishable key only, scoped to the signed-in user's token
+  schemas.py            Pydantic models: table rows (checked against the real tables) and API shapes
   repositories/         one module per table group                                           (placeholders)
 services/               business logic
   ingestion.py          CSV ingestion, cleaning, daily aggregates, Ctx
@@ -299,7 +304,7 @@ services/               business logic
   analyst/llm/openai_compat.py                                                       (placeholder)
   dataset.py, users.py                                                               (placeholders)
 utils/                  pure helpers, no app imports: constants, money, dates, timeparts, formatting, colors,
-                        export (security.py, logging.py: placeholders)
+                        export, logging (security.py: placeholder)
 frontend/               Streamlit UI
   app.py                navigation, sidebar filters, data loading
   theme.py              colors, CSS, Plotly template, card helpers

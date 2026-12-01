@@ -11,16 +11,15 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from models import db
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD = 8
 
 
 def make_client(url: str, key: str):
-    """A Supabase client for one user session (publishable/anon key only)."""
-    from supabase import ClientOptions, create_client
-
-    return create_client(url, key, options=ClientOptions(auto_refresh_token=True, persist_session=False,
-                                                      postgrest_client_timeout=30))
+    """A Supabase client for one user session (publishable/anon key only; secret keys are refused)."""
+    return db.make_client(url, key)
 
 
 @dataclass

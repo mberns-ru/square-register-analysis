@@ -1,2 +1,4 @@
 -r requirements.txt
 pytest>=8.0
+# Database tests: talk to a throwaway PostgreSQL (tests/db); skipped if PostgreSQL isn't installed
+psycopg[binary]>=3.2
