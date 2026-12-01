@@ -238,3 +238,22 @@ def test_team_and_admin_errors_have_the_right_status(api, people, committed):
     assert users.status_code == 200 and any(u["user_id"] == people["owner"] for u in users.json())
     own = api.client.put(f"/api/admin/users/{people['admin']}/role", headers=bearer(people["admin"]), json={"role": "user"})
     assert own.status_code == 403
+
+
+def test_analyst_models_and_choosing_one(api, people, monkeypatch):
+    import sys
+
+    import config
+    from tests.test_analyst_openai import FakeOpenAI, oa_reply
+    h, base = bearer(people["viewer"]), f"/api/businesses/{people['bid']}"
+    assert api.client.get("/api/analyst/models").status_code == 401  # signed-in only
+    assert api.client.get("/api/analyst/models", headers=h).json() == []  # no keys: the built-in planner answers
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-o")
+    monkeypatch.setitem(sys.modules, "openai", FakeOpenAI([oa_reply("from OpenAI")]).module)
+    routes = [m["route"] for m in api.client.get("/api/analyst/models", headers=h).json()]
+    openai_route = next(r for r in config.LLM_CHOICES if r.startswith("openai:"))
+    assert routes == [openai_route]
+    r = api.client.post(f"{base}/analyst/ask", headers=h, json={"question": "How was July?", "provider": openai_route})
+    assert r.status_code == 200 and r.json()["text"] == "from OpenAI"
+    pricey = api.client.post(f"{base}/analyst/ask", headers=h, json={"question": "x", "provider": "openai:some-unlisted-model"})
+    assert pricey.status_code == 422 and "isn't available" in pricey.json()["detail"]

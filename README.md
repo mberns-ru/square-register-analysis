@@ -138,9 +138,14 @@ export ANTHROPIC_MODEL=claude-sonnet-5-5
 
 or add `ANTHROPIC_API_KEY = "sk-ant-..."` to `.streamlit/secrets.toml` (also git-ignored).
 
-Which model answers is set by `LLM_DEFAULT` and `LLM_FALLBACKS` in [`config.py`](config.py) (routes look like
-`anthropic:claude-sonnet-5-5`). The default is tried first, then each fallback; if none works, the analyst answers
-with its built-in planner and says so.
+OpenAI models work the same way: set `OPENAI_API_KEY` (and optionally `OPENAI_MODEL` when an OpenAI model is the
+default).
+
+Which model answers is set in [`config.py`](config.py), with routes like `anthropic:claude-sonnet-5-5` or
+`openai:<model>`: `LLM_DEFAULT` is tried first, then each of `LLM_FALLBACKS`; if none works, the analyst answers with
+its built-in planner and says so. `LLM_CHOICES` adds models people may pick per question: when more than one model
+has a key, the analyst panel shows a model picker (the API lists them at `GET /api/analyst/models`). Only these
+configured models can be requested, so nobody can run an arbitrary model on your key.
 
 ### Accounts and database (Supabase)
 
@@ -333,7 +338,7 @@ services/               business logic
   auth.py               Supabase sign-in, sign-up, password reset, business membership (client passed in)
   analyst/service.py    ask(): LLM tool-use loop over approved metrics, else the rule-based planner
   analyst/rule_based.py keyword/date planner (no API key needed; also the fallback)
-  analyst/llm/          provider-neutral chat interface (base.py), Claude adapter (anthropic.py),
+  analyst/llm/          provider-neutral chat interface (base.py), Claude (anthropic.py), OpenAI (openai_compat.py),
                         router.py: default route, then fallbacks, then rule-based
   overview.py, items.py, refunds.py, forecast.py, seasonality.py, reports.py
                         the numbers behind each page (pages only draw them)
@@ -341,7 +346,6 @@ services/               business logic
   ml/seasonal_blend.py  default forecaster (weekday x season, blended with last year x growth)
   ml/anomaly_zscore.py  default anomaly detector (same-weekday z-score)
   ml/registry.py        algorithms by name; add new ones here
-  analyst/llm/openai_compat.py                                                       (placeholder)
   dataset.py, users.py                                                               (placeholders)
 utils/                  pure helpers, no app imports: constants, money, dates, timeparts, formatting, colors,
                         export, logging (security.py: placeholder)

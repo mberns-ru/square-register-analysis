@@ -12,6 +12,10 @@ from __future__ import annotations
 # TODO: load from settings. ANTHROPIC_MODEL (env or secrets) still overrides the Anthropic model for now.
 LLM_DEFAULT = "anthropic:claude-sonnet-5-5"
 LLM_FALLBACKS: list[str] = []  # e.g. ["anthropic:claude-haiku-5-5"]
+# Extra models people may pick per question in the analyst panel (and the API's "provider"). Only these, the default
+# and the fallbacks can be requested, and only those whose provider has a key (ANTHROPIC_API_KEY, OPENAI_API_KEY).
+# TODO: check the OpenAI model name against your OpenAI account before relying on it.
+LLM_CHOICES: list[str] = ["anthropic:claude-haiku-5-5", "openai:gpt-4o-mini"]
 
 # Logging ------------------------------------------------------------------------------------------------
 LOG_LEVEL = "INFO"  # TODO: load from settings

@@ -66,6 +66,9 @@ def answer_with_llm(provider: LLMProvider, q: str, m: Metrics, default: Period, 
         msgs.append({"role": "assistant", "parts": reply.parts})
         results = []
         for tc in reply.tool_calls:
+            if tc.input is None:
+                results.append(ToolResult(tc.id, "error: the arguments weren't valid JSON; send a JSON object"))
+                continue
             try:
                 out = call(m, tc.name, **tc.input)
                 calls.append(fmt_call(tc.name, **tc.input))

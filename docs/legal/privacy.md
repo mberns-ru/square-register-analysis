@@ -47,8 +47,9 @@ data separate, and fix problems. We don't use it for advertising and we don't se
 
 ## AI features
 
-If the app's operator has turned on the Claude-powered analyst, your question and the summary numbers the app
-calculates to answer it are sent to Anthropic to generate the answer. If you upload a receipt to the expense
+If the app's operator has turned on an AI model for the analyst, your question and the summary numbers the app
+calculates to answer it are sent to that model's provider (Anthropic for Claude, or OpenAI for GPT models,
+depending on the model chosen) to generate the answer. If you upload a receipt to the expense
 assistant, that image or PDF is sent to Anthropic to read it. Without that feature turned on, the analyst and the
 expense assistant run entirely inside the app.
 
@@ -58,7 +59,7 @@ We rely on these providers, each under its own privacy terms:
 
 - **Supabase**: database and sign-in (hosted in the United States, AWS us-east-1)
 - **Streamlit Community Cloud** (Snowflake): hosts the app
-- **Anthropic**: the optional AI features described above
+- **Anthropic** and **OpenAI**: the optional AI features described above (only the provider of the model used)
 
 We may also disclose information if the law requires it.
 

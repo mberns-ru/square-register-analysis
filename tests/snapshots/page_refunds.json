@@ -25,7 +25,7 @@
   "<p class=\"card-title\">Refund log</p><p class=\"card-sub\">Each refund linked to its original payment</p>"
  ],
  "captions": [
-  "Built-in planner. Set ANTHROPIC_API_KEY to have Claude plan the calls."
+  "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls."
  ],
  "info": [],
  "dataframes": [

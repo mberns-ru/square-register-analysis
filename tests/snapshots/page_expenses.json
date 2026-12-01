@@ -26,7 +26,7 @@
   "<div class=\"pbar\"><div class=\"row\"><span>Jun 2026</span><span>$16,220</span></div><div class=\"track\"><div class=\"fill\" style=\"width:90.3%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Jul 2026</span><span>$17,958</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Aug 2026</span><span>$17,958</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div>"
  ],
  "captions": [
-  "Built-in planner. Set ANTHROPIC_API_KEY to have Claude plan the calls.",
+  "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.",
   "Nothing reaches the books until you confirm the draft."
  ],
  "info": [],

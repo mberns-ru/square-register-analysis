@@ -22,7 +22,7 @@ import config
 from services import auth, dataset, ingestion
 from services import expenses as expense_svc
 from services.analyst.llm.anthropic import AnthropicProvider
-from services.analyst.llm.router import LLMRouter
+from services.analyst.llm.router import LLMRouter, from_settings
 from services.expenses import empty_book, normalize_book
 from utils.logging import get_logger
 
@@ -54,11 +54,9 @@ def anthropic_model() -> str:
 
 
 def llm_router() -> LLMRouter:
-    """The analyst's LLM router: config.LLM_DEFAULT then config.LLM_FALLBACKS, over the API keys in settings."""
-    default = config.LLM_DEFAULT
-    if default.startswith("anthropic:") and setting("ANTHROPIC_MODEL"):
-        default = f"anthropic:{setting('ANTHROPIC_MODEL')}"
-    return LLMRouter({"anthropic": anthropic_key()}, default, config.LLM_FALLBACKS)
+    """The analyst's LLM router: config.LLM_DEFAULT, then LLM_FALLBACKS; LLM_CHOICES may also be picked. Keys and
+    the default model's override (ANTHROPIC_MODEL / OPENAI_MODEL) come from settings."""
+    return from_settings(setting, config.LLM_DEFAULT, config.LLM_FALLBACKS, config.LLM_CHOICES)
 
 
 def supabase_config() -> tuple[str, str] | None:

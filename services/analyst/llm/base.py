@@ -24,7 +24,8 @@ class TextPart:
 class ToolCall:
     id: str
     name: str
-    input: dict
+    input: dict | None             # None when the model's arguments weren't valid JSON
+    raw_arguments: str | None = None  # the arguments exactly as the model sent them (OpenAI sends JSON text)
 
 
 @dataclass

@@ -12,8 +12,12 @@ from typing import Callable, TypeVar
 
 from services.analyst.llm.anthropic import AnthropicProvider
 from services.analyst.llm.base import LLMProvider
+from services.analyst.llm.openai_compat import OpenAIProvider
 
-PROVIDERS: dict[str, type[LLMProvider]] = {AnthropicProvider.name: AnthropicProvider}
+PROVIDERS: dict[str, type[LLMProvider]] = {AnthropicProvider.name: AnthropicProvider, OpenAIProvider.name: OpenAIProvider}
+# Where each provider's API key and model override are read from (environment or secrets)
+KEY_SETTINGS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
+MODEL_SETTINGS = {"anthropic": "ANTHROPIC_MODEL", "openai": "OPENAI_MODEL"}
 
 T = TypeVar("T")
 
@@ -32,15 +36,36 @@ def parse_route(route: str) -> tuple[str, str]:
 
 
 class LLMRouter:
-    def __init__(self, api_keys: dict[str, str | None], default: str, fallbacks: list[str] | tuple = ()):
+    def __init__(self, api_keys: dict[str, str | None], default: str, fallbacks: list[str] | tuple = (),
+                 choices: list[str] | tuple = ()):
         self.api_keys, self.default, self.fallbacks = dict(api_keys), default, list(fallbacks)
-        for r in [default, *self.fallbacks]:
+        self.choices = list(choices)  # extra routes users may pick per question
+        for r in [default, *self.fallbacks, *self.choices]:
             parse_route(r)  # fail fast on a malformed setting
 
-    def candidates(self, requested: str | None = None) -> list[LLMProvider]:
-        """Usable providers in the order they will be tried."""
+    def _usable(self, route: str) -> bool:
+        provider, _ = parse_route(route)
+        cls = PROVIDERS.get(provider)
+        return cls is not None and bool(self.api_keys.get(provider)) and cls.installed()
+
+    def options(self) -> list[tuple[str, str]]:
+        """(route, label) for every configured route that can run now: what users may pick per question."""
         out, seen = [], set()
-        for route in [requested, self.default, *self.fallbacks]:
+        for r in [self.default, *self.fallbacks, *self.choices]:
+            if r not in seen and self._usable(r):
+                seen.add(r)
+                p, m = parse_route(r)
+                out.append((r, f"{PROVIDERS[p].label} · {m}"))
+        return out
+
+    def allowed(self, route: str) -> bool:
+        """Only configured routes may be requested (so callers can't run arbitrary models on the app's key)."""
+        return route in {r for r, _ in self.options()}
+
+    def candidates(self, requested: str | None = None) -> list[LLMProvider]:
+        """Usable providers in the order they will be tried (a requested route first, if it's allowed)."""
+        out, seen = [], set()
+        for route in [requested if requested and self.allowed(requested) else None, self.default, *self.fallbacks]:
             if not route or route in seen:
                 continue
             seen.add(route)
@@ -60,3 +85,14 @@ class LLMRouter:
             except Exception as e:  # noqa: BLE001
                 errors.append((p, e))
         raise LLMUnavailable(errors)
+
+
+def from_settings(setting: Callable[[str], str | None], default: str, fallbacks: list[str] | tuple = (),
+                  choices: list[str] | tuple = ()) -> LLMRouter:
+    """The router the app and the API use: keys read with `setting` (env, secrets, ...), and the default route's
+    model replaced by e.g. ANTHROPIC_MODEL / OPENAI_MODEL when set."""
+    provider, _ = parse_route(default)
+    override = setting(MODEL_SETTINGS[provider]) if provider in MODEL_SETTINGS else None
+    if override:
+        default = f"{provider}:{override}"
+    return LLMRouter({p: setting(k) for p, k in KEY_SETTINGS.items()}, default, fallbacks, choices)

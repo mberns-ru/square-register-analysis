@@ -46,9 +46,16 @@ def names(cands):
 
 
 def test_order_is_requested_then_default_then_fallbacks(providers):
-    r = R.LLMRouter(KEYS, "bad:m1", ["good:m2", "bad:m1", "good:m3"])
+    r = R.LLMRouter(KEYS, "bad:m1", ["good:m2", "bad:m1", "good:m3"], choices=["good:m9"])
     assert names(r.candidates()) == [("bad", "m1"), ("good", "m2"), ("good", "m3")]  # duplicate dropped
     assert names(r.candidates("good:m9")) == [("good", "m9"), ("bad", "m1"), ("good", "m2"), ("good", "m3")]
+
+
+def test_only_configured_routes_can_be_requested(providers):
+    r = R.LLMRouter(KEYS, "good:m1", choices=["good:cheap", "missing:x"])
+    assert r.options() == [("good:m1", "Good · m1"), ("good:cheap", "Good · cheap")]  # "missing" isn't installed
+    assert not r.allowed("good:expensive-unlisted")
+    assert names(r.candidates("good:expensive-unlisted")) == [("good", "m1")]  # ignored, falls to the default
 
 
 def test_unusable_routes_are_skipped(providers):
@@ -79,7 +86,7 @@ def test_all_failing_falls_back_to_rule_based_with_every_error(providers, metric
 
 
 def test_request_can_pick_a_provider(providers, metrics):
-    r = R.LLMRouter(KEYS, "good:m1")
+    r = R.LLMRouter(KEYS, "good:m1", choices=["good:special"])
     a = service.ask("hi", metrics, DEFAULT, date(2024, 9, 1), DATA_MAX, 7, router=r, provider="good:special")
     assert a.engine == "Good (special)"
 
@@ -91,4 +98,12 @@ def test_real_registry_has_anthropic():
 
 def test_config_placeholders_parse():
     import config
-    R.LLMRouter({}, config.LLM_DEFAULT, config.LLM_FALLBACKS)  # raises if a placeholder is malformed
+    R.LLMRouter({}, config.LLM_DEFAULT, config.LLM_FALLBACKS, config.LLM_CHOICES)  # raises if malformed
+
+
+def test_from_settings_reads_keys_and_the_model_override():
+    env = {"ANTHROPIC_API_KEY": "a", "OPENAI_API_KEY": "o", "OPENAI_MODEL": "gpt-test"}
+    r = R.from_settings(env.get, "openai:gpt-default", ["anthropic:claude-x"])
+    assert r.api_keys == {"anthropic": "a", "openai": "o"} and r.default == "openai:gpt-test"
+    assert r.fallbacks == ["anthropic:claude-x"]  # only the default route's model is overridden
+    assert R.from_settings({}.get, "anthropic:claude-x").default == "anthropic:claude-x"

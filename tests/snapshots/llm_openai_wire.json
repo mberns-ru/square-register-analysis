@@ -1,0 +1,107 @@
+{
+ "requests": [
+  {
+   "model": "gpt-test",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on."
+    },
+    {
+     "role": "user",
+     "content": "hi"
+    },
+    {
+     "role": "assistant",
+     "content": "hello"
+    },
+    {
+     "role": "user",
+     "content": "How was July?"
+    }
+   ],
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "max_completion_tokens": 900
+  },
+  {
+   "model": "gpt-test",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on."
+    },
+    {
+     "role": "user",
+     "content": "hi"
+    },
+    {
+     "role": "assistant",
+     "content": "hello"
+    },
+    {
+     "role": "user",
+     "content": "How was July?"
+    },
+    {
+     "role": "assistant",
+     "content": "Let me check.",
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "metric_total",
+        "arguments": "{\"metric\": \"net_sales\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\"}"
+       }
+      },
+      {
+       "id": "call_2",
+       "type": "function",
+       "function": {
+        "name": "top_items",
+        "arguments": "{\"n\": 3, \"start\": \"2026-07-01\", \"end\": \"2026-07-31\"}"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_1",
+     "content": "{\"metric\": \"net_sales\", \"start\": \"2026-07-01\", \"end\": \"2026-07-31\", \"value\": 6793.78}"
+    },
+    {
+     "role": "tool",
+     "tool_call_id": "call_2",
+     "content": "[{\"Item\": \"Latte\", \"Category\": \"Coffee\", \"Units\": 247, \"Net Sales\": 1291.45}, {\"Item\": \"Breakfast Sandwich\", \"Category\": \"Food\", \"Units\": 103, \"Net Sales\": 815.65}, {\"Item\": \"Avocado Toast\", \"Category\": \"Food\", \"Units\": 62, \"Net Sales\": 586.15}]"
+    }
+   ],
+   "tools": [
+    "metric_total",
+    "metric_by",
+    "compare_periods",
+    "top_items",
+    "item_movers",
+    "anomalies",
+    "refunds_by_reason",
+    "best_worst_days"
+   ],
+   "max_completion_tokens": 900
+  }
+ ],
+ "answer": {
+  "text": "July was solid.",
+  "calls": [
+   "metric_total(metric=net_sales, start=2026-07-01, end=2026-07-31)",
+   "top_items(n=3, start=2026-07-01, end=2026-07-31)"
+  ]
+ }
+}

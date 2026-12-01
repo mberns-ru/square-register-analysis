@@ -64,7 +64,7 @@ def _guardrails() -> None:
     ], colors=[T.INDIGO, T.LAVENDER, T.ORANGE, T.PEACH]), unsafe_allow_html=True)
     llms = session.llm_router().candidates()
     st.caption(f"{llms[0].label} picks the metric calls." if llms
-               else "Built-in planner. Set ANTHROPIC_API_KEY to have Claude plan the calls.")
+               else "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.")
     st.markdown("**Approved functions**")
     for f in REGISTRY.values():
         st.markdown(f'<div style="margin:0 0 6px 0"><code style="color:{T.INDIGO};background:{T.TINT};'
@@ -130,6 +130,11 @@ def render_panel(ctx: Ctx) -> None:
                     for j in range(len(log) - 2, -1, -1):
                         _render_answer(log[j][1], log[j][2], j)
 
+        options = session.llm_router().options()
+        if len(options) > 1:  # let people pick among the configured models that can run now
+            labels = dict(options)
+            st.selectbox("Model", list(labels), format_func=labels.get, key="analyst_model",
+                         help="Which AI model plans the metric calls for your next question")
         c1, c2, c3 = st.columns([6, 1.1, 1.1], vertical_alignment="center")
         with c1:
             q = st.chat_input(f"Ask a question, e.g. why was {last_month} slow?", key="analyst_input")
@@ -154,7 +159,7 @@ def _answer(q: str, m: Metrics, ctx: Ctx, dmin, dmax) -> None:
     with st.spinner("Running approved metrics…"):
         try:
             ans = ask(q, m, Period(ctx.start, ctx.end, ctx.range_label()), dmin, dmax, ctx.window, hist,
-                      router=session.llm_router())
+                      router=session.llm_router(), provider=st.session_state.get("analyst_model"))
         except Exception as e:  # noqa: BLE001
             ans = Answer(f"I couldn't answer that with the approved metrics ({e}). Try naming a month, a metric "
                          f"(sales, transactions, tips, refunds) or a breakdown (by item, by daypart).")
