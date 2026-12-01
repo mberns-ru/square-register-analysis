@@ -18,3 +18,12 @@ LOG_LEVEL = "INFO"  # TODO: load from settings
 
 # Database: SUPABASE_URL / SUPABASE_ANON_KEY are still read from env or .streamlit/secrets.toml by
 # frontend/session.py. TODO: move here with the other settings.
+
+# API (main.py) --------------------------------------------------------------------------------------------
+# TODO: load from settings. SUPABASE_URL / SUPABASE_ANON_KEY environment variables take precedence over these.
+SUPABASE_URL: str | None = None
+SUPABASE_ANON_KEY: str | None = None
+CORS_ORIGINS = ["http://localhost:8501", "http://localhost:3000"]  # browsers allowed to call the API
+DATASET_CACHE_SECONDS = 300  # how long a business's loaded data is reused between requests
+MAX_UPLOAD_MB = 50           # per request
+DEFAULT_RANGE_DAYS = 90      # date range when a request doesn't give start/end (as the app's default)

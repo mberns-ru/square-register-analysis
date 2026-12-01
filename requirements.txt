@@ -7,5 +7,9 @@ supabase>=2.10
 # Database row and API models; HTTP client (both already come with supabase, listed because we use them directly)
 pydantic>=2.0
 httpx>=0.27
+# API (main.py)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
 # Optional: lets Claude plan the AI analyst and read receipts
 anthropic>=0.40

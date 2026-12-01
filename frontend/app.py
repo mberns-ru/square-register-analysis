@@ -27,8 +27,7 @@ st.set_page_config(page_title="Square Register Analysis", layout="wide", initial
                    page_icon=str(ROOT / "assets" / "favicon.png"))
 
 from frontend import theme as T  # noqa: E402
-from services.ingestion import Ctx, local_sources, signature  # noqa: E402
-from utils.dates import filter_range  # noqa: E402
+from services.ingestion import local_sources, make_ctx, signature  # noqa: E402
 from frontend import session  # noqa: E402
 from frontend.views import analyst, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
 
@@ -114,7 +113,7 @@ else:  # local mode: uploads, else the data/ folder, kept in this session only
     tx_src = uploaded_tx or local_sources("transactions")
     it_src = uploaded_it or local_sources("items")
     ds = session.load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
-tx_all, items_all, tx_rep, it_rep, daily_all = ds["tx"], ds["items"], ds["tx_report"], ds["items_report"], ds["daily"]
+tx_all, items_all = ds["tx"], ds["items"]
 
 if nav.url_path in ("settings", "privacy", "terms"):  # work with or without data loaded
     nav.run()
@@ -147,14 +146,7 @@ with st.sidebar:
     window = st.select_slider("Rolling average (days)", options=[3, 7, 14, 28, 30, 60, 90], value=7)
     st.caption(f"Data: {min_d:%b %-d, %Y} – {max_d:%b %-d, %Y}")
 
-st.session_state._ctx = Ctx(
-    tx_all=tx_all, items_all=items_all,
-    tx=filter_range(tx_all, start, end), items=filter_range(items_all, start, end),
-    daily_all=daily_all,
-    daily=filter_range(daily_all, start, end).reindex(pd.date_range(start, end), fill_value=0)
-    if not daily_all.empty else daily_all,
-    start=start, end=end, window=window, tx_report=tx_rep, items_report=it_rep,
-)
+st.session_state._ctx = make_ctx(ds, start, end, window)
 
 analyst.render_panel(st.session_state._ctx)  # full-width, collapsible, on every data page
 nav.run()

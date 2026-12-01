@@ -29,6 +29,7 @@ class Account:
     full_name: str = ""
     businesses: list[dict] = field(default_factory=list)  # [{business_id, name, role}]; role "admin" = read-only view
     app_role: str = "user"  # "admin": sees every business and manages teams
+    tokens: dict | None = field(default=None, repr=False)  # {access_token, refresh_token, expires_in} after sign-in
 
     @property
     def is_admin(self) -> bool:
@@ -86,7 +87,7 @@ def sign_in(client, email: str, password: str) -> Account:
         res = client.auth.sign_in_with_password({"email": email, "password": password})
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
-    return load_account(client, res.user)
+    return _with_tokens(load_account(client, res.user), res.session)
 
 
 def sign_up(client, email: str, password: str, confirm: str, full_name: str, business_name: str) -> Account | None:
@@ -111,7 +112,7 @@ def sign_up(client, email: str, password: str, confirm: str, full_name: str, bus
         raise AuthError("An account with this email already exists. Try signing in.")
     if res.session is None:
         return None
-    return load_account(client, res.user)
+    return _with_tokens(load_account(client, res.user), res.session)
 
 
 def send_reset_code(client, email: str) -> None:
@@ -131,7 +132,7 @@ def reset_password(client, email: str, code: str, new_password: str, confirm: st
         client.auth.update_user({"password": new_password})
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
-    return load_account(client, res.user)
+    return _with_tokens(load_account(client, res.user), res.session)
 
 
 def sign_out(client) -> None:
@@ -171,5 +172,43 @@ def load_account(client, user) -> Account:
     meta = getattr(user, "user_metadata", None) or {}
     acct = Account(user_id=str(user.id), email=user.email or "",
                    full_name=meta.get("full_name") or meta.get("name") or "")
+    refresh_businesses(client, acct)
+    return acct
+
+
+def _with_tokens(acct: Account, session) -> Account:
+    if session is not None and getattr(session, "access_token", None):
+        acct.tokens = {"access_token": session.access_token, "refresh_token": getattr(session, "refresh_token", None),
+                       "expires_in": getattr(session, "expires_in", None)}
+    return acct
+
+
+def refresh_tokens(client, refresh_token: str) -> dict:
+    """New access/refresh tokens for a refresh token (API clients call this before the access token expires)."""
+    try:
+        res = client.auth.refresh_session(refresh_token)
+    except Exception as e:  # noqa: BLE001
+        raise _friendly(e) from e
+    if res.session is None:
+        raise AuthError("Your session has ended. Please sign in again.")
+    return {"access_token": res.session.access_token, "refresh_token": res.session.refresh_token,
+            "expires_in": getattr(res.session, "expires_in", None)}
+
+
+class NotSignedIn(AuthError):
+    pass
+
+
+def account_from_token(client) -> Account:
+    """The Account for the access token `client` carries. The database checks the token (signature, expiry)
+    before answering, so this fails with NotSignedIn for a missing, forged or expired token."""
+    try:
+        rows = users.whoami(client)
+    except Exception as e:  # noqa: BLE001
+        raise NotSignedIn("Please sign in again.") from e
+    if not rows:
+        raise NotSignedIn("Please sign in again.")
+    me = rows[0]
+    acct = Account(user_id=str(me["user_id"]), email=me["email"] or "", full_name=me["full_name"] or "")
     refresh_businesses(client, acct)
     return acct

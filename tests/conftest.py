@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-import pandas as pd
 import pytest
 
 from tests.fixtures.square_fixtures import write_fixtures
@@ -35,17 +34,9 @@ def dataset(data_dir) -> dict:
 
 
 def build_ctx(ds: dict, start: date, end: date, window: int = 7):
-    """Same Ctx construction as frontend/app.py."""
-    from services.ingestion import Ctx
-    from utils.dates import filter_range
-    daily_all = ds["daily"]
-    return Ctx(
-        tx_all=ds["tx"], items_all=ds["items"],
-        tx=filter_range(ds["tx"], start, end), items=filter_range(ds["items"], start, end),
-        daily_all=daily_all,
-        daily=filter_range(daily_all, start, end).reindex(pd.date_range(start, end), fill_value=0),
-        start=start, end=end, window=window, tx_report=ds["tx_report"], items_report=ds["items_report"],
-    )
+    """Same Ctx construction as frontend/app.py (services.ingestion.make_ctx)."""
+    from services.ingestion import make_ctx
+    return make_ctx(ds, start, end, window)
 
 
 @pytest.fixture(scope="session")

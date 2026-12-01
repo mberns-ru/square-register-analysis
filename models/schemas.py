@@ -272,3 +272,196 @@ class ForecastOut(BaseModel):
                    points=[ForecastPoint(day=d.date(), sales=fc.sales[d], low=fc.low[d], high=fc.high[d],
                                          last_year=_clean(float(fc.last_year[d])), transactions=fc.transactions[d])
                            for d in fc.sales.index])
+
+
+# API: auth --------------------------------------------------------------------------------------------
+class SignInRequest(BaseModel):
+    email: str
+    password: str
+
+
+class SignUpRequest(BaseModel):
+    email: str
+    password: str
+    confirm: str
+    full_name: str
+    business_name: str
+
+
+class EmailRequest(BaseModel):
+    email: str
+
+
+class ResetRequest(BaseModel):
+    email: str
+    code: str
+    new_password: str
+    confirm: str
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class TokensOut(BaseModel):
+    access_token: str
+    refresh_token: str | None = None
+    expires_in: int | None = None
+    token_type: str = "bearer"
+
+
+class SessionOut(BaseModel):
+    account: AccountOut | None = None
+    tokens: TokensOut | None = None
+    needs_email_confirmation: bool = False
+
+
+class NameRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class RoleRequest(BaseModel):
+    role: str
+
+
+# API: data ---------------------------------------------------------------------------------------------
+class PointOut(BaseModel):
+    x: str
+    y: float | None
+
+
+class SeriesOut(BaseModel):
+    name: str
+    points: list[PointOut]
+
+    @classmethod
+    def from_series(cls, name: str, s) -> "SeriesOut":
+        def label(k):
+            return k.date().isoformat() if isinstance(k, pd.Timestamp) else str(k)
+        return cls(name=name, points=[PointOut(x=label(k), y=_clean(float(v)) if v is not None else None)
+                                      for k, v in s.items()])
+
+    @classmethod
+    def from_pairs(cls, name: str, pairs) -> "SeriesOut":
+        return cls(name=name, points=[PointOut(x=str(k), y=float(v)) for k, v in pairs])
+
+
+class PaceOut(BaseModel):
+    ratio: float
+    vs_last_year: bool
+    comparison: float
+
+
+class OverviewOut(BaseModel):
+    range: DateRange
+    net_sales: float
+    transactions: int
+    prior_net_sales: float
+    prior_transactions: int
+    expenses: float
+    estimated_profit: float
+    pace: PaceOut
+    daily_net_sales: SeriesOut
+    rolling_net_sales: SeriesOut
+    weekday_average: SeriesOut
+    hourly_sales: SeriesOut
+    top_categories: SeriesOut
+    dining_options: SeriesOut
+    payment_methods: SeriesOut
+
+
+class ItemsOut(BaseModel):
+    range: DateRange
+    items: TableOut
+    category_share: SeriesOut
+    flagged: TableOut
+    cost_assumptions: TableOut
+
+
+class RefundsOut(BaseModel):
+    range: DateRange
+    amount: float
+    prior_amount: float
+    count: int
+    prior_count: int
+    refund_rate: float | None
+    same_day_share: float | None
+    match_rate: float
+    partial_refunds: int
+    monthly: TableOut
+    reasons: TableOut
+    by_daypart: SeriesOut
+    log: TableOut
+
+
+class SeasonalityOut(BaseModel):
+    range: DateRange
+    month_index: SeriesOut
+    peak_month: int
+    low_month: int
+    best_weekday: str | None
+    best_weekday_average: float | None
+    top_daypart: str
+    top_daypart_share: float
+    monthly_sales: SeriesOut
+    weekday_hour: TableOut
+    daypart_mix: TableOut
+
+
+class PnlOut(BaseModel):
+    range: DateRange
+    net_sales: float
+    processing_fees: float
+    operating_expenses: float
+    estimated_profit: float
+    monthly: TableOut
+
+
+class QualityOut(BaseModel):
+    transactions: LoadReportOut | None
+    items: LoadReportOut | None
+
+
+class UploadResultOut(BaseModel):
+    file_name: str
+    kind: UploadKind
+    saved: int
+    rejected: int
+    replaced: bool
+    error: str | None = None
+
+
+class ExpenseIn(BaseModel):
+    category: str = "Other"
+    description: str = ""
+    vendor: str = ""
+    amount: float = Field(ge=0)
+    frequency: Frequency = "One-time"
+    start_date: date
+    end_date: date | None = None
+    status: ExpenseStatus = "Estimated"
+
+    def to_book_row(self) -> dict:
+        return {"Category": self.category, "Description": self.description, "Vendor": self.vendor,
+                "Amount": self.amount, "Frequency": self.frequency, "Start Date": self.start_date,
+                "End Date": self.end_date, "Status": self.status}
+
+    @classmethod
+    def from_book_row(cls, r: dict) -> "ExpenseIn":
+        r = {k: _clean(v) for k, v in r.items()}
+        return cls(category=r["Category"] or "Other", description=r["Description"] or "", vendor=r["Vendor"] or "",
+                   amount=r["Amount"], frequency=r["Frequency"], start_date=r["Start Date"],
+                   end_date=r["End Date"], status=r["Status"] or "Estimated")
+
+
+class DraftRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class DraftOut(BaseModel):
+    vendor: str
+    stated_total: float | None
+    lines: TableOut
+    priced_total: float
+    unaccounted: float | None
+    issues: list[str]

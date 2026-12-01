@@ -99,3 +99,10 @@ def rpc(client, name: str, params: dict):
         raise ValueError(f"Schema {schema!r} isn't exposed through the Data API (exposed: {EXPOSED_SCHEMAS})")
     target = client if schema == "public" else client.schema(schema)
     return target.rpc(fn, params).execute().data
+
+
+def close(client) -> None:
+    """Release a client's connection pool (the API makes one client per request)."""
+    http = getattr(getattr(client, "options", None), "httpx_client", None) or getattr(client, "session", None)
+    if http is not None and hasattr(http, "close"):
+        http.close()

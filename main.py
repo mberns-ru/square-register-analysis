@@ -1,0 +1,67 @@
+"""Square Register Analysis API (FastAPI).
+
+Run locally:   uvicorn main:app --reload        then open http://127.0.0.1:8000/docs
+Needs SUPABASE_URL and SUPABASE_ANON_KEY (environment, or config.py) for everything except /health.
+
+Every request (except /health and /api/auth/*) sends 'Authorization: Bearer <Supabase access token>'. The
+database checks that token and applies row-level security to every query, so the API can't show a business's
+data to anyone who couldn't see it in the app.
+"""
+
+from __future__ import annotations
+
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+import config
+from endpoints import api_router
+from services.auth import AuthError, NotSignedIn
+from services.users import TeamError
+from utils.logging import configure as configure_logging
+from utils.logging import get_logger
+
+VERSION = "0.9.0"
+log = get_logger("api")
+
+
+def _team_status(msg: str) -> int:
+    if msg.startswith(("Only owners", "Only members", "Admins only", "You can't change your own")):
+        return status.HTTP_403_FORBIDDEN
+    if "already on the team" in msg:
+        return status.HTTP_409_CONFLICT
+    if msg.startswith("No account uses") or msg.startswith("No such user"):
+        return status.HTTP_404_NOT_FOUND
+    return status.HTTP_400_BAD_REQUEST
+
+
+def create_app() -> FastAPI:
+    configure_logging(config.LOG_LEVEL)
+    app = FastAPI(title="Square Register Analysis API", version=VERSION,
+                  description="Sales analytics for Square exports. Sign in with /api/auth/signin, then send the "
+                              "access token as a Bearer token.")
+    app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"],
+                       allow_headers=["Authorization", "Content-Type"])
+    app.include_router(api_router)
+
+    @app.exception_handler(NotSignedIn)
+    async def _not_signed_in(_: Request, e: NotSignedIn):
+        return JSONResponse({"detail": str(e)}, status.HTTP_401_UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})
+
+    @app.exception_handler(AuthError)
+    async def _auth_error(_: Request, e: AuthError):
+        code = status.HTTP_401_UNAUTHORIZED if "don't match" in str(e) else status.HTTP_400_BAD_REQUEST
+        return JSONResponse({"detail": str(e)}, code)
+
+    @app.exception_handler(TeamError)
+    async def _team_error(_: Request, e: TeamError):
+        return JSONResponse({"detail": str(e)}, _team_status(str(e)))
+
+    @app.get("/health", tags=["meta"])
+    def health() -> dict:
+        return {"status": "ok", "version": VERSION}
+
+    return app
+
+
+app = create_app()

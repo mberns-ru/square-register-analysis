@@ -249,3 +249,24 @@ class Ctx:
     def range_label(self) -> str:
         return range_label(self.start, self.end)
 
+
+def make_ctx(ds: dict, start: date, end: date, window: int = 7) -> Ctx:
+    """The data a page or API request works on: everything loaded, plus the [start, end] slice."""
+    from utils.dates import filter_range
+    daily_all = ds["daily"]
+    return Ctx(
+        tx_all=ds["tx"], items_all=ds["items"],
+        tx=filter_range(ds["tx"], start, end), items=filter_range(ds["items"], start, end),
+        daily_all=daily_all,
+        daily=filter_range(daily_all, start, end).reindex(pd.date_range(start, end), fill_value=0)
+        if not daily_all.empty else daily_all,
+        start=start, end=end, window=window, tx_report=ds["tx_report"], items_report=ds["items_report"],
+    )
+
+
+def data_range(ds: dict) -> tuple[date, date] | None:
+    """First and last day with data (transactions, else items)."""
+    base = ds["tx"] if not ds["tx"].empty else ds["items"]
+    if base.empty:
+        return None
+    return base["Day"].min().date(), base["Day"].max().date()

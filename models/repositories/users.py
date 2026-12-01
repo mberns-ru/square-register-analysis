@@ -38,3 +38,8 @@ def all_users(client) -> list[dict]:
 
 def set_app_role(client, user_id: str, role: str) -> None:
     db.rpc(client, "core.set_app_role", {"p_user": user_id, "p_role": role})
+
+
+def whoami(client) -> list[dict]:
+    """[{user_id, email, full_name, app_role}] for the client's access token (empty if it has no user)."""
+    return db.rpc(client, "core.whoami", {}) or []

@@ -107,6 +107,24 @@ Pick a scheme on the **Settings** page. It lasts for your browser session. To ke
 `?theme=custom&primary=1F6FB2&accent=20A99B&canvas=E3EDF6&sidebar=17507F`. The Settings page shows the exact
 link for the scheme you're using.
 
+### API
+
+The same features are available as a REST API (FastAPI), for other frontends or apps in any language:
+
+```bash
+export SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co SUPABASE_ANON_KEY=sb_publishable_...
+uvicorn main:app --reload        # interactive docs at http://127.0.0.1:8000/docs
+```
+
+Sign in with `POST /api/auth/signin` (email, password); the response holds Supabase access and refresh tokens.
+Send `Authorization: Bearer <access token>` on every other call, and get new tokens from `POST /api/auth/refresh`
+before the access token expires. Business data lives under `/api/businesses/{business_id}/…` (overview, items,
+refunds, forecast, seasonality, reports, expenses, uploads, analyst, team); dates are `?start=YYYY-MM-DD&end=…`
+(default: the last 90 days of data). The API never decodes tokens itself: the database checks each one and
+row-level security filters every query, so it shows exactly what the app would. A business you can't see answers
+404, an action your role can't do answers 403. Settings (CORS origins, cache time, upload limit) are in
+`config.py`.
+
 ### Optional: turn on Claude
 
 Without an API key, the AI analyst uses a built-in rule-based planner and expense capture uses a text parser.
@@ -139,6 +157,7 @@ app runs in **local mode** with no sign-in, reading CSVs as described above.
    - `20261201000000_save_uploads.sql`: `core.ingest_upload()` and `core.replace_expenses()` (saving from the app)
      and the `core.upload_history` view
    - `20261202000000_roles_and_team.sql`: app-wide admin role, last-owner protection, team functions
+   - `20261203000000_whoami.sql`: `core.whoami()`, how the API identifies the caller of a token
 3. **Check the advisors.** **Advisors → Security Advisor** should show no issues.
 4. **Expose the data schemas.** In **Project Settings → Data API → Exposed schemas**, add `core` and
    `analytics`. Sign-in works without this; the dashboard needs it to read your sales from the database.
@@ -299,9 +318,10 @@ The repo is moving to a FastAPI backend (endpoints → services → models). Fil
 for now and get filled in as the migration progresses; the Streamlit app in `frontend/` keeps working throughout.
 
 ```
-main.py                 FastAPI app: settings, routers, startup                              (placeholder)
+main.py                 FastAPI app: CORS, error handling, /health; run with `uvicorn main:app`
 config.py               settings; for now fixed placeholder values (LLM routes, log level)
-endpoints/              FastAPI routers, one per page + auth, users, uploads; deps.py         (placeholders)
+endpoints/              FastAPI routers (auth, account/team, uploads, one per page, analyst, admin);
+                        deps.py: bearer token, per-request client, business access and roles, data cache
 models/                 database layer
   db.py                 Supabase clients: publishable key only, scoped to the signed-in user's token
   schemas.py            Pydantic models: table rows (checked against the real tables) and API shapes
