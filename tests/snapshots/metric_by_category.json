@@ -1,0 +1,322 @@
+{
+ "net_sales": {
+  "columns": [
+   "category",
+   "net_sales"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "data": [
+   [
+    "(none)",
+    279.0
+   ],
+   [
+    "Bakery",
+    1572.38
+   ],
+   [
+    "Coffee",
+    4312.33
+   ],
+   [
+    "Drinks",
+    392.6
+   ],
+   [
+    "Food",
+    2255.52
+   ],
+   [
+    "Tea",
+    1239.52
+   ]
+  ]
+ },
+ "gross_sales": {
+  "columns": [
+   "category",
+   "gross_sales"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "data": [
+   [
+    "(none)",
+    282.0
+   ],
+   [
+    "Bakery",
+    1582.7
+   ],
+   [
+    "Coffee",
+    4336.25
+   ],
+   [
+    "Drinks",
+    396.5
+   ],
+   [
+    "Food",
+    2267.95
+   ],
+   [
+    "Tea",
+    1245.0
+   ]
+  ]
+ },
+ "transactions": {
+  "columns": [
+   "category",
+   "transactions"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "data": [
+   [
+    "(none)",
+    44
+   ],
+   [
+    "Bakery",
+    370
+   ],
+   [
+    "Coffee",
+    786
+   ],
+   [
+    "Drinks",
+    60
+   ],
+   [
+    "Food",
+    233
+   ],
+   [
+    "Tea",
+    212
+   ]
+  ]
+ },
+ "avg_ticket": {
+  "columns": [
+   "category",
+   "avg_ticket"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "data": [
+   [
+    "(none)",
+    279.0
+   ],
+   [
+    "Bakery",
+    1572.38
+   ],
+   [
+    "Coffee",
+    4312.33
+   ],
+   [
+    "Drinks",
+    392.6
+   ],
+   [
+    "Food",
+    2255.52
+   ],
+   [
+    "Tea",
+    1239.52
+   ]
+  ]
+ },
+ "tips": {
+  "columns": [
+   "category",
+   "tips"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "data": [
+   [
+    "(none)",
+    279.0
+   ],
+   [
+    "Bakery",
+    1572.38
+   ],
+   [
+    "Coffee",
+    4312.33
+   ],
+   [
+    "Drinks",
+    392.6
+   ],
+   [
+    "Food",
+    2255.52
+   ],
+   [
+    "Tea",
+    1239.52
+   ]
+  ]
+ },
+ "discounts": {
+  "columns": [
+   "category",
+   "discounts"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "data": [
+   [
+    "(none)",
+    3.0
+   ],
+   [
+    "Bakery",
+    10.32
+   ],
+   [
+    "Coffee",
+    23.92
+   ],
+   [
+    "Drinks",
+    3.9
+   ],
+   [
+    "Food",
+    12.43
+   ],
+   [
+    "Tea",
+    5.48
+   ]
+  ]
+ },
+ "refunds": {
+  "columns": [
+   "category",
+   "refunds"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "data": [
+   [
+    "(none)",
+    279.0
+   ],
+   [
+    "Bakery",
+    1572.38
+   ],
+   [
+    "Coffee",
+    4312.33
+   ],
+   [
+    "Drinks",
+    392.6
+   ],
+   [
+    "Food",
+    2255.52
+   ],
+   [
+    "Tea",
+    1239.52
+   ]
+  ]
+ },
+ "units": {
+  "columns": [
+   "category",
+   "units"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "data": [
+   [
+    "(none)",
+    47
+   ],
+   [
+    "Bakery",
+    440
+   ],
+   [
+    "Coffee",
+    1022
+   ],
+   [
+    "Drinks",
+    61
+   ],
+   [
+    "Food",
+    265
+   ],
+   [
+    "Tea",
+    234
+   ]
+  ]
+ }
+}

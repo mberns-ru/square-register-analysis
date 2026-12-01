@@ -1,0 +1,16 @@
+{
+ "text": "Paid the electric bill, came to $212.40",
+ "draft": {
+  "vendor": "",
+  "stated_total": 212.4,
+  "lines": [],
+  "text": "Paid the electric bill, came to $212.40"
+ },
+ "summary": [
+  0.0,
+  212.4,
+  [
+   "Lines don't add up to the stated total (unaccounted $212.40)"
+  ]
+ ]
+}

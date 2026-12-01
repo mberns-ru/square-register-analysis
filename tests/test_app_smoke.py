@@ -1,0 +1,85 @@
+"""Run the real Streamlit app and every data page headlessly (streamlit.testing) and fail on any exception."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = str(ROOT / "frontend" / "app.py")
+TIMEOUT = 120
+
+PAGES = ["overview", "items", "expenses", "refunds", "forecast", "seasonality", "reports", "settings"]
+
+
+def _no_exceptions(at: AppTest) -> None:
+    assert not at.exception, [e.value for e in at.exception]
+
+
+@pytest.fixture
+def point_app_at(monkeypatch):
+    """Make the app's local data/ folder be the given directory (Supabase keys off -> local mode)."""
+    import services.ingestion as ingestion
+    for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+
+    def point(path: Path) -> None:
+        monkeypatch.setattr(ingestion, "DATA_DIR", path)
+    return point
+
+
+def test_app_without_data_shows_welcome(point_app_at, tmp_path):
+    point_app_at(tmp_path)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    _no_exceptions(at)
+    assert any("Welcome to Databased" in m.value for m in at.markdown)
+
+
+def test_app_with_data_runs_overview_and_analyst(point_app_at, data_dir):
+    point_app_at(data_dir)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    _no_exceptions(at)
+    assert not any("Welcome to Databased" in m.value for m in at.markdown)
+
+    # Ask the analyst through the panel's chat box (rule-based planner: no API key)
+    at.chat_input(key="analyst_input").set_value("Why was August slow?").run()
+    _no_exceptions(at)
+    assert len(at.session_state.analyst_log) == 1
+
+
+def _page_script(page: str, data_dir: str, root: str) -> None:
+    """Runs inside AppTest: build the same Ctx as app.py and render one page under it."""
+    import importlib
+    import sys
+    from datetime import date
+    from pathlib import Path
+
+    sys.path.insert(0, root)
+    import streamlit as st
+
+    from frontend import theme as T
+    from frontend.views import analyst
+    from services.expenses import sample_book
+    from services.ingestion import load_dataset, signature
+    from tests.conftest import LAST_90, build_ctx
+
+    d = Path(data_dir)
+    tx_src = [(p.name, p) for p in sorted((d / "transactions").glob("*.csv"))]
+    it_src = [(p.name, p) for p in sorted((d / "items").glob("*.csv"))]
+    ds = load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
+    ctx = build_ctx(ds, *LAST_90)
+    st.session_state.setdefault("expenses", sample_book(date(2024, 9, 1)))  # exercise the profit paths
+    st.session_state._ctx = ctx
+    T.inject()
+    if page != "settings":
+        analyst.render_panel(ctx)
+    importlib.import_module(f"frontend.views.{page}").render(ctx)
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_renders(page, data_dir):
+    at = AppTest.from_function(_page_script, args=(page, str(data_dir), str(ROOT)), default_timeout=TIMEOUT).run()
+    _no_exceptions(at)
+    assert any('class="page-h"' in m.value for m in at.markdown), "page header never rendered"

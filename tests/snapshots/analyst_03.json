@@ -1,0 +1,64 @@
+{
+ "question": "Top 5 items in Q2 2026",
+ "answer": {
+  "text": "In Q2 2026, the top item by net sales was **Latte** (974 units, $5,082).",
+  "calls": [
+   "top_items(start=2026-04-01, end=2026-06-30, n=5, rank_by=net_sales)"
+  ],
+  "tables": [
+   [
+    "Top 5 items",
+    {
+     "columns": [
+      "Item",
+      "Category",
+      "Units",
+      "Net Sales"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "data": [
+      [
+       "Latte",
+       "Coffee",
+       974,
+       5081.73
+      ],
+      [
+       "Breakfast Sandwich",
+       "Food",
+       408,
+       3228.4
+      ],
+      [
+       "Avocado Toast",
+       "Food",
+       282,
+       2663.8
+      ],
+      [
+       "Croissant",
+       "Bakery",
+       578,
+       2268.35
+      ],
+      [
+       "Americano",
+       "Coffee",
+       607,
+       2261.08
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": null,
+  "range_note": "2026-04-01 to 2026-06-30",
+  "engine": "rule-based"
+ }
+}

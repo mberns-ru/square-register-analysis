@@ -1,0 +1,31 @@
+{
+ "text": "6 gallons of milk and two bags of flour, about $140",
+ "draft": {
+  "vendor": "",
+  "stated_total": null,
+  "lines": [
+   {
+    "Item": "Gallons of milk",
+    "Qty": 6.0,
+    "Unit price": null,
+    "Category": "Ingredients",
+    "Source": "needs price"
+   },
+   {
+    "Item": "Bags of flour",
+    "Qty": 2.0,
+    "Unit price": null,
+    "Category": "Ingredients",
+    "Source": "needs price"
+   }
+  ],
+  "text": "6 gallons of milk and two bags of flour, about $140"
+ },
+ "summary": [
+  0.0,
+  null,
+  [
+   "Needs a price: Gallons of milk, Bags of flour"
+  ]
+ ]
+}

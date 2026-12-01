@@ -1,0 +1,22 @@
+{
+ "text": "two boxes of lids at $18.50 each from Restaurant Depot",
+ "draft": {
+  "vendor": "Restaurant Depot",
+  "stated_total": null,
+  "lines": [
+   {
+    "Item": "Boxes of lids",
+    "Qty": 2.0,
+    "Unit price": 18.5,
+    "Category": "Supplies",
+    "Source": "stated"
+   }
+  ],
+  "text": "two boxes of lids at $18.50 each from Restaurant Depot"
+ },
+ "summary": [
+  37.0,
+  null,
+  []
+ ]
+}

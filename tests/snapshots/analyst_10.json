@@ -1,0 +1,58 @@
+{
+ "question": "Sales by category for here vs to go",
+ "answer": {
+  "text": "Net sales for the last 90 days: **$21,925**. Highest category: **Coffee** ($9,068).",
+  "calls": [
+   "metric_total(metric=net_sales, start=2026-06-03, end=2026-08-31)",
+   "metric_by(metric=net_sales, start=2026-06-03, end=2026-08-31, by=category)"
+  ],
+  "tables": [
+   [
+    "Net sales by category",
+    {
+     "columns": [
+      "category",
+      "net_sales"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "data": [
+      [
+       "(none)",
+       714.6
+      ],
+      [
+       "Bakery",
+       3720.32
+      ],
+      [
+       "Coffee",
+       9067.92
+      ],
+      [
+       "Drinks",
+       1116.05
+      ],
+      [
+       "Food",
+       4450.91
+      ],
+      [
+       "Tea",
+       2957.54
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": null,
+  "range_note": "2026-06-03 to 2026-08-31",
+  "engine": "rule-based"
+ }
+}

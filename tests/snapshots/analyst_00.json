@@ -1,0 +1,137 @@
+{
+ "question": "Why was August slow?",
+ "answer": {
+  "text": "August 2026 net sales were **$7,919**, up **16.6%** on July 2026 ($6,794). So the period was not slower overall. By daypart, the part that fell most was **Midday (11am–1pm)**, down 7.2%, $1,639 → $1,521. Morning added the most ($875, up 28.4%).",
+  "calls": [
+   "compare_periods(metric=net_sales, a_start=2026-08-01, a_end=2026-08-31, b_start=2026-07-01, b_end=2026-07-31, by=daypart)",
+   "item_movers(a_start=2026-08-01, a_end=2026-08-31, b_start=2026-07-01, b_end=2026-07-31, n=6)"
+  ],
+  "tables": [
+   [
+    "Net sales by daypart",
+    {
+     "columns": [
+      "daypart",
+      "August 2026",
+      "July 2026",
+      "Change",
+      "Change %"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "data": [
+      [
+       "Morning",
+       3952.37,
+       3077.06,
+       875.31,
+       28.4
+      ],
+      [
+       "Midday",
+       1520.95,
+       1639.36,
+       -118.41,
+       -7.2
+      ],
+      [
+       "Afternoon",
+       1911.32,
+       1483.45,
+       427.87,
+       28.8
+      ],
+      [
+       "Evening",
+       534.04,
+       593.91,
+       -59.87,
+       -10.1
+      ]
+     ]
+    }
+   ],
+   [
+    "Item movers",
+    {
+     "columns": [
+      "Item",
+      "August 2026",
+      "July 2026",
+      "Change"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "data": [
+      [
+       "Chai Latte",
+       645.5,
+       449.5,
+       196.0
+      ],
+      [
+       "Americano",
+       764.57,
+       581.58,
+       182.99
+      ],
+      [
+       "Croissant",
+       673.8,
+       510.71,
+       163.09
+      ],
+      [
+       "Matcha Latte",
+       497.35,
+       343.26,
+       154.09
+      ],
+      [
+       "Breakfast Sandwich",
+       950.81,
+       815.65,
+       135.16
+      ],
+      [
+       "Blueberry Muffin",
+       410.55,
+       303.1,
+       107.45
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": [
+   [
+    "Morning",
+    28.4
+   ],
+   [
+    "Midday",
+    -7.2
+   ],
+   [
+    "Afternoon",
+    28.8
+   ],
+   [
+    "Evening",
+    -10.1
+   ]
+  ],
+  "range_note": "August 2026 (2026-08-01 to 2026-08-31) vs July 2026 (2026-07-01 to 2026-07-31)",
+  "engine": "rule-based"
+ }
+}

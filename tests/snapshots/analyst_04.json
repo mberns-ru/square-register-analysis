@@ -1,0 +1,99 @@
+{
+ "question": "Which items sold the most units last 90 days?",
+ "answer": {
+  "text": "In the last 90 days, the top item by units was **Latte** (771 units, $4,024).",
+  "calls": [
+   "top_items(start=2026-06-03, end=2026-08-31, n=10, rank_by=units)"
+  ],
+  "tables": [
+   [
+    "Top 10 items",
+    {
+     "columns": [
+      "Item",
+      "Category",
+      "Units",
+      "Net Sales"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "data": [
+      [
+       "Latte",
+       "Coffee",
+       771,
+       4024.45
+      ],
+      [
+       "Drip Coffee",
+       "Coffee",
+       566,
+       1548.68
+      ],
+      [
+       "Americano",
+       "Coffee",
+       504,
+       1879.74
+      ],
+      [
+       "Croissant",
+       "Bakery",
+       460,
+       1804.23
+      ],
+      [
+       "Cold Brew",
+       "Coffee",
+       361,
+       1615.05
+      ],
+      [
+       "Breakfast Sandwich",
+       "Food",
+       336,
+       2659.21
+      ],
+      [
+       "Chai Latte",
+       "Tea",
+       331,
+       1642.0
+      ],
+      [
+       "Blueberry Muffin",
+       "Bakery",
+       307,
+       1068.2
+      ],
+      [
+       "Bagel",
+       "Bakery",
+       262,
+       847.89
+      ],
+      [
+       "Matcha Latte",
+       "Tea",
+       230,
+       1315.54
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": null,
+  "range_note": "2026-06-03 to 2026-08-31",
+  "engine": "rule-based"
+ }
+}

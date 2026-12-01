@@ -1,0 +1,202 @@
+{
+ "net_sales": {
+  "columns": [
+   "dining_option",
+   "net_sales"
+  ],
+  "index": [
+   0,
+   1,
+   2
+  ],
+  "data": [
+   [
+    "(not set)",
+    1023.16
+   ],
+   [
+    "For Here",
+    4960.27
+   ],
+   [
+    "To Go",
+    4043.5
+   ]
+  ]
+ },
+ "gross_sales": {
+  "columns": [
+   "dining_option",
+   "gross_sales"
+  ],
+  "index": [
+   0,
+   1,
+   2
+  ],
+  "data": [
+   [
+    "(not set)",
+    1049.0
+   ],
+   [
+    "For Here",
+    5052.2
+   ],
+   [
+    "To Go",
+    4112.8
+   ]
+  ]
+ },
+ "transactions": {
+  "columns": [
+   "dining_option",
+   "transactions"
+  ],
+  "index": [
+   0,
+   1,
+   2
+  ],
+  "data": [
+   [
+    "(not set)",
+    129
+   ],
+   [
+    "For Here",
+    611
+   ],
+   [
+    "To Go",
+    493
+   ]
+  ]
+ },
+ "avg_ticket": {
+  "columns": [
+   "dining_option",
+   "avg_ticket"
+  ],
+  "index": [
+   0,
+   1,
+   2
+  ],
+  "data": [
+   [
+    "(not set)",
+    8.094264
+   ],
+   [
+    "For Here",
+    8.215205
+   ],
+   [
+    "To Go",
+    8.297262
+   ]
+  ]
+ },
+ "tips": {
+  "columns": [
+   "dining_option",
+   "tips"
+  ],
+  "index": [
+   0,
+   1,
+   2
+  ],
+  "data": [
+   [
+    "(not set)",
+    73.99
+   ],
+   [
+    "For Here",
+    333.9
+   ],
+   [
+    "To Go",
+    278.68
+   ]
+  ]
+ },
+ "discounts": {
+  "columns": [
+   "dining_option",
+   "discounts"
+  ],
+  "index": [
+   0,
+   1,
+   2
+  ],
+  "data": [
+   [
+    "(not set)",
+    4.84
+   ],
+   [
+    "For Here",
+    32.43
+   ],
+   [
+    "To Go",
+    21.45
+   ]
+  ]
+ },
+ "refunds": {
+  "columns": [
+   "dining_option",
+   "refunds"
+  ],
+  "index": [
+   0,
+   1,
+   2
+  ],
+  "data": [
+   [
+    "(not set)",
+    21.0
+   ],
+   [
+    "For Here",
+    59.22
+   ],
+   [
+    "To Go",
+    47.05
+   ]
+  ]
+ },
+ "units": {
+  "columns": [
+   "dining_option",
+   "units"
+  ],
+  "index": [
+   0,
+   1,
+   2
+  ],
+  "data": [
+   [
+    "(not set)",
+    214
+   ],
+   [
+    "For Here",
+    1019
+   ],
+   [
+    "To Go",
+    836
+   ]
+  ]
+ }
+}

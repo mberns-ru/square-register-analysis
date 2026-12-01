@@ -1,0 +1,284 @@
+[
+ {
+  "name": "metric_total",
+  "description": "Total of one metric over a date range. Net sales include refunds netted against payments.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "metric": {
+     "type": "string",
+     "enum": [
+      "net_sales",
+      "gross_sales",
+      "transactions",
+      "avg_ticket",
+      "tips",
+      "discounts",
+      "refunds",
+      "units"
+     ]
+    },
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    }
+   },
+   "required": [
+    "metric",
+    "start",
+    "end"
+   ]
+  }
+ },
+ {
+  "name": "metric_by",
+  "description": "One metric broken down by a dimension over a date range.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "metric": {
+     "type": "string",
+     "enum": [
+      "net_sales",
+      "gross_sales",
+      "transactions",
+      "avg_ticket",
+      "tips",
+      "discounts",
+      "refunds",
+      "units"
+     ]
+    },
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "by": {
+     "type": "string",
+     "enum": [
+      "day",
+      "week",
+      "month",
+      "weekday",
+      "daypart",
+      "hour",
+      "category",
+      "item",
+      "dining_option"
+     ]
+    }
+   },
+   "required": [
+    "metric",
+    "start",
+    "end",
+    "by"
+   ]
+  }
+ },
+ {
+  "name": "compare_periods",
+  "description": "Compare one metric between period A and period B, optionally broken down by a dimension.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "metric": {
+     "type": "string",
+     "enum": [
+      "net_sales",
+      "gross_sales",
+      "transactions",
+      "avg_ticket",
+      "tips",
+      "discounts",
+      "refunds",
+      "units"
+     ]
+    },
+    "a_start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "a_end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "b_start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "b_end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "by": {
+     "type": "string",
+     "enum": [
+      "day",
+      "week",
+      "month",
+      "weekday",
+      "daypart",
+      "hour",
+      "category",
+      "item",
+      "dining_option",
+      "none"
+     ]
+    }
+   },
+   "required": [
+    "metric",
+    "a_start",
+    "a_end",
+    "b_start",
+    "b_end"
+   ]
+  }
+ },
+ {
+  "name": "top_items",
+  "description": "Top N items over a date range ranked by net sales or units.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "n": {
+     "type": "integer"
+    },
+    "rank_by": {
+     "type": "string",
+     "enum": [
+      "net_sales",
+      "units"
+     ]
+    }
+   },
+   "required": [
+    "start",
+    "end"
+   ]
+  }
+ },
+ {
+  "name": "item_movers",
+  "description": "Items whose net sales changed most between period A and period B.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "a_start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "a_end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "b_start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "b_end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "n": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "a_start",
+    "a_end",
+    "b_start",
+    "b_end"
+   ]
+  }
+ },
+ {
+  "name": "anomalies",
+  "description": "Days whose net sales were unusually high or low against the trailing rolling baseline.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "window": {
+     "type": "integer"
+    },
+    "threshold": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "start",
+    "end"
+   ]
+  }
+ },
+ {
+  "name": "refunds_by_reason",
+  "description": "Refund count and amount grouped by refund reason over a date range.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    }
+   },
+   "required": [
+    "start",
+    "end"
+   ]
+  }
+ },
+ {
+  "name": "best_worst_days",
+  "description": "Best and worst trading days (by net sales) in a date range, excluding closed days.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "n": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "start",
+    "end"
+   ]
+  }
+ }
+]

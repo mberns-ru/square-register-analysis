@@ -1,0 +1,242 @@
+{
+ "net_sales": {
+  "columns": [
+   "daypart",
+   "net_sales"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "data": [
+   [
+    "Morning",
+    4561.73
+   ],
+   [
+    "Midday",
+    2246.58
+   ],
+   [
+    "Afternoon",
+    2460.71
+   ],
+   [
+    "Evening",
+    757.91
+   ]
+  ]
+ },
+ "gross_sales": {
+  "columns": [
+   "daypart",
+   "gross_sales"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "data": [
+   [
+    "Morning",
+    4625.3
+   ],
+   [
+    "Midday",
+    2292.4
+   ],
+   [
+    "Afternoon",
+    2523.75
+   ],
+   [
+    "Evening",
+    772.55
+   ]
+  ]
+ },
+ "transactions": {
+  "columns": [
+   "daypart",
+   "transactions"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "data": [
+   [
+    "Morning",
+    579
+   ],
+   [
+    "Midday",
+    271
+   ],
+   [
+    "Afternoon",
+    292
+   ],
+   [
+    "Evening",
+    91
+   ]
+  ]
+ },
+ "avg_ticket": {
+  "columns": [
+   "daypart",
+   "avg_ticket"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "data": [
+   [
+    "Morning",
+    7.941796
+   ],
+   [
+    "Midday",
+    8.416347
+   ],
+   [
+    "Afternoon",
+    8.579486
+   ],
+   [
+    "Evening",
+    8.46
+   ]
+  ]
+ },
+ "tips": {
+  "columns": [
+   "daypart",
+   "tips"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "data": [
+   [
+    "Morning",
+    336.41
+   ],
+   [
+    "Midday",
+    162.41
+   ],
+   [
+    "Afternoon",
+    145.87
+   ],
+   [
+    "Evening",
+    41.88
+   ]
+  ]
+ },
+ "discounts": {
+  "columns": [
+   "daypart",
+   "discounts"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "data": [
+   [
+    "Morning",
+    25.92
+   ],
+   [
+    "Midday",
+    11.57
+   ],
+   [
+    "Afternoon",
+    18.54
+   ],
+   [
+    "Evening",
+    2.69
+   ]
+  ]
+ },
+ "refunds": {
+  "columns": [
+   "daypart",
+   "refunds"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "data": [
+   [
+    "Morning",
+    36.57
+   ],
+   [
+    "Midday",
+    34.25
+   ],
+   [
+    "Afternoon",
+    44.5
+   ],
+   [
+    "Evening",
+    11.95
+   ]
+  ]
+ },
+ "units": {
+  "columns": [
+   "daypart",
+   "units"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "data": [
+   [
+    "Morning",
+    948
+   ],
+   [
+    "Midday",
+    461
+   ],
+   [
+    "Afternoon",
+    510
+   ],
+   [
+    "Evening",
+    150
+   ]
+  ]
+ }
+}

@@ -1,0 +1,63 @@
+{
+ "question": "What were net sales in March 2026 by weekday?",
+ "answer": {
+  "text": "Net sales for March 2026: **$10,027**. Highest weekday: **Saturday** ($1,637).",
+  "calls": [
+   "metric_total(metric=net_sales, start=2026-03-01, end=2026-03-31)",
+   "metric_by(metric=net_sales, start=2026-03-01, end=2026-03-31, by=weekday)"
+  ],
+  "tables": [
+   [
+    "Net sales by weekday",
+    {
+     "columns": [
+      "weekday",
+      "net_sales"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "data": [
+      [
+       "Monday",
+       1385.8
+      ],
+      [
+       "Tuesday",
+       1518.58
+      ],
+      [
+       "Wednesday",
+       1285.77
+      ],
+      [
+       "Thursday",
+       1223.69
+      ],
+      [
+       "Friday",
+       1402.03
+      ],
+      [
+       "Saturday",
+       1636.63
+      ],
+      [
+       "Sunday",
+       1574.43
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": null,
+  "range_note": "2026-03-01 to 2026-03-31",
+  "engine": "rule-based"
+ }
+}

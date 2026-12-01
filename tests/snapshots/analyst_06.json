@@ -1,0 +1,53 @@
+{
+ "question": "Why were refunds high in May 2026?",
+ "answer": {
+  "text": "Refunds in May 2026 totalled **$78.75** across 12 refunds. The most common reason by value was **Wrong order** ($39.50, 6 refunds).",
+  "calls": [
+   "refunds_by_reason(start=2026-05-01, end=2026-05-31)",
+   "metric_total(metric=refunds, start=2026-05-01, end=2026-05-31)"
+  ],
+  "tables": [
+   [
+    "Refunds by reason",
+    {
+     "columns": [
+      "Reason",
+      "Count",
+      "Amount"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "data": [
+      [
+       "Wrong order",
+       6,
+       39.5
+      ],
+      [
+       "Duplicate charge",
+       3,
+       18.8
+      ],
+      [
+       "Customer complaint",
+       1,
+       11.45
+      ],
+      [
+       "(no reason)",
+       2,
+       9.0
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": null,
+  "range_note": "2026-05-01 to 2026-05-31",
+  "engine": "rule-based"
+ }
+}

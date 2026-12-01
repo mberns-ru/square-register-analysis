@@ -1,0 +1,43 @@
+{
+ "question": "net sales trend",
+ "answer": {
+  "text": "Net sales for the last 90 days: **$21,925**. Highest month: **Aug 2026** ($7,919).",
+  "calls": [
+   "metric_total(metric=net_sales, start=2026-06-03, end=2026-08-31)",
+   "metric_by(metric=net_sales, start=2026-06-03, end=2026-08-31, by=month)"
+  ],
+  "tables": [
+   [
+    "Net sales by month",
+    {
+     "columns": [
+      "month",
+      "net_sales"
+     ],
+     "index": [
+      0,
+      1,
+      2
+     ],
+     "data": [
+      [
+       "Jun 2026",
+       7213.03
+      ],
+      [
+       "Jul 2026",
+       6793.78
+      ],
+      [
+       "Aug 2026",
+       7918.68
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": null,
+  "range_note": "2026-06-03 to 2026-08-31",
+  "engine": "rule-based"
+ }
+}

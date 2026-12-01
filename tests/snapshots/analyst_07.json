@@ -1,0 +1,48 @@
+{
+ "question": "Average ticket by daypart in June 2026",
+ "answer": {
+  "text": "Average ticket for June 2026: **$8.13**. Highest daypart: **Evening** ($8.36).",
+  "calls": [
+   "metric_total(metric=avg_ticket, start=2026-06-01, end=2026-06-30)",
+   "metric_by(metric=avg_ticket, start=2026-06-01, end=2026-06-30, by=daypart)"
+  ],
+  "tables": [
+   [
+    "Average ticket by daypart",
+    {
+     "columns": [
+      "daypart",
+      "avg_ticket"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "data": [
+      [
+       "Morning",
+       8.010138
+      ],
+      [
+       "Midday",
+       8.228018
+      ],
+      [
+       "Afternoon",
+       8.189607
+      ],
+      [
+       "Evening",
+       8.356957
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": null,
+  "range_note": "2026-06-01 to 2026-06-30",
+  "engine": "rule-based"
+ }
+}

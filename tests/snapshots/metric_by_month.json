@@ -1,0 +1,122 @@
+{
+ "net_sales": {
+  "columns": [
+   "month",
+   "net_sales"
+  ],
+  "index": [
+   0
+  ],
+  "data": [
+   [
+    "2026-03-01T00:00:00",
+    10026.93
+   ]
+  ]
+ },
+ "gross_sales": {
+  "columns": [
+   "month",
+   "gross_sales"
+  ],
+  "index": [
+   0
+  ],
+  "data": [
+   [
+    "2026-03-01T00:00:00",
+    10214.0
+   ]
+  ]
+ },
+ "transactions": {
+  "columns": [
+   "month",
+   "transactions"
+  ],
+  "index": [
+   0
+  ],
+  "data": [
+   [
+    "2026-03-01T00:00:00",
+    1233
+   ]
+  ]
+ },
+ "avg_ticket": {
+  "columns": [
+   "month",
+   "avg_ticket"
+  ],
+  "index": [
+   0
+  ],
+  "data": [
+   [
+    "2026-03-01T00:00:00",
+    8.235361
+   ]
+  ]
+ },
+ "tips": {
+  "columns": [
+   "month",
+   "tips"
+  ],
+  "index": [
+   0
+  ],
+  "data": [
+   [
+    "2026-03-01T00:00:00",
+    686.57
+   ]
+  ]
+ },
+ "discounts": {
+  "columns": [
+   "month",
+   "discounts"
+  ],
+  "index": [
+   0
+  ],
+  "data": [
+   [
+    "2026-03-01T00:00:00",
+    58.72
+   ]
+  ]
+ },
+ "refunds": {
+  "columns": [
+   "month",
+   "refunds"
+  ],
+  "index": [
+   0
+  ],
+  "data": [
+   [
+    "2026-03-01T00:00:00",
+    127.27
+   ]
+  ]
+ },
+ "units": {
+  "columns": [
+   "month",
+   "units"
+  ],
+  "index": [
+   0
+  ],
+  "data": [
+   [
+    "2026-03-01T00:00:00",
+    2069
+   ]
+  ]
+ }
+}

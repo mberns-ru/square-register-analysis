@@ -1,0 +1,602 @@
+{
+ "net_sales": {
+  "columns": [
+   "item",
+   "net_sales"
+  ],
+  "index": [
+   10,
+   5,
+   1,
+   0,
+   7,
+   6,
+   8,
+   9,
+   11,
+   4,
+   2,
+   3,
+   12
+  ],
+  "data": [
+   [
+    "Latte",
+    2097.79
+   ],
+   [
+    "Breakfast Sandwich",
+    1270.37
+   ],
+   [
+    "Avocado Toast",
+    985.15
+   ],
+   [
+    "Americano",
+    865.46
+   ],
+   [
+    "Cold Brew",
+    738.9
+   ],
+   [
+    "Chai Latte",
+    668.0
+   ],
+   [
+    "Croissant",
+    650.12
+   ],
+   [
+    "Drip Coffee",
+    610.18
+   ],
+   [
+    "Matcha Latte",
+    571.52
+   ],
+   [
+    "Blueberry Muffin",
+    508.9
+   ],
+   [
+    "Bagel",
+    413.36
+   ],
+   [
+    "Berry Smoothie",
+    392.6
+   ],
+   [
+    "Seasonal Special",
+    279.0
+   ]
+  ]
+ },
+ "gross_sales": {
+  "columns": [
+   "item",
+   "gross_sales"
+  ],
+  "index": [
+   10,
+   5,
+   1,
+   0,
+   7,
+   6,
+   8,
+   9,
+   11,
+   4,
+   2,
+   3,
+   12
+  ],
+  "data": [
+   [
+    "Latte",
+    2110.5
+   ],
+   [
+    "Breakfast Sandwich",
+    1279.95
+   ],
+   [
+    "Avocado Toast",
+    988.0
+   ],
+   [
+    "Americano",
+    870.0
+   ],
+   [
+    "Cold Brew",
+    742.5
+   ],
+   [
+    "Chai Latte",
+    670.0
+   ],
+   [
+    "Croissant",
+    655.7
+   ],
+   [
+    "Drip Coffee",
+    613.25
+   ],
+   [
+    "Matcha Latte",
+    575.0
+   ],
+   [
+    "Blueberry Muffin",
+    511.0
+   ],
+   [
+    "Bagel",
+    416.0
+   ],
+   [
+    "Berry Smoothie",
+    396.5
+   ],
+   [
+    "Seasonal Special",
+    282.0
+   ]
+  ]
+ },
+ "transactions": {
+  "columns": [
+   "item",
+   "transactions"
+  ],
+  "index": [
+   10,
+   9,
+   0,
+   7,
+   8,
+   5,
+   4,
+   6,
+   2,
+   1,
+   11,
+   3,
+   12
+  ],
+  "data": [
+   [
+    "Latte",
+    334
+   ],
+   [
+    "Drip Coffee",
+    208
+   ],
+   [
+    "Americano",
+    204
+   ],
+   [
+    "Cold Brew",
+    152
+   ],
+   [
+    "Croissant",
+    146
+   ],
+   [
+    "Breakfast Sandwich",
+    138
+   ],
+   [
+    "Blueberry Muffin",
+    134
+   ],
+   [
+    "Chai Latte",
+    123
+   ],
+   [
+    "Bagel",
+    114
+   ],
+   [
+    "Avocado Toast",
+    101
+   ],
+   [
+    "Matcha Latte",
+    95
+   ],
+   [
+    "Berry Smoothie",
+    60
+   ],
+   [
+    "Seasonal Special",
+    44
+   ]
+  ]
+ },
+ "avg_ticket": {
+  "columns": [
+   "item",
+   "avg_ticket"
+  ],
+  "index": [
+   10,
+   5,
+   1,
+   0,
+   7,
+   6,
+   8,
+   9,
+   11,
+   4,
+   2,
+   3,
+   12
+  ],
+  "data": [
+   [
+    "Latte",
+    2097.79
+   ],
+   [
+    "Breakfast Sandwich",
+    1270.37
+   ],
+   [
+    "Avocado Toast",
+    985.15
+   ],
+   [
+    "Americano",
+    865.46
+   ],
+   [
+    "Cold Brew",
+    738.9
+   ],
+   [
+    "Chai Latte",
+    668.0
+   ],
+   [
+    "Croissant",
+    650.12
+   ],
+   [
+    "Drip Coffee",
+    610.18
+   ],
+   [
+    "Matcha Latte",
+    571.52
+   ],
+   [
+    "Blueberry Muffin",
+    508.9
+   ],
+   [
+    "Bagel",
+    413.36
+   ],
+   [
+    "Berry Smoothie",
+    392.6
+   ],
+   [
+    "Seasonal Special",
+    279.0
+   ]
+  ]
+ },
+ "tips": {
+  "columns": [
+   "item",
+   "tips"
+  ],
+  "index": [
+   10,
+   5,
+   1,
+   0,
+   7,
+   6,
+   8,
+   9,
+   11,
+   4,
+   2,
+   3,
+   12
+  ],
+  "data": [
+   [
+    "Latte",
+    2097.79
+   ],
+   [
+    "Breakfast Sandwich",
+    1270.37
+   ],
+   [
+    "Avocado Toast",
+    985.15
+   ],
+   [
+    "Americano",
+    865.46
+   ],
+   [
+    "Cold Brew",
+    738.9
+   ],
+   [
+    "Chai Latte",
+    668.0
+   ],
+   [
+    "Croissant",
+    650.12
+   ],
+   [
+    "Drip Coffee",
+    610.18
+   ],
+   [
+    "Matcha Latte",
+    571.52
+   ],
+   [
+    "Blueberry Muffin",
+    508.9
+   ],
+   [
+    "Bagel",
+    413.36
+   ],
+   [
+    "Berry Smoothie",
+    392.6
+   ],
+   [
+    "Seasonal Special",
+    279.0
+   ]
+  ]
+ },
+ "discounts": {
+  "columns": [
+   "item",
+   "discounts"
+  ],
+  "index": [
+   10,
+   5,
+   8,
+   0,
+   3,
+   7,
+   11,
+   9,
+   12,
+   1,
+   2,
+   4,
+   6
+  ],
+  "data": [
+   [
+    "Latte",
+    12.71
+   ],
+   [
+    "Breakfast Sandwich",
+    9.58
+   ],
+   [
+    "Croissant",
+    5.58
+   ],
+   [
+    "Americano",
+    4.54
+   ],
+   [
+    "Berry Smoothie",
+    3.9
+   ],
+   [
+    "Cold Brew",
+    3.6
+   ],
+   [
+    "Matcha Latte",
+    3.48
+   ],
+   [
+    "Drip Coffee",
+    3.07
+   ],
+   [
+    "Seasonal Special",
+    3.0
+   ],
+   [
+    "Avocado Toast",
+    2.85
+   ],
+   [
+    "Bagel",
+    2.64
+   ],
+   [
+    "Blueberry Muffin",
+    2.1
+   ],
+   [
+    "Chai Latte",
+    2.0
+   ]
+  ]
+ },
+ "refunds": {
+  "columns": [
+   "item",
+   "refunds"
+  ],
+  "index": [
+   10,
+   5,
+   1,
+   0,
+   7,
+   6,
+   8,
+   9,
+   11,
+   4,
+   2,
+   3,
+   12
+  ],
+  "data": [
+   [
+    "Latte",
+    2097.79
+   ],
+   [
+    "Breakfast Sandwich",
+    1270.37
+   ],
+   [
+    "Avocado Toast",
+    985.15
+   ],
+   [
+    "Americano",
+    865.46
+   ],
+   [
+    "Cold Brew",
+    738.9
+   ],
+   [
+    "Chai Latte",
+    668.0
+   ],
+   [
+    "Croissant",
+    650.12
+   ],
+   [
+    "Drip Coffee",
+    610.18
+   ],
+   [
+    "Matcha Latte",
+    571.52
+   ],
+   [
+    "Blueberry Muffin",
+    508.9
+   ],
+   [
+    "Bagel",
+    413.36
+   ],
+   [
+    "Berry Smoothie",
+    392.6
+   ],
+   [
+    "Seasonal Special",
+    279.0
+   ]
+  ]
+ },
+ "units": {
+  "columns": [
+   "item",
+   "units"
+  ],
+  "index": [
+   10,
+   0,
+   9,
+   8,
+   7,
+   5,
+   4,
+   6,
+   2,
+   1,
+   11,
+   3,
+   12
+  ],
+  "data": [
+   [
+    "Latte",
+    402
+   ],
+   [
+    "Americano",
+    232
+   ],
+   [
+    "Drip Coffee",
+    223
+   ],
+   [
+    "Croissant",
+    166
+   ],
+   [
+    "Cold Brew",
+    165
+   ],
+   [
+    "Breakfast Sandwich",
+    161
+   ],
+   [
+    "Blueberry Muffin",
+    146
+   ],
+   [
+    "Chai Latte",
+    134
+   ],
+   [
+    "Bagel",
+    128
+   ],
+   [
+    "Avocado Toast",
+    104
+   ],
+   [
+    "Matcha Latte",
+    100
+   ],
+   [
+    "Berry Smoothie",
+    61
+   ],
+   [
+    "Seasonal Special",
+    47
+   ]
+  ]
+ }
+}

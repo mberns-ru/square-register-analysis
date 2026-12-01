@@ -1,0 +1,88 @@
+{
+ "question": "How many transactions per month in 2025?",
+ "answer": {
+  "text": "Transactions for 2025: **12,786**. Highest month: **Oct 2025** (1,374).",
+  "calls": [
+   "metric_total(metric=transactions, start=2025-01-01, end=2025-12-31)",
+   "metric_by(metric=transactions, start=2025-01-01, end=2025-12-31, by=month)"
+  ],
+  "tables": [
+   [
+    "Transactions by month",
+    {
+     "columns": [
+      "month",
+      "transactions"
+     ],
+     "index": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     "data": [
+      [
+       "Jan 2025",
+       952
+      ],
+      [
+       "Feb 2025",
+       950
+      ],
+      [
+       "Mar 2025",
+       1155
+      ],
+      [
+       "Apr 2025",
+       1179
+      ],
+      [
+       "May 2025",
+       1192
+      ],
+      [
+       "Jun 2025",
+       921
+      ],
+      [
+       "Jul 2025",
+       808
+      ],
+      [
+       "Aug 2025",
+       840
+      ],
+      [
+       "Sep 2025",
+       1232
+      ],
+      [
+       "Oct 2025",
+       1374
+      ],
+      [
+       "Nov 2025",
+       1106
+      ],
+      [
+       "Dec 2025",
+       1077
+      ]
+     ]
+    }
+   ]
+  ],
+  "bars": null,
+  "range_note": "2025-01-01 to 2025-12-31",
+  "engine": "rule-based"
+ }
+}

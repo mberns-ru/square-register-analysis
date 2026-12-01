@@ -1,0 +1,178 @@
+{
+ "top_sales": {
+  "columns": [
+   "Item",
+   "Category",
+   "Units",
+   "Net Sales"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "data": [
+   [
+    "Latte",
+    "Coffee",
+    771,
+    4024.45
+   ],
+   [
+    "Breakfast Sandwich",
+    "Food",
+    336,
+    2659.21
+   ],
+   [
+    "Americano",
+    "Coffee",
+    504,
+    1879.74
+   ],
+   [
+    "Croissant",
+    "Bakery",
+    460,
+    1804.23
+   ],
+   [
+    "Avocado Toast",
+    "Food",
+    190,
+    1791.7
+   ],
+   [
+    "Chai Latte",
+    "Tea",
+    331,
+    1642.0
+   ],
+   [
+    "Cold Brew",
+    "Coffee",
+    361,
+    1615.05
+   ],
+   [
+    "Drip Coffee",
+    "Coffee",
+    566,
+    1548.68
+   ],
+   [
+    "Matcha Latte",
+    "Tea",
+    230,
+    1315.54
+   ],
+   [
+    "Berry Smoothie",
+    "Drinks",
+    173,
+    1116.05
+   ]
+  ]
+ },
+ "top_units": {
+  "columns": [
+   "Item",
+   "Category",
+   "Units",
+   "Net Sales"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "data": [
+   [
+    "Latte",
+    "Coffee",
+    771,
+    4024.45
+   ],
+   [
+    "Drip Coffee",
+    "Coffee",
+    566,
+    1548.68
+   ],
+   [
+    "Americano",
+    "Coffee",
+    504,
+    1879.74
+   ],
+   [
+    "Croissant",
+    "Bakery",
+    460,
+    1804.23
+   ],
+   [
+    "Cold Brew",
+    "Coffee",
+    361,
+    1615.05
+   ]
+  ]
+ },
+ "movers": {
+  "columns": [
+   "Item",
+   "A",
+   "B",
+   "Change"
+  ],
+  "index": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "data": [
+   [
+    "Berry Smoothie",
+    365.3,
+    226.85,
+    138.45
+   ],
+   [
+    "Drip Coffee",
+    523.58,
+    431.43,
+    92.15
+   ],
+   [
+    "Americano",
+    581.58,
+    499.84,
+    81.74
+   ],
+   [
+    "Latte",
+    1291.45,
+    1215.83,
+    75.62
+   ],
+   [
+    "Blueberry Muffin",
+    303.1,
+    362.25,
+    -59.15
+   ]
+  ]
+ }
+}

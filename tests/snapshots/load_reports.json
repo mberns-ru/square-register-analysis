@@ -1,0 +1,29 @@
+{
+ "transactions": {
+  "files": 25,
+  "rows_read": 26224,
+  "rows_kept": 26143,
+  "unreadable": [],
+  "bad_dates": 1,
+  "duplicates": 1,
+  "voided": 79,
+  "extra": {
+   "Duplicate files skipped": 1,
+   "Payments without a customer": 20765,
+   "Cash sales (no deposit, expected)": 3914,
+   "Refund rows": 260
+  }
+ },
+ "items": {
+  "files": 24,
+  "rows_read": 40655,
+  "rows_kept": 40655,
+  "unreadable": [],
+  "bad_dates": 0,
+  "duplicates": 0,
+  "voided": 0,
+  "extra": {
+   "Items with no category": 1048
+  }
+ }
+}
