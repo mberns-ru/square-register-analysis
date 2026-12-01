@@ -55,7 +55,7 @@ you need Python 3.10+.
 git clone https://github.com/mberns-ru/square-register-analysis.git
 cd square-register-analysis
 pip install -r requirements.txt
-streamlit run app.py
+streamlit run frontend/app.py
 ```
 
 The app opens at <http://localhost:8501>.
@@ -243,27 +243,41 @@ parsed, voided transactions are excluded and duplicate payments are dropped. Rej
 
 ### AI guardrails
 
-The analyst can only read data through the named, read-only functions in [`core/metrics.py`](core/metrics.py)
+The analyst can only read data through the named, read-only functions in [`services/metrics.py`](services/metrics.py)
 (`metric_total`, `metric_by`, `compare_periods`, `top_items`, `item_movers`, `anomalies`,
 `refunds_by_reason`, `best_worst_days`). It never writes free-form SQL or estimates figures, every answer
 lists the calls and date range behind it, and each question is logged.
 
 ## Project structure
 
+The repo is moving to a FastAPI backend (endpoints → services → models). Files marked *(placeholder)* are empty
+for now and get filled in as the migration progresses; the Streamlit app in `frontend/` keeps working throughout.
+
 ```
-app.py              navigation, sidebar filters, data loading
-core/
-  theme.py          colors, CSS, Plotly template, card helpers
-  data.py           CSV ingestion, cleaning, daily aggregates
-  metrics.py        approved metric functions (the analyst's only data access)
-  analyst.py        question → metric calls (Claude tool use or rule-based)
-  expenses.py       expense book, allocation by day, purchase drafting
-  auth.py           Supabase sign-in, sign-up, password reset, business membership
-supabase/
-  migrations/       SQL schema: tables, views, row-level security
-views/              one module per page (analyst.py is the panel at the top; login.py sign-in;
-                    settings.py the color schemes)
-docs/screenshots/   images used in this README
+main.py                 FastAPI app: settings, routers, startup                              (placeholder)
+config.py               settings from env / secrets                                          (placeholder)
+endpoints/              FastAPI routers, one per page + auth, users, uploads; deps.py         (placeholders)
+models/                 database layer
+  db.py                 Supabase client factory                                              (placeholder)
+  schemas.py            Pydantic request/response models                                     (placeholder)
+  repositories/         one module per table group                                           (placeholders)
+services/               business logic
+  ingestion.py          CSV ingestion, cleaning, daily aggregates, Ctx
+  metrics.py            approved metric functions (the analyst's only data access)
+  expenses.py           expense book, allocation by day, purchase drafting
+  auth.py               Supabase sign-in, sign-up, password reset, business membership
+  analyst/service.py    question → metric calls (Claude tool use or rule-based)
+  analyst/rule_based.py, analyst/llm/{base,anthropic,openai_compat,router}.py          (placeholders)
+  ml/{base,registry,seasonal_blend,anomaly_zscore}.py                                (placeholders)
+  dataset.py, users.py, overview.py, items.py, refunds.py, seasonality.py, reports.py (placeholders)
+utils/                  pure helpers: money, dates, constants, formatting, colors, export, security (placeholders)
+frontend/               Streamlit UI
+  app.py                navigation, sidebar filters, data loading
+  theme.py              colors, CSS, Plotly template, card helpers
+  views/                one module per page
+supabase/migrations/    SQL schema: tables, views, row-level security
+tests/                  (placeholder)
+assets/, docs/          logo, screenshots, legal pages
 ```
 
 ## Limitations
