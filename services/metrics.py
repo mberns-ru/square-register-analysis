@@ -13,6 +13,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
+from services.ml.registry import get_detector
 from utils.constants import DAYPARTS, DIMENSIONS, METRICS, WEEKDAYS
 
 
@@ -199,22 +200,7 @@ class Metrics:
             return pd.DataFrame()
         d = self.tx.groupby("Day")["Net Sales"].sum()
         d = d.reindex(pd.date_range(d.index.min(), d.index.max()), fill_value=0)
-        dow = d.index.day_of_week
-        # baseline: same weekday over trailing `window` days
-        base = pd.Series(index=d.index, dtype=float)
-        sd = pd.Series(index=d.index, dtype=float)
-        for w in range(7):
-            s = d[dow == w]
-            k = max(2, window // 7)
-            base[s.index] = s.shift(1).rolling(k, min_periods=2).median()
-            sd[s.index] = s.shift(1).rolling(k, min_periods=2).std()
-        z = (d - base) / sd.replace(0, np.nan)
-        out = pd.DataFrame({"Net Sales": d, "Baseline": base, "z": z})
-        out = out[(out.index >= pd.Timestamp(start)) & (out.index <= pd.Timestamp(end))]
-        out = out[(out["z"].abs() >= threshold) & (out["Baseline"] > 50)]
-        out["Change %"] = ((out["Net Sales"] - out["Baseline"]) / out["Baseline"] * 100).round(0)
-        out["Weekday"] = out.index.day_name()
-        return out.reset_index(names="Day").sort_values("Day", ascending=False)
+        return get_detector().detect(d, start, end, window=window, threshold=threshold)
 
     @approved("Refund count and amount grouped by refund reason over a date range.", start=_DATE, end=_DATE)
     def refunds_by_reason(self, start, end) -> pd.DataFrame:

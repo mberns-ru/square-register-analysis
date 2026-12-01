@@ -106,12 +106,14 @@ def test_call_rejects_unapproved(metrics):
 
 # Forecast -----------------------------------------------------------------------------------
 def test_forecast_and_backtest(dataset):
-    from frontend.views.forecast import backtest, forecast, month_index
+    from services.ml.base import backtest
+    from services.ml.seasonal_blend import SeasonalBlend, month_index
     s = dataset["daily"]["Net Sales"]
-    out = {"month_index": month_index(s), "forecast_28": forecast(s, s.index.max(), 28)}
+    model = SeasonalBlend()
+    out = {"month_index": month_index(s), "forecast_28": model.forecast(s, s.index.max(), 28)}
     for h in (14, 28):
-        mape, rel_sd, e = backtest(s, h)
-        out[f"backtest_{h}"] = {"mape": mape, "rel_sd": rel_sd, "rows": len(e)}
+        bt = backtest(model, s, h)
+        out[f"backtest_{h}"] = {"mape": bt.mape, "rel_sd": bt.rel_sd, "rows": len(bt.errors)}
     assert_snapshot("forecast", out)
 
 
@@ -126,14 +128,28 @@ def test_expense_allocation():
     assert_snapshot("expense_allocation", {"book": book, "allocation": alloc})
 
 
-def test_profit_and_loss(dataset, monkeypatch):
-    from frontend import session
-    from frontend.views import reports
+def test_profit_and_loss(dataset):
+    from services import reports
     from services.expenses import sample_book
-    monkeypatch.setattr(session, "expense_book", lambda: sample_book(date(2024, 9, 1)))
-    out = {"pl_last_90": reports._pl(build_ctx(dataset, *LAST_90)),
-           "pl_full_months": reports._pl_full_months(build_ctx(dataset, *LAST_90))}
+    book = sample_book(date(2024, 9, 1))
+    ctx = build_ctx(dataset, *LAST_90)
+    out = {"pl_last_90": reports.profit_and_loss(ctx.daily, ctx.start, ctx.end, book),
+           "pl_full_months": reports.full_month_pl(ctx.daily_all, book)}
     assert_snapshot("profit_and_loss", out)
+
+
+def test_monthly_report_html(dataset):
+    """The printable report for two months (hash of the exact HTML, plus its length for a readable diff)."""
+    import hashlib
+    from services import reports
+    from services.expenses import sample_book
+    colors = {"GOOD": "#3BA776", "BAD": "#E0644A", "MUTED": "#555", "CANVAS": "#EEE", "INK": "#111", "GRID": "#DDD"}
+    full = reports.full_month_pl(dataset["daily"], sample_book(date(2024, 9, 1)))
+    out = {}
+    for mo in ("2026-07", "2025-12"):
+        html = reports.month_report_html(dataset["tx"], dataset["items"], pd.Period(mo, "M"), full, colors)
+        out[mo] = {"sha": hashlib.sha256(html.encode()).hexdigest()[:16], "length": len(html)}
+    assert_snapshot("monthly_report_html", out)
 
 
 DRAFTS = [

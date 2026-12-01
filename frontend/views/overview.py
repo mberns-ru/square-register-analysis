@@ -2,28 +2,22 @@ from __future__ import annotations
 
 import calendar
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from frontend import session
 from frontend import theme as T
+from frontend.views import analyst
+from services import overview as svc
 from services.ingestion import Ctx
 from utils.constants import WEEKDAYS
-from utils.dates import filter_range
-from frontend import session
-from services.expenses import daily_allocation
-from frontend.views import analyst
 
 
 def _calendar_html(daily: pd.DataFrame, year: int, month: int) -> str:
     cal = calendar.Calendar(firstweekday=6)  # Sunday first, like the mock
-    s = daily["Net Sales"]
-    m = s[(s.index.year == year) & (s.index.month == month)]
-    open_days = m[m > 0]
-    best = open_days.idxmax() if not open_days.empty else None
-    worst = open_days.idxmin() if len(open_days) > 1 else None
-    vmax = open_days.max() if not open_days.empty else 1
+    cm = svc.calendar_month(daily, year, month)
+    best, worst, vmax = cm.best, cm.worst, cm.max_value
     rows = []
     for week in cal.monthdayscalendar(year, month):
         cells = []
@@ -32,7 +26,7 @@ def _calendar_html(daily: pd.DataFrame, year: int, month: int) -> str:
                 cells.append("<td></td>")
                 continue
             ts = pd.Timestamp(year, month, d)
-            v = m.get(ts, np.nan)
+            v = svc.day_value(cm, ts)
             cls = "d"
             if best is not None and ts == best:
                 cls += " best"
@@ -49,8 +43,8 @@ def _calendar_html(daily: pd.DataFrame, year: int, month: int) -> str:
     legend = ""
     if best is not None:
         legend = (f'<div class="legend" style="justify-content:center;margin-top:4px">'
-                  f'<span><i style="background:{T.ORANGE}"></i>Best ${open_days.max():,.0f}</span>'
-                  + (f'<span><i style="background:{T.INDIGO}"></i>Slowest ${open_days.min():,.0f}</span>' if worst is not None else "")
+                  f'<span><i style="background:{T.ORANGE}"></i>Best ${cm.best_value:,.0f}</span>'
+                  + (f'<span><i style="background:{T.INDIGO}"></i>Slowest ${cm.worst_value:,.0f}</span>' if worst is not None else "")
                   + "</div>")
     return f'<table class="cal"><tr>{head}</tr>{"".join(rows)}</table>{legend}'
 
@@ -62,16 +56,10 @@ def render(ctx: Ctx) -> None:
         return
 
     d = ctx.daily
-    ps, pe = ctx.prior_range()
-    prior = filter_range(ctx.daily_all, ps, pe)
-    ly_s, ly_e = (pd.Timestamp(ctx.start) - pd.DateOffset(years=1)), (pd.Timestamp(ctx.end) - pd.DateOffset(years=1))
-    last_year = filter_range(ctx.daily_all, ly_s.date(), ly_e.date())
-
-    net, txns = d["Net Sales"].sum(), d["Transactions"].sum()
-    p_net, p_txns = prior["Net Sales"].sum(), prior["Transactions"].sum()
-    exp = daily_allocation(session.expense_book(), ctx.start, ctx.end)
-    exp_total = float(exp.values.sum()) if not exp.empty else 0.0
-    profit = net - d["Processing Fees"].sum() - exp_total
+    h = svc.headline(d, ctx.daily_all, ctx.start, ctx.end, session.expense_book())
+    prior, last_year, exp = h.prior, h.last_year, h.expenses
+    net, txns, p_net, p_txns = h.net, h.transactions, h.prior_net, h.prior_transactions
+    exp_total, profit = h.expenses_total, h.profit
 
     left, mid, right = st.columns([2.15, 1.05, 1.0], gap="medium")
 
@@ -107,17 +95,16 @@ def render(ctx: Ctx) -> None:
             T.card_header("Net sales trend", f"{ctx.window}-day rolling average, against the same days last year",
                           pill=f"{ctx.window}-day")
             fig = go.Figure()
-            roll = d["Net Sales"].rolling(ctx.window, min_periods=1).mean()
+            roll = svc.rolling(d["Net Sales"], ctx.window)
             fig.add_scatter(x=d.index, y=roll, name="This period", mode="lines",
                             line=dict(color=T.INDIGO, width=2.6, shape="spline", smoothing=0.8),
                             fill="tozeroy", fillcolor=T.rgba(T.INDIGO, 0.10))
             if not last_year.empty:
-                ly = last_year["Net Sales"].rolling(ctx.window, min_periods=1).mean()
-                ly.index = ly.index + pd.DateOffset(years=1)
+                ly = svc.last_year_trend(last_year, ctx.window)
                 fig.add_scatter(x=ly.index, y=ly.values, name="Same days last year", mode="lines",
                                 line=dict(color=T.ORANGE, width=2.2, shape="spline", smoothing=0.8))
             if exp_total > 0:
-                fig.add_scatter(x=exp.index, y=exp.sum(axis=1).rolling(ctx.window, min_periods=1).mean(),
+                fig.add_scatter(x=exp.index, y=svc.rolling(exp.sum(axis=1), ctx.window),
                                 name="Expenses (allocated)", mode="lines",
                                 line=dict(color=T.LAVENDER, width=1.8, dash="dot"))
             fig.add_scatter(x=[roll.index[-1]], y=[roll.iloc[-1]], mode="markers", showlegend=False,
@@ -131,15 +118,10 @@ def render(ctx: Ctx) -> None:
         with a, st.container(key="card_catmonth"):
             T.card_header("Category mix by month", "Net sales, last 4 months in range")
             if ctx.has_items:
-                it = ctx.items.assign(M=ctx.items["Day"].dt.to_period("M").dt.start_time)
-                months4 = sorted(it["M"].unique())[-4:]
-                it = it[it["M"].isin(months4)]
-                top = it.groupby("Category")["Net Sales"].sum().nlargest(4).index
-                it = it.assign(Cat=it["Category"].where(it["Category"].isin(top), "Other"))
-                pv = it.pivot_table(index="M", columns="Cat", values="Net Sales", aggfunc="sum").fillna(0)
+                pv, order = svc.category_mix_by_month(ctx.items)
                 fig = go.Figure()
                 cols = [T.INDIGO, T.LAVENDER, T.ORANGE, T.PEACH, T.NEUTRAL]
-                for i, c in enumerate([*top, "Other"]):
+                for i, c in enumerate(order):
                     if c in pv:
                         fig.add_bar(y=pv.index.strftime("%b").str.upper(), x=pv[c], name=c, orientation="h",
                                     marker=dict(color=cols[i % 5], cornerradius=4),
@@ -152,14 +134,11 @@ def render(ctx: Ctx) -> None:
                 st.caption("Upload item exports to see category mix.")
         with b, st.container(key="card_weekday"):
             T.card_header("Sales by weekday", "Average per open day, this period vs prior")
-            def wd(df):
-                o = df[df["Transactions"] > 0]
-                return o.groupby(o.index.day_name())["Net Sales"].mean().reindex(WEEKDAYS)
             fig = go.Figure()
-            fig.add_bar(x=[w[:3] for w in WEEKDAYS], y=wd(d), name="This period",
+            fig.add_bar(x=[w[:3] for w in WEEKDAYS], y=svc.weekday_average(d), name="This period",
                         marker=dict(color=T.ORANGE, cornerradius=3))
             if not prior.empty:
-                fig.add_bar(x=[w[:3] for w in WEEKDAYS], y=wd(prior), name="Prior period",
+                fig.add_bar(x=[w[:3] for w in WEEKDAYS], y=svc.weekday_average(prior), name="Prior period",
                             marker=dict(color=T.PEACH, cornerradius=3))
             fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.12, legend=dict(y=-0.2))
             fig.update_yaxes(tickprefix="$")
@@ -170,8 +149,7 @@ def render(ctx: Ctx) -> None:
         with st.container(key="card_cats"):
             T.card_header("Top categories", "Share of item net sales")
             if ctx.has_items:
-                c = ctx.items.groupby(ctx.items["Category"].replace("", "(none)"))["Net Sales"].sum()
-                c = c[c > 0].sort_values(ascending=False)
+                c = svc.top_categories(ctx.items)
                 tot = c.sum()
                 rows = [(k, v / c.iloc[0], f"{v / tot * 100:.0f}%") for k, v in c.head(4).items()]
                 st.markdown(T.progress_bars(rows), unsafe_allow_html=True)
@@ -179,14 +157,13 @@ def render(ctx: Ctx) -> None:
                 st.caption("Upload item exports.")
 
         with st.container(key="card_gauge"):
-            ly_net = last_year["Net Sales"].sum()
-            if ly_net > 0:
-                ratio = net / ly_net
-                title, sub = "Pace vs last year", f"Net sales as a share of the same days in {ly_s.year}"
+            pc = svc.pace(h)
+            ratio, ly_net = pc.ratio, pc.comparison if pc.vs_last_year else 0
+            if pc.vs_last_year:
+                title, sub = "Pace vs last year", f"Net sales as a share of the same days in {h.last_year_start.year}"
                 caption = (f"{T.money(net)} this period against {T.money(ly_net)} last year — "
                            f"{'ahead' if ratio >= 1 else 'behind'} by {T.money(abs(net - ly_net))}.")
             else:
-                ratio = net / p_net if p_net else 0
                 title, sub = "Pace vs prior period", "Net sales as a share of the prior period"
                 caption = f"{T.money(net)} this period against {T.money(p_net)} in the prior period."
             T.card_header(title, sub)
@@ -206,8 +183,7 @@ def render(ctx: Ctx) -> None:
 
         with st.container(key="card_hours"):
             T.card_header("Busiest hours", "Net sales by hour of day")
-            hr = ctx.tx.dropna(subset=["Hour"]).groupby("Hour")["Net Sales"].sum()
-            hr = hr[hr > 0]
+            hr = svc.hourly_sales(ctx.tx)
             fig = go.Figure()
             colors = [T.ORANGE if v == hr.max() else (T.PEACH if i % 2 else T.INDIGO) for i, v in enumerate(hr.values)]
             fig.add_bar(x=[f"{int(h) % 12 or 12}{'a' if h < 12 else 'p'}" for h in hr.index], y=hr.values,
@@ -230,11 +206,11 @@ def render(ctx: Ctx) -> None:
 
         with st.container(key="card_yoy"):
             T.card_header("Monthly net sales", "This year and last year")
-            mon = ctx.daily_all["Net Sales"].resample("MS").sum()
             y1 = pd.Timestamp(ctx.end).year
+            by_year = svc.monthly_by_year(ctx.daily_all, [y1, y1 - 1])
             fig = go.Figure()
             for y, col, fillc in [(y1, T.INDIGO, T.rgba(T.INDIGO, .18)), (y1 - 1, T.ORANGE, T.rgba(T.ORANGE, .18))]:
-                s = mon[mon.index.year == y]
+                s = by_year[y]
                 if s.empty:
                     continue
                 fig.add_scatter(x=s.index.month, y=s.values, name=str(y), mode="lines",
@@ -248,20 +224,11 @@ def render(ctx: Ctx) -> None:
 
         with st.container(key="card_dining"):
             T.card_header("Dining option", "Share of payments")
-            pay = ctx.tx[ctx.tx["Event Type"].eq("Payment")]
-            opt = pay["Dining Option"].replace({"": "Not set", "For Here, To Go": "Mixed", "To Go, For Here": "Mixed"})
-            vc = opt.value_counts()
-            main = vc[vc / vc.sum() >= 0.03]
-            parts = list(main.items()) + ([("Other", int(vc.sum() - main.sum()))] if vc.sum() > main.sum() else [])
-            st.markdown(T.segmented(parts), unsafe_allow_html=True)
+            st.markdown(T.segmented(svc.dining_mix(ctx.tx)), unsafe_allow_html=True)
 
         with st.container(key="card_tender"):
             T.card_header("Payment method", "Share of amount collected")
-            card_amt = pay["Card"].clip(lower=0).sum() if "Card" in pay else 0
-            cash_amt = pay["Cash"].clip(lower=0).sum() if "Cash" in pay else 0
-            other = sum(pay[c].clip(lower=0).sum() for c in ["Square Gift Card", "Other Tender", "Cash App"] if c in pay)
-            vals = [("Card", card_amt), ("Cash", cash_amt), ("Other", other)]
-            vals = [(k, v) for k, v in vals if v > 0]
+            vals = svc.tender_mix(ctx.tx)
             tot = sum(v for _, v in vals) or 1
             fig = go.Figure(go.Pie(labels=[k for k, _ in vals], values=[v for _, v in vals], hole=0.62, sort=False,
                                    marker=dict(colors=[T.ORANGE, T.INDIGO, T.LAVENDER], line=dict(color="#fff", width=3)),

@@ -280,12 +280,17 @@ models/                 database layer
 services/               business logic
   ingestion.py          CSV ingestion, cleaning, daily aggregates, Ctx
   metrics.py            approved metric functions (the analyst's only data access)
-  expenses.py           expense book, allocation by day, purchase drafting
+  expenses.py           expense book, allocation by day, drafting, posting, CSV, reading receipts with Claude
   auth.py               Supabase sign-in, sign-up, password reset, business membership (client passed in)
   analyst/service.py    question → metric calls (Claude tool use or rule-based)
+  overview.py, items.py, refunds.py, forecast.py, seasonality.py, reports.py
+                        the numbers behind each page (pages only draw them)
+  ml/base.py            Forecaster / AnomalyDetector interfaces and the shared backtest
+  ml/seasonal_blend.py  default forecaster (weekday x season, blended with last year x growth)
+  ml/anomaly_zscore.py  default anomaly detector (same-weekday z-score)
+  ml/registry.py        algorithms by name; add new ones here
   analyst/rule_based.py, analyst/llm/{base,anthropic,openai_compat,router}.py          (placeholders)
-  ml/{base,registry,seasonal_blend,anomaly_zscore}.py                                (placeholders)
-  dataset.py, users.py, overview.py, items.py, refunds.py, seasonality.py, reports.py (placeholders)
+  dataset.py, users.py                                                               (placeholders)
 utils/                  pure helpers, no app imports: constants, money, dates, timeparts, formatting, colors,
                         export (security.py, logging.py: placeholders)
 frontend/               Streamlit UI

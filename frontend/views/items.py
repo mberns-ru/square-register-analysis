@@ -1,22 +1,11 @@
 from __future__ import annotations
 
-import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
+from services import items as svc
 from services.ingestion import Ctx
-
-
-def _cost_table(categories: list[str]) -> pd.DataFrame:
-    if "cat_cost" not in st.session_state:
-        st.session_state.cat_cost = pd.DataFrame({"Category": categories, "Cost %": [30.0] * len(categories)})
-    cc = st.session_state.cat_cost
-    missing = [c for c in categories if c not in set(cc["Category"])]
-    if missing:
-        cc = pd.concat([cc, pd.DataFrame({"Category": missing, "Cost %": [30.0] * len(missing)})], ignore_index=True)
-        st.session_state.cat_cost = cc
-    return cc
 
 
 def render(ctx: Ctx) -> None:
@@ -25,23 +14,9 @@ def render(ctx: Ctx) -> None:
         st.info("Upload item exports in the sidebar to see item performance.")
         return
 
-    it = ctx.items.assign(Category=ctx.items["Category"].replace("", "(none)"))
-    cats = sorted(it["Category"].unique())
-    cost = _cost_table(cats)
-    cost_map = dict(zip(cost["Category"], cost["Cost %"].fillna(30.0) / 100))
-
-    tbl = it.groupby(["Item"]).agg(Category=("Category", lambda s: s.mode().iat[0]), Units=("Qty", "sum"),
-                                   Gross=("Gross Sales", "sum"), Discounts=("Discounts", "sum"),
-                                   Net=("Net Sales", "sum")).reset_index()
-    tbl = tbl[tbl["Units"] > 0]
-    tbl["Avg price"] = tbl["Net"] / tbl["Units"]
-    tbl["Est. cost"] = tbl["Net"] * tbl["Category"].map(cost_map).fillna(0.3)
-    tbl["Est. margin"] = tbl["Net"] - tbl["Est. cost"]
-    tbl["Margin / unit"] = tbl["Est. margin"] / tbl["Units"]
-    # "Sells well but earns little": top quartile by units, bottom quartile by margin per unit
-    u_hi = tbl["Units"].quantile(0.75)
-    m_lo = tbl.loc[tbl["Units"] >= u_hi, "Margin / unit"].quantile(0.25)
-    tbl["Flag"] = (tbl["Units"] >= u_hi) & (tbl["Margin / unit"] <= m_lo)
+    cats = sorted(svc.with_category_labels(ctx.items)["Category"].unique())
+    cost = st.session_state.cat_cost = svc.cost_table(cats, st.session_state.get("cat_cost"))
+    tbl = svc.item_table(ctx.items, cost)
 
     T.tiles([
         T.tile("Units sold", f"{tbl['Units'].sum():,.0f}"),
@@ -79,10 +54,7 @@ def render(ctx: Ctx) -> None:
     with right:
         with st.container(key="card_catdonut"):
             T.card_header("Category share", "Item net sales")
-            cat = tbl.groupby("Category")["Net"].sum().sort_values(ascending=False)
-            big = cat.head(5)
-            if len(cat) > 5:
-                big = pd.concat([big, pd.Series({"Other": cat.iloc[5:].sum()})])
+            big = svc.category_share(tbl)
             fig = go.Figure(go.Pie(labels=big.index, values=big.values, hole=0.6, sort=False,
                                    marker=dict(colors=T.SERIES, line=dict(color="#fff", width=3)),
                                    textinfo="none", hovertemplate="%{label}: %{value:$,.0f} (%{percent})<extra></extra>"))
@@ -94,7 +66,7 @@ def render(ctx: Ctx) -> None:
             T.chart(fig, 240, key="it_cat")
         with st.container(key="card_flags"):
             T.card_header("Sells well, earns little", "Top-quartile volume, bottom-quartile margin per unit")
-            fl = tbl[tbl["Flag"]].sort_values("Units", ascending=False).head(6)
+            fl = svc.flagged(tbl)
             if fl.empty:
                 st.caption("No items flagged with the current cost assumptions.")
             else:
@@ -111,8 +83,7 @@ def render(ctx: Ctx) -> None:
         pick = c2.multiselect("Items", sorted(tbl["Item"]), default=default, label_visibility="collapsed",
                               key="it_pick")
         if pick:
-            tr = it[it["Item"].isin(pick)].groupby(["Day", "Item"])["Qty"].sum().unstack(fill_value=0)
-            tr = tr.reindex(pd.date_range(ctx.start, ctx.end), fill_value=0).rolling(ctx.window, min_periods=1).mean()
+            tr = svc.item_trend(ctx.items, pick, ctx.start, ctx.end, ctx.window)
             fig = go.Figure()
             for i, c in enumerate(tr.columns):
                 fig.add_scatter(x=tr.index, y=tr[c], name=c, mode="lines",

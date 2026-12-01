@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import re
 from datetime import date
 
 import pandas as pd
 
-from utils.constants import FREQUENCIES
+from utils.constants import EXPENSE_CATEGORIES, FREQUENCIES
 
 COLUMNS = ["Category", "Description", "Vendor", "Amount", "Frequency", "Start Date", "End Date", "Status"]
 
@@ -171,3 +173,82 @@ def draft_summary(lines: pd.DataFrame, stated_total: float | None) -> tuple[floa
     if gap is not None and abs(gap) >= 0.01:
         issues.append(f"Lines don't add up to the stated total (unaccounted ${gap:,.2f})")
     return priced, gap, issues
+
+
+# Drafts -> book -------------------------------------------------------------------------------
+DRAFT_COLUMNS = ["Item", "Qty", "Unit price", "Category", "Source"]
+
+
+def draft_lines(lines: list[dict] | None) -> pd.DataFrame:
+    """Draft line items as an editable table (Qty defaults to 1, prices numeric); one blank row if there are none."""
+    df = pd.DataFrame(lines or [], columns=DRAFT_COLUMNS)
+    if df.empty:
+        df = pd.DataFrame([{"Item": "", "Qty": 1.0, "Unit price": None, "Category": "Other", "Source": "manual"}])
+    df["Qty"] = pd.to_numeric(df["Qty"], errors="coerce").fillna(1.0)
+    df["Unit price"] = pd.to_numeric(df["Unit price"], errors="coerce")
+    return df
+
+
+def post_draft(lines: pd.DataFrame, vendor: str, when: date, status: str, gap: float | None,
+               estimated: bool) -> list[dict]:
+    """Book rows (one-time expenses) for every named, priced line. `estimated` ("post anyway") marks them
+    Estimated and books any gap to the stated total as an unitemized remainder."""
+    totals = lines["Qty"].astype(float) * pd.to_numeric(lines["Unit price"], errors="coerce")
+    rows = []
+    for (_, r), tot in zip(lines.iterrows(), totals):
+        if not str(r["Item"]).strip() or pd.isna(tot):
+            continue
+        rows.append({"Category": r["Category"] or "Other",
+                     "Description": f"{r['Item']} ×{r['Qty']:g} @ ${r['Unit price']:.2f}",
+                     "Vendor": vendor, "Amount": round(float(tot), 2), "Frequency": "One-time",
+                     "Start Date": when, "End Date": None, "Status": "Estimated" if estimated else status})
+    if estimated and gap:
+        rows.append({"Category": "Other", "Description": "Unitemized remainder of receipt", "Vendor": vendor,
+                     "Amount": round(float(gap), 2), "Frequency": "One-time", "Start Date": when,
+                     "End Date": None, "Status": "Estimated"})
+    return rows
+
+
+def book_from_csv(df: pd.DataFrame) -> pd.DataFrame:
+    """An expense book read back from a downloaded CSV (dates parsed; Vendor/Status filled in if absent)."""
+    for c in ("Start Date", "End Date"):
+        df[c] = pd.to_datetime(df[c], errors="coerce").dt.date
+    for c in ("Vendor", "Status"):
+        if c not in df:
+            df[c] = "Estimated" if c == "Status" else ""
+    return df[COLUMNS]
+
+
+def period_allocation(book: pd.DataFrame, start: date, end: date) -> tuple[pd.DataFrame, float]:
+    """Daily allocation for [start, end] and its total."""
+    alloc = daily_allocation(book, start, end)
+    return alloc, float(alloc.values.sum()) if not alloc.empty else 0.0
+
+
+# Reading purchases with Claude ------------------------------------------------------------------
+def extract_with_claude(text: str | None, file_bytes: bytes | None, media_type: str | None, api_key: str,
+                        model: str = "claude-sonnet-5-5") -> dict:
+    """Ask Claude to read a purchase description and/or a receipt (image or PDF) into a draft:
+    {vendor, date, stated_total, lines: [{Item, Qty, Unit price, Category, Source}]}. Prices are never guessed."""
+    import anthropic
+
+    client = anthropic.Anthropic(api_key=api_key)
+    content = []
+    if file_bytes is not None:
+        data = base64.standard_b64encode(file_bytes).decode()
+        if media_type == "application/pdf":
+            content.append({"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": data}})
+        else:
+            content.append({"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}})
+    content.append({"type": "text", "text": (
+        "Extract this cafe purchase as JSON only, no prose: {\"vendor\": str, \"date\": \"YYYY-MM-DD\" or null, "
+        "\"stated_total\": number or null, \"lines\": [{\"Item\": str, \"Qty\": number, \"Unit price\": number or null, "
+        f"\"Category\": one of {EXPENSE_CATEGORIES}}}]}}. Use null for anything not stated; never guess prices.\n\n"
+        + (text or ""))})
+    resp = client.messages.create(model=model, max_tokens=1200, messages=[{"role": "user", "content": content}])
+    raw = "".join(b.text for b in resp.content if b.type == "text")
+    raw = raw[raw.find("{"): raw.rfind("}") + 1]
+    out = json.loads(raw)
+    for ln in out.get("lines", []):
+        ln["Source"] = "receipt" if file_bytes is not None else ("stated" if ln.get("Unit price") is not None else "needs price")
+    return out
