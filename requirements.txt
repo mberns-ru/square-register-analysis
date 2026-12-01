@@ -2,6 +2,9 @@ streamlit>=1.50
 pandas>=2.0
 plotly>=5.18
 numpy>=1.24
+# Forecasting models (Holt-Winters, SARIMA; gradient boosting)
+statsmodels>=0.14
+scikit-learn>=1.5
 # Accounts and database (optional: without Supabase keys the app runs in local mode)
 supabase>=2.10
 # Database row and API models; HTTP client (both already come with supabase, listed because we use them directly)

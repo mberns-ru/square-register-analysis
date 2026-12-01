@@ -17,17 +17,67 @@
   "<div class=\"tile\"><div class=\"lbl\">Busiest expected day</div><div class=\"num\">Sat Sep 19</div><div class=\"dlt \">$546</div></div>",
   "<div class=\"tile\"><div class=\"lbl\">Backtest error (MAPE)</div><div class=\"num\">20%</div><div class=\"dlt \">avg daily miss over the last 4 windows</div></div>",
   "",
-  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">weekday × season model</span></p><p class=\"card-sub\">From Sep 1, 2026. Band shows the typical miss (80%).</p>",
+  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">seasonal blend</span></p><p class=\"card-sub\">From Sep 1, 2026. Band shows the typical miss (80%).</p>",
   "<p class=\"card-title\">Next week: expected transactions</p><p class=\"card-sub\">By weekday and daypart, for staffing and prep</p>",
-  "<p class=\"card-title\">Prep list: expected units next 7 days</p><p class=\"card-sub\">Top items, same weekday × season model</p>",
-  "<div class=\"pbar\"><div class=\"row\"><span>Latte</span><span>~54</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Drip Coffee</span><span>~42</span></div><div class=\"track\"><div class=\"fill\" style=\"width:79.4%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Americano</span><span>~37</span></div><div class=\"track\"><div class=\"fill\" style=\"width:69.2%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Croissant</span><span>~34</span></div><div class=\"track\"><div class=\"fill\" style=\"width:62.6%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Cold Brew</span><span>~26</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.5%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Chai Latte</span><span>~23</span></div><div class=\"track\"><div class=\"fill\" style=\"width:43.0%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Breakfast Sandwich</span><span>~24</span></div><div class=\"track\"><div class=\"fill\" style=\"width:44.9%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Blueberry Muffin</span><span>~22</span></div><div class=\"track\"><div class=\"fill\" style=\"width:40.2%;background:#ADADEA\"></div></div></div>"
+  "<p class=\"card-title\">Prep list: expected units next 7 days</p><p class=\"card-sub\">Top items, seasonal blend model</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Latte</span><span>~54</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Drip Coffee</span><span>~42</span></div><div class=\"track\"><div class=\"fill\" style=\"width:79.4%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Americano</span><span>~37</span></div><div class=\"track\"><div class=\"fill\" style=\"width:69.2%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Croissant</span><span>~34</span></div><div class=\"track\"><div class=\"fill\" style=\"width:62.6%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Cold Brew</span><span>~26</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.5%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Chai Latte</span><span>~23</span></div><div class=\"track\"><div class=\"fill\" style=\"width:43.0%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Breakfast Sandwich</span><span>~24</span></div><div class=\"track\"><div class=\"fill\" style=\"width:44.9%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Blueberry Muffin</span><span>~22</span></div><div class=\"track\"><div class=\"fill\" style=\"width:40.2%;background:#ADADEA\"></div></div></div>",
+  "<p class=\"card-title\">Compare models<span class=\"pill\">backtest</span></p><p class=\"card-sub\">Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower error is better.</p>"
  ],
  "captions": [
   "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.",
-  "Model: half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from the same weekday last year scaled by recent year-over-year growth. It doesn't know about holidays, events or weather yet."
+  "Seasonal naive (same weekday last week) is the baseline: a model that can't beat it isn't adding anything. Models that only learn the weekly pattern (Holt-Winters, SARIMA) can't anticipate a seasonal change they haven't seen in their window, such as the start of a busy month.",
+  "Model: Half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from the same weekday last year scaled by recent year-over-year growth. It doesn't know about holidays, events or weather yet."
  ],
  "info": [],
- "dataframes": [],
+ "dataframes": [
+  {
+   "columns": [
+    "Model",
+    "Backtest error %",
+    "Days scored",
+    "Description"
+   ],
+   "index": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "data": [
+    [
+     "seasonal_blend",
+     20.13257,
+     112,
+     "Half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from the same weekday last year scaled by recent year-over-year growth."
+    ],
+    [
+     "gradient_boosting",
+     23.560525,
+     112,
+     "Gradient-boosted trees on calendar features (weekday, month, time of year, trend) and the same weekday last year (scikit-learn). Learns non-linear patterns; harder to explain."
+    ],
+    [
+     "holt_winters",
+     24.487426,
+     112,
+     "Exponential smoothing: a level, a damped trend and an additive day-of-week pattern, fitted to the last year of data (statsmodels)."
+    ],
+    [
+     "sarima",
+     26.97644,
+     112,
+     "Seasonal ARIMA(1,0,1)(1,1,1) with a 7-day cycle, fitted to the last 6 months (statsmodels). Slower than the others."
+    ],
+    [
+     "seasonal_naive",
+     28.305616,
+     112,
+     "Baseline: each day repeats the same weekday from the last week of data. Other models should beat it."
+    ]
+   ]
+  }
+ ],
  "charts": [
   {
    "sha": "b3fe2ca723541f70",

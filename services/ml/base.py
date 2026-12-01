@@ -32,6 +32,17 @@ class AnomalyDetector(ABC):
         """Unusual days in [start, end]. Columns: Day, Net Sales, Baseline, z, Change %, Weekday."""
 
 
+def history(s: pd.Series, origin: pd.Timestamp) -> pd.Series:
+    """The part of a daily series a forecaster may use: everything up to and including origin, rounded to cents.
+    Rounding removes floating-point noise (~1e-12) from summing in a different order, which iterative fits such as
+    Holt-Winters would otherwise amplify: the same data then gives the same forecast from CSVs or the database."""
+    return s[s.index <= origin].round(2)
+
+
+def future_index(origin: pd.Timestamp, horizon: int) -> pd.DatetimeIndex:
+    return pd.date_range(origin + pd.Timedelta(days=1), periods=horizon)
+
+
 @dataclass
 class Backtest:
     mape: float        # mean absolute % error on days with sales (nan when there isn't enough history)

@@ -126,9 +126,10 @@ def answer_rule_based(q: str, m: Metrics, default: Period, data_min: date, data_
     if re.search(r"unusual|anomal|outlier|weird|strange|spike|odd day|flag", ql):
         p = periods[0] if periods else default
         df = run("anomalies", start=iso(p.start), end=iso(p.end), window=window * 4 if window < 14 else window,
-                 threshold=2.0)
+                 threshold=3.5)
         if df.empty:
-            text = f"No days in {p.label} moved more than 2 standard deviations from their same-weekday baseline."
+            text = (f"No days in {p.label} were far from their usual level for that weekday "
+                    f"(more than 3.5 robust standard deviations).")
         else:
             lows, highs = (df["Change %"] < 0).sum(), (df["Change %"] > 0).sum()
             worst = df.loc[df["Change %"].idxmin()] if lows else None

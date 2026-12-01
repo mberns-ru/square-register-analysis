@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+from services.ml.anomaly_robust import RobustZScore
 from services.ml.anomaly_zscore import WeekdayZScore
 from services.ml.base import AnomalyDetector, Forecaster
+from services.ml.gradient_boosting import GradientBoosting
+from services.ml.holt_winters import HoltWinters
+from services.ml.sarima import Sarima
 from services.ml.seasonal_blend import SeasonalBlend
+from services.ml.seasonal_naive import SeasonalNaive
 
-FORECASTERS: dict[str, type[Forecaster]] = {SeasonalBlend.name: SeasonalBlend}
-DETECTORS: dict[str, type[AnomalyDetector]] = {WeekdayZScore.name: WeekdayZScore}
+FORECASTERS: dict[str, type[Forecaster]] = {c.name: c for c in (SeasonalBlend, HoltWinters, GradientBoosting,
+                                                                   Sarima, SeasonalNaive)}
+DETECTORS: dict[str, type[AnomalyDetector]] = {c.name: c for c in (WeekdayZScore, RobustZScore)}
 
 DEFAULT_FORECASTER = SeasonalBlend.name
-DEFAULT_DETECTOR = WeekdayZScore.name
+DEFAULT_DETECTOR = RobustZScore.name  # replaced weekday_zscore in Step 11 (it over-flagged)
 
 
 def get_forecaster(name: str = DEFAULT_FORECASTER, **params) -> Forecaster:

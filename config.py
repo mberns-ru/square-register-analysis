@@ -20,6 +20,10 @@ LLM_CHOICES: list[str] = ["anthropic:claude-haiku-5-5", "openai:gpt-4o-mini"]
 # Logging ------------------------------------------------------------------------------------------------
 LOG_LEVEL = "INFO"  # TODO: load from settings
 
+# Forecasting ----------------------------------------------------------------------------------------------
+# The Forecast page's default model (one of services/ml/registry.py FORECASTERS); people can switch on the page.
+FORECAST_DEFAULT = "seasonal_blend"  # TODO: load from settings
+
 # Database: SUPABASE_URL / SUPABASE_ANON_KEY are still read from env or .streamlit/secrets.toml by
 # frontend/session.py. TODO: move here with the other settings.
 

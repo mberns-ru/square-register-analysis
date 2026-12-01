@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from services.ml.base import backtest
-from services.ml.registry import DEFAULT_FORECASTER, get_forecaster
+from services.ml.registry import DEFAULT_FORECASTER, FORECASTERS, get_forecaster
 from services.ml.seasonal_blend import month_index
 from utils.constants import DAYPARTS, WEEKDAYS
 
@@ -69,3 +69,27 @@ def prep_list(items_all: pd.DataFrame, origin: pd.Timestamp, model: str = DEFAUL
         u = u.reindex(pd.date_range(origin - pd.Timedelta(weeks=weeks) + pd.Timedelta(days=1), origin), fill_value=0)
         rows.append((name, fc.forecast(u, origin, days).sum()))
     return rows
+
+
+def compare_models(daily_all: pd.DataFrame, horizon: int = MAX_BACKTEST_HORIZON,
+                   models: list[str] | None = None) -> pd.DataFrame:
+    """Backtest every forecaster the same way on this business's net sales (last 4 windows of `horizon` days).
+    Lower error is better; the seasonal_naive baseline shows what 'no model' achieves."""
+    s = daily_all["Net Sales"]
+    rows = []
+    for name in models or list(FORECASTERS):
+        m = get_forecaster(name)
+        bt = backtest(m, s, min(horizon, MAX_BACKTEST_HORIZON))
+        rows.append({"Model": name, "Backtest error %": bt.mape, "Days scored": len(bt.errors),
+                     "Description": m.description})
+    return pd.DataFrame(rows).sort_values("Backtest error %", na_position="last").reset_index(drop=True)
+
+
+def compare_models_cached(ds: dict, horizon: int = MAX_BACKTEST_HORIZON) -> pd.DataFrame:
+    """compare_models() remembered on the loaded dataset itself, so it's computed once per data load (a new
+    upload produces a new dataset and therefore a fresh comparison)."""
+    key = ("compare_models", min(horizon, MAX_BACKTEST_HORIZON))
+    memo = ds.setdefault("_memo", {})
+    if key not in memo:
+        memo[key] = compare_models(ds["daily"], horizon)
+    return memo[key]

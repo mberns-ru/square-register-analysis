@@ -1,0 +1,106 @@
+"""Every forecaster honours the same contract; the robust detector fixes the old one's over-flagging."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from services import forecast
+from services.ml.base import backtest
+from services.ml.registry import DETECTORS, FORECASTERS, get_detector, get_forecaster
+from tests.snapshot import assert_snapshot
+
+NAMES = list(FORECASTERS)
+ORIGIN = pd.Timestamp("2026-05-31")
+
+
+@pytest.fixture(scope="module")
+def sales(dataset):
+    return dataset["daily"]["Net Sales"]
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_forecast_contract(sales, name):
+    m = get_forecaster(name)
+    f = m.forecast(sales, ORIGIN, 30)
+    assert list(f.index) == list(pd.date_range("2026-06-01", periods=30))
+    assert not f.isna().any() and (f >= 0).all()
+    pd.testing.assert_series_equal(f, get_forecaster(name).forecast(sales, ORIGIN, 30))  # deterministic
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_no_look_ahead(sales, name):
+    scrambled = sales.copy()
+    scrambled[scrambled.index > ORIGIN] = 99999.0
+    m = get_forecaster(name)
+    pd.testing.assert_series_equal(m.forecast(sales, ORIGIN, 14), m.forecast(scrambled, ORIGIN, 14))
+
+
+@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("days", [10, 60])
+def test_short_history_still_forecasts(name, days):
+    idx = pd.date_range("2026-01-01", periods=days)
+    s = pd.Series(np.where(idx.day_of_week == 5, 200.0, 100.0), index=idx)
+    f = get_forecaster(name).forecast(s, idx[-1], 14)
+    assert len(f) == 14 and not f.isna().any() and (f >= 0).all()
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_steady_weekly_pattern_is_learned(name):
+    idx = pd.date_range("2025-01-01", periods=500)
+    s = pd.Series(np.where(idx.day_of_week >= 5, 400.0, 250.0), index=idx)
+    f = get_forecaster(name).forecast(s, idx[-1], 14)
+    expected = np.where(f.index.day_of_week >= 5, 400.0, 250.0)
+    assert np.allclose(f.to_numpy(), expected, rtol=0.05), (name, f.round(1).tolist())
+
+
+def test_comparison_ranks_every_model_and_the_baseline_loses(dataset):
+    table = forecast.compare_models(dataset["daily"])
+    assert sorted(table["Model"]) == sorted(NAMES) and table["Backtest error %"].is_monotonic_increasing
+    errors = dict(zip(table["Model"], table["Backtest error %"]))
+    assert errors["seasonal_naive"] == max(errors.values())  # every model beats "same weekday last week"
+    assert errors["seasonal_blend"] == min(errors.values())  # the default is the best on this data
+    assert forecast.compare_models_cached(dataset).equals(table)
+    assert forecast.compare_models_cached(dataset) is forecast.compare_models_cached(dataset)  # computed once
+
+
+def test_forecasts_and_backtests_are_pinned(sales):
+    out = {}
+    for name in NAMES:
+        m = get_forecaster(name)
+        bt = backtest(m, sales, 28)
+        out[name] = {"forecast_28": m.forecast(sales, sales.index.max(), 28).round(4), "mape": bt.mape,
+                     "rel_sd": bt.rel_sd}
+    assert_snapshot("ml_forecasters", out)
+
+
+# Anomalies ----------------------------------------------------------------------------------------
+def _noisy(seed):
+    idx = pd.date_range("2025-01-01", periods=240)
+    rng = np.random.default_rng(seed)
+    s = pd.Series(300 * np.where(idx.day_of_week >= 5, 1.3, 1.0) + rng.normal(0, 25, len(idx)), index=idx)
+    s[pd.Timestamp("2025-07-15")] = 900
+    return s
+
+
+def test_robust_detector_is_the_default_and_finds_the_spike_with_few_false_alarms():
+    assert get_detector().name == "robust_zscore" and set(DETECTORS) == {"robust_zscore", "weekday_zscore"}
+    robust, old = get_detector(), get_detector("weekday_zscore")
+    false_new, false_old = [], []
+    for seed in range(10):
+        s = _noisy(seed)
+        new = robust.detect(s, "2025-04-01", "2025-08-28", window=28)  # its default threshold
+        assert pd.Timestamp("2025-07-15") in set(new["Day"])
+        false_new.append(len(new) - 1)
+        false_old.append(len(old.detect(s, "2025-04-01", "2025-08-28", window=28, threshold=2.0)) - 1)
+    assert np.mean(false_new) <= 2 and np.mean(false_old) >= 10 * np.mean(false_new) / 2
+
+
+def test_robust_detector_handles_flat_and_closed_days():
+    idx = pd.date_range("2025-01-01", periods=200)
+    flat = pd.Series(300.0, index=idx)
+    assert get_detector().detect(flat, "2025-03-01", "2025-07-01").empty  # no division by zero, nothing flagged
+    flat[pd.Timestamp("2025-06-10")] = 0.0  # a closed day stands out
+    out = get_detector().detect(flat, "2025-03-01", "2025-07-01")
+    assert list(out["Day"]) == [pd.Timestamp("2025-06-10")] and out.iloc[0]["Change %"] == -100

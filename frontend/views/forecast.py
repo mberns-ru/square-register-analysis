@@ -5,7 +5,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
+import config
 from services import forecast as svc
+from services.ml.registry import FORECASTERS, get_forecaster
 from services.ingestion import Ctx
 
 
@@ -18,9 +20,14 @@ def render(ctx: Ctx) -> None:
     s = ctx.daily_all["Net Sales"]
     origin = s.index.max()
     c1, c2 = st.columns([2.2, 1.5], vertical_alignment="bottom")
+    names = list(FORECASTERS)
+    model = c1.selectbox("Model", names, index=names.index(config.FORECAST_DEFAULT), key="fc_model",
+                         format_func=lambda n: n.replace("_", " ").capitalize(),
+                         help="How the forecast is made. The Compare models card below scores each one on your data.")
     horizon = c2.segmented_control("Horizon", [14, 30, 60, 90], default=30, format_func=lambda x: f"{x} days",
                                    key="fc_h") or 30
-    fc = svc.sales_forecast(ctx.daily_all, horizon)
+    with st.spinner("Forecasting…"):
+        fc = svc.sales_forecast(ctx.daily_all, horizon, model)
     f, lo, hi, ly, ft, mape = fc.sales, fc.low, fc.high, fc.last_year, fc.transactions, fc.mape
 
     T.tiles([
@@ -37,7 +44,7 @@ def render(ctx: Ctx) -> None:
     with st.container(key="card_fc"):
         T.card_header("Daily net sales forecast",
                       f"From {origin + pd.Timedelta(days=1):%b %-d, %Y}. Band shows the typical miss (80%).",
-                      pill="weekday × season model")
+                      pill=model.replace("_", " "))
         hist = s[s.index > origin - pd.Timedelta(days=120)]
         fig = go.Figure()
         fig.add_scatter(x=hist.index, y=hist.rolling(ctx.window, min_periods=1).mean(), name=f"Actual ({ctx.window}-day avg)",
@@ -66,13 +73,27 @@ def render(ctx: Ctx) -> None:
         fig.update_yaxes(autorange="reversed", showgrid=False)
         T.chart(fig, 300, key="fc_heat")
     with b, st.container(key="card_prep"):
-        T.card_header("Prep list: expected units next 7 days", "Top items, same weekday × season model")
+        T.card_header("Prep list: expected units next 7 days", f"Top items, {model.replace('_', ' ')} model")
         if ctx.has_items:
-            rows = svc.prep_list(ctx.items_all, origin)
+            rows = svc.prep_list(ctx.items_all, origin, model)
             mx = max(v for _, v in rows) or 1
             st.markdown(T.progress_bars([(n, v / mx, f"~{v:,.0f}") for n, v in rows],
                                         colors=[T.ORANGE, T.PEACH, T.INDIGO, T.LAVENDER]), unsafe_allow_html=True)
         else:
             st.caption("Upload item exports for an item-level prep list.")
-    st.caption("Model: half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from "
-               "the same weekday last year scaled by recent year-over-year growth. It doesn't know about holidays, events or weather yet.")
+    with st.container(key="card_compare"):
+        T.card_header("Compare models", "Each model forecasts the last four stretches of up to 28 days from just before "
+                      "each, scored against what actually sold. Lower error is better.", pill="backtest")
+        table = _compare(ctx.daily_all, min(horizon, svc.MAX_BACKTEST_HORIZON))
+        st.dataframe(table, hide_index=True, width="stretch", column_config={
+            "Backtest error %": st.column_config.NumberColumn(format="%.1f%%"),
+            "Description": st.column_config.TextColumn(width="large")})
+        st.caption("Seasonal naive (same weekday last week) is the baseline: a model that can't beat it isn't adding "
+                   "anything. Models that only learn the weekly pattern (Holt-Winters, SARIMA) can't anticipate a "
+                   "seasonal change they haven't seen in their window, such as the start of a busy month.")
+    st.caption(f"Model: {get_forecaster(model).description} It doesn't know about holidays, events or weather yet.")
+
+
+@st.cache_data(show_spinner="Comparing models…", max_entries=8)
+def _compare(daily_all: pd.DataFrame, horizon: int) -> pd.DataFrame:
+    return svc.compare_models(daily_all, horizon)

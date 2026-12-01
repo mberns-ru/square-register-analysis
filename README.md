@@ -306,9 +306,24 @@ parsed, voided transactions are excluded and duplicate payments are dropped. Rej
 - Recurring expenses (monthly, weekly, yearly) are spread evenly across days; one-time costs land on their date.
   Profit = net sales − processing fees − allocated expenses.
 - Refunds are netted against sales.
-- **Forecast** blends two estimates: each weekday's median over the last 8 weeks scaled by a seasonal month
-  index, and the same weekday last year scaled by recent year-over-year growth. The error band comes from
-  backtesting on the most recent weeks.
+- **Forecast**: five models, chosen on the Forecast page (default from `FORECAST_DEFAULT` in `config.py`), each
+  scored by the same backtest (forecast the last four stretches of up to 28 days from just before each; mean
+  absolute % error) in the page's *Compare models* table:
+
+  | Model | How it works |
+  | --- | --- |
+  | `seasonal_blend` (default) | half each weekday's median over the last 8 weeks × a seasonal month index, half the same weekday last year × recent growth |
+  | `gradient_boosting` | scikit-learn gradient-boosted trees on calendar features and the same weekday last year |
+  | `holt_winters` | exponential smoothing with a damped trend and a weekly pattern (statsmodels) |
+  | `sarima` | seasonal ARIMA with a 7-day cycle (statsmodels) |
+  | `seasonal_naive` | the same weekday last week: the baseline every model should beat |
+
+  The error band comes from the chosen model's backtest. Holt-Winters and SARIMA learn only the weekly pattern, so
+  they can't anticipate a seasonal jump (e.g. the start of a busy month) the way the year-over-year models can.
+- **Unusual days** (the analyst's anomalies): each day against the median of at least the previous 12 same weekdays,
+  with a robust spread (median absolute deviation); flagged beyond 3.5 robust standard deviations. On noise with
+  one real spike this gives about 1 false alarm per 150 days, against about 26 for the earlier detector, which is
+  still available as `weekday_zscore`.
 
 ### AI guardrails
 

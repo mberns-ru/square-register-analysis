@@ -35,7 +35,7 @@ def test_services_never_import_the_frontend():
 # ML ---------------------------------------------------------------------------------------------
 def test_registry():
     assert registry.get_forecaster().name == "seasonal_blend"
-    assert registry.get_detector().name == "weekday_zscore"
+    assert registry.get_detector().name == "robust_zscore"  # the default since Step 11
     assert set(registry.available()) == {"forecasters", "detectors"}
     with pytest.raises(ValueError, match="Unknown forecaster"):
         registry.get_forecaster("prophet")

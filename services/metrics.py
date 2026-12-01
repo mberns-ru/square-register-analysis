@@ -195,7 +195,7 @@ class Metrics:
 
     @approved("Days whose net sales were unusually high or low against the trailing rolling baseline.",
               start=_DATE, end=_DATE, window={"type": "integer"}, threshold={"type": "number"})
-    def anomalies(self, start, end, window=28, threshold=2.0) -> pd.DataFrame:
+    def anomalies(self, start, end, window=28, threshold=3.5) -> pd.DataFrame:
         if self.tx.empty:
             return pd.DataFrame()
         d = self.tx.groupby("Day")["Net Sales"].sum()
