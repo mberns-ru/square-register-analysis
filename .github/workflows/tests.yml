@@ -17,8 +17,8 @@ jobs:
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
@@ -44,13 +44,25 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Tests
-        run: pytest -q -p no:cacheprovider
+        run: pytest -q -p no:cacheprovider --junitxml=pytest-report.xml
+
+      - name: Report failing tests as annotations
+        if: failure()
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          for case in ET.parse("pytest-report.xml").iter("testcase"):
+              for bad in list(case.findall("failure")) + list(case.findall("error")):
+                  name = f"{case.get('classname')}::{case.get('name')}"
+                  text = " ".join(((bad.get("message") or "") + " " + (bad.text or "")).split())[-900:]
+                  print(f"::error title={name}::{text}")
+          PY
 
   api-image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build the API image
         run: docker build -t square-register-analysis-api .
       - name: Start it and check /health
