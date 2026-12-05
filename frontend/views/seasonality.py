@@ -6,33 +6,34 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
+from frontend.i18n import t
 from services import seasonality as svc
 from services.ingestion import Ctx
 from utils.constants import DAYPART_HOURS, DAYPARTS, WEEKDAYS
 
 
 def render(ctx: Ctx) -> None:
-    T.page_header("Seasonality", "Patterns by month, weekday and hour")
+    T.page_header(t("Seasonality"), t("Patterns by month, weekday and hour"))
     if not ctx.has_tx:
-        st.info("Upload transaction exports to see seasonality.")
+        st.info(t("Upload transaction exports to see seasonality."))
         return
 
     sm = svc.summary(ctx.daily_all, ctx.daily, ctx.tx)
     midx, peak, low = sm.month_index, sm.peak_month, sm.low_month
 
     T.tiles([
-        T.tile("Strongest month", calendar.month_name[peak], f"{(midx[peak] - 1) * 100:+.0f}% vs a typical month", True),
-        T.tile("Softest month", calendar.month_name[low], f"{(midx[low] - 1) * 100:+.0f}% vs a typical month", False),
-        T.tile("Best weekday", sm.best_weekday or "–",
+        T.tile(t("Strongest month"), calendar.month_name[peak], f"{(midx[peak] - 1) * 100:+.0f}% vs a typical month", True),
+        T.tile(t("Softest month"), calendar.month_name[low], f"{(midx[low] - 1) * 100:+.0f}% vs a typical month", False),
+        T.tile(t("Best weekday"), sm.best_weekday or "–",
                T.money(sm.best_weekday_avg) + " avg" if sm.best_weekday else None),
-        T.tile("Biggest daypart", sm.top_daypart,
+        T.tile(t("Biggest daypart"), sm.top_daypart,
                f"{sm.top_daypart_share * 100:.0f}% of sales · {DAYPART_HOURS[sm.top_daypart]}"),
     ])
     st.markdown("")
 
     a, b = st.columns([1.4, 1], gap="medium")
     with a, st.container(key="card_years"):
-        T.card_header("Year over year", "Monthly net sales for each year in the data")
+        T.card_header(t("Year over year"), t("Monthly net sales for each year in the data"))
         mon = svc.monthly_sales(ctx.daily_all)
         fig = go.Figure()
         years = sorted(mon.index.year.unique())
@@ -47,7 +48,7 @@ def render(ctx: Ctx) -> None:
         fig.update_yaxes(tickprefix="$")
         T.chart(fig, 320, key="se_years")
     with b, st.container(key="card_midx"):
-        T.card_header("Seasonal index", "Each month vs the yearly average (100 = typical)")
+        T.card_header(t("Seasonal index"), t("Each month vs the yearly average (100 = typical)"))
         fig = go.Figure(go.Bar(x=[calendar.month_abbr[m] for m in midx.index], y=midx.values * 100,
                                marker=dict(color=[T.ORANGE if v >= 1 else T.INDIGO for v in midx.values],
                                            cornerradius=4),
@@ -58,7 +59,7 @@ def render(ctx: Ctx) -> None:
 
     a, b = st.columns([1.4, 1], gap="medium")
     with a, st.container(key="card_heat"):
-        T.card_header("When customers come in", "Average net sales per week, by weekday and hour (selected period)")
+        T.card_header(t("When customers come in"), t("Average net sales per week, by weekday and hour (selected period)"))
         g = svc.weekday_hour(ctx.tx, ctx.start, ctx.end)
         fig = go.Figure(go.Heatmap(z=g.values, x=[f"{int(h) % 12 or 12}{'a' if h < 12 else 'p'}" for h in g.columns],
                                    y=[w[:3] for w in WEEKDAYS],
@@ -68,7 +69,7 @@ def render(ctx: Ctx) -> None:
         fig.update_yaxes(autorange="reversed", showgrid=False)
         T.chart(fig, 300, key="se_heat")
     with b, st.container(key="card_daypart"):
-        T.card_header("Daypart mix by month", "Share of net sales")
+        T.card_header(t("Daypart mix by month"), t("Share of net sales"))
         g = svc.daypart_mix_by_month(ctx.tx_all, ctx.end)
         fig = go.Figure()
         for c, col in zip(DAYPARTS, [T.PEACH, T.ORANGE, T.INDIGO, T.LAVENDER]):

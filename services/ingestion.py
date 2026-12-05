@@ -44,10 +44,62 @@ ITEM_KEEP = set(ITEM_MONEY_COLS) | {"Date", "Time", "Category", "Item", "Qty", "
 Source = tuple  # (display name, bytes | Path)
 
 
+# French Square exports -------------------------------------------------------------------------------
+# UNVERIFIED: these are the French column names and values Square most likely uses, written without a real French
+# export at hand. Check them against one (and add any missing) before relying on French uploads. Matching ignores
+# case, accents and extra spaces.
+FRENCH_HEADERS = {
+    "date": "Date", "heure": "Time", "ventes brutes": "Gross Sales", "remises": "Discounts", "reductions": "Discounts",
+    "frais de service": "Service Charges", "ventes nettes": "Net Sales",
+    "ventes de cartes-cadeaux": "Gift Card Sales", "taxe": "Tax", "taxes": "Tax", "pourboire": "Tip",
+    "pourboires": "Tip", "remboursements partiels": "Partial Refunds", "total encaisse": "Total Collected",
+    "total percu": "Total Collected", "source": "Source", "carte": "Card", "especes": "Cash",
+    "carte-cadeau square": "Square Gift Card", "autre moyen de paiement": "Other Tender",
+    "autre mode de paiement": "Other Tender", "frais": "Fees", "total net": "Net Total", "cash app": "Cash App",
+    "id de transaction": "Transaction ID", "id de paiement": "Payment ID",
+    "nom du membre de l'equipe": "Staff Name", "nom de l'employe": "Staff Name", "type d'evenement": "Event Type",
+    "emplacement": "Location", "etablissement": "Location", "option de restauration": "Dining Option",
+    "mode de service": "Dining Option", "id du client": "Customer ID", "id client": "Customer ID",
+    "motif du remboursement": "Refund Reason", "raison du remboursement": "Refund Reason",
+    "statut de la transaction": "Transaction Status", "id de depot": "Deposit ID", "id du virement": "Deposit ID",
+    "canal": "Channel", "categorie": "Category", "article": "Item", "qte": "Qty", "quantite": "Qty",
+    "nom du point de prix": "Price Point Name", "variante": "Price Point Name",
+}
+FRENCH_VALUES = {
+    "Event Type": {"paiement": "Payment", "remboursement": "Refund"},
+    "Transaction Status": {"terminee": "Complete", "completee": "Complete", "effectuee": "Complete",
+                           "annulee": "Voided"},
+}
+
+
+def _norm(text: str) -> str:
+    import unicodedata
+    plain = "".join(c for c in unicodedata.normalize("NFKD", str(text)) if not unicodedata.combining(c))
+    return " ".join(plain.replace("\u2019", "'").lower().split())
+
+
+def localize(df: pd.DataFrame) -> pd.DataFrame:
+    """A French export in the English shape: column names and values mapped, dates (day first) as YYYY-MM-DD.
+    English exports pass through unchanged."""
+    mapping = {c: FRENCH_HEADERS[_norm(c)] for c in df.columns
+               if _norm(c) in FRENCH_HEADERS and FRENCH_HEADERS[_norm(c)] != c}
+    if not mapping:
+        return df
+    df = df.rename(columns=mapping)
+    df = df.loc[:, ~df.columns.duplicated()]
+    for col, values in FRENCH_VALUES.items():
+        if col in df.columns:
+            df[col] = df[col].map(lambda v: values.get(_norm(v), v))
+    if "Date" in df.columns:
+        parsed = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
+        df["Date"] = parsed.dt.strftime("%Y-%m-%d").fillna("")  # unparseable stays blank: rejected as a bad date
+    return df
+
+
 def _read(src) -> pd.DataFrame:
     buf = io.BytesIO(src) if isinstance(src, (bytes, bytearray)) else src
-    return pd.read_csv(buf, dtype=str, keep_default_na=False,
-                       usecols=lambda c: c in TX_KEEP or c in ITEM_KEEP)
+    df = localize(pd.read_csv(buf, dtype=str, keep_default_na=False))
+    return df[[c for c in df.columns if c in TX_KEEP or c in ITEM_KEEP]]
 
 
 def _load(sources: list[Source], kind: str) -> tuple[pd.DataFrame, LoadReport]:

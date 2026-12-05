@@ -6,6 +6,7 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
+from frontend.i18n import t
 from services import auth
 
 MODES = {"signin": "Sign in", "signup": "Create account"}
@@ -61,9 +62,9 @@ def _go_signup(email: str = "") -> None:
 
 def _signin() -> None:
     with st.form("signin_form", border=False):
-        email = st.text_input("Email", placeholder="you@yourcafe.com", key="si_email")
-        pw = st.text_input("Password", type="password", key="si_pw")
-        go = st.form_submit_button("Sign in", width="stretch")
+        email = st.text_input(t("Email"), placeholder="you@yourcafe.com", key="si_email")
+        pw = st.text_input(t("Password"), type="password", key="si_pw")
+        go = st.form_submit_button(t("Sign in"), width="stretch")
     if go:
         try:
             with st.spinner("Signing in…"):
@@ -79,23 +80,23 @@ def _signin() -> None:
         st.button(f"New here? Create an account for {missing}", key="si_to_signup", width="stretch",
                   type="secondary", on_click=_go_signup, args=(missing,))
     c1, c2 = st.columns(2)
-    if c1.button("Forgot your password?", type="tertiary", key="to_reset"):
+    if c1.button(t("Forgot your password?"), type="tertiary", key="to_reset"):
         st.session_state.auth_mode = "reset"
         st.rerun()
     if not missing:
-        c2.button("New here? Create an account", type="tertiary", key="si_new", on_click=_go_signup)
+        c2.button(t("New here? Create an account"), type="tertiary", key="si_new", on_click=_go_signup)
 
 
 def _signup() -> None:
     with st.form("signup_form", border=False):
         a, b = st.columns(2)
-        name = a.text_input("Your name", placeholder="Sam Rivera", key="su_name")
-        biz = b.text_input("Business name", placeholder="Maple Street Coffee", key="su_biz")
-        email = st.text_input("Email", placeholder="you@yourcafe.com", key="su_email")
+        name = a.text_input(t("Your name"), placeholder="Sam Rivera", key="su_name")
+        biz = b.text_input(t("Business name"), placeholder="Maple Street Coffee", key="su_biz")
+        email = st.text_input(t("Email"), placeholder="you@yourcafe.com", key="su_email")
         a, b = st.columns(2)
-        pw = a.text_input("Password", type="password", key="su_pw", help=f"At least {auth.MIN_PASSWORD} characters")
-        pw2 = b.text_input("Confirm password", type="password", key="su_pw2")
-        go = st.form_submit_button("Create account", width="stretch")
+        pw = a.text_input(t("Password"), type="password", key="su_pw", help=f"At least {auth.MIN_PASSWORD} characters")
+        pw2 = b.text_input(t("Confirm password"), type="password", key="su_pw2")
+        go = st.form_submit_button(t("Create account"), width="stretch")
     if go:
         try:
             with st.spinner("Creating your account…"):
@@ -114,12 +115,12 @@ def _signup() -> None:
 
 
 def _reset() -> None:
-    T.card_header("Reset your password", "We'll email you a 6-digit code.")
+    T.card_header(t("Reset your password"), t("We'll email you a 6-digit code."))
     sent = st.session_state.get("reset_sent_to")
     if not sent:
         with st.form("reset_send", border=False):
-            email = st.text_input("Email", value=st.session_state.get("si_email", ""), key="rs_email")
-            go = st.form_submit_button("Email me a code", width="stretch")
+            email = st.text_input(t("Email"), value=st.session_state.get("si_email", ""), key="rs_email")
+            go = st.form_submit_button(t("Email me a code"), width="stretch")
         if go:
             try:
                 session.send_reset_code(email)
@@ -130,11 +131,11 @@ def _reset() -> None:
     else:
         st.info(f"If {sent} has an account, a code is on its way.", icon=":material/mail:")
         with st.form("reset_verify", border=False):
-            code = st.text_input("6-digit code", max_chars=10, key="rs_code")
+            code = st.text_input(t("6-digit code"), max_chars=10, key="rs_code")
             a, b = st.columns(2)
-            pw = a.text_input("New password", type="password", key="rs_pw")
-            pw2 = b.text_input("Confirm new password", type="password", key="rs_pw2")
-            go = st.form_submit_button("Set new password and sign in", width="stretch")
+            pw = a.text_input(t("New password"), type="password", key="rs_pw")
+            pw2 = b.text_input(t("Confirm new password"), type="password", key="rs_pw2")
+            go = st.form_submit_button(t("Set new password and sign in"), width="stretch")
         if go:
             try:
                 session.reset_password(sent, code, pw, pw2)
@@ -142,7 +143,7 @@ def _reset() -> None:
                 st.rerun()
             except auth.AuthError as e:
                 _error(e)
-    if st.button("← Back to sign in", type="tertiary", key="reset_back"):
+    if st.button(t("← Back to sign in"), type="tertiary", key="reset_back"):
         st.session_state.pop("reset_sent_to", None)
         st.session_state.auth_mode = "signin"
         st.rerun()
@@ -186,10 +187,10 @@ def render_first_business() -> None:
     _, mid, _ = st.columns([1, 1.3, 1])
     with mid, st.container(key="card_firstbiz"):
         T.card_header(f"Welcome{', ' + acct.full_name.split()[0] if acct.full_name else ''}!",
-                      "Name your business to set up your dashboard.")
+                      t("Name your business to set up your dashboard."))
         with st.form("first_biz", border=False):
-            name = st.text_input("Business name", placeholder="Maple Street Coffee")
-            go = st.form_submit_button("Create business", width="stretch")
+            name = st.text_input(t("Business name"), placeholder="Maple Street Coffee")
+            go = st.form_submit_button(t("Create business"), width="stretch")
         if go:
             try:
                 session.create_business(name)
@@ -198,7 +199,7 @@ def render_first_business() -> None:
                 _error(e)
         from frontend.views import legal
         legal.footer_links()
-        if st.button("Sign out", type="tertiary"):
+        if st.button(t("Sign out"), type="tertiary"):
             session.sign_out()
             st.rerun()
 
@@ -224,8 +225,8 @@ def sidebar_account() -> None:
             if len(acct.businesses) > 1:
                 ids = [b["business_id"] for b in acct.businesses]
                 names = {b["business_id"]: b["name"] for b in acct.businesses}
-                st.selectbox("Business", ids, format_func=names.get, key="business_id")
-            if st.button("Sign out", key="sign_out", type="secondary", width="stretch", icon=":material/logout:"):
+                st.selectbox(t("Business"), ids, format_func=names.get, key="business_id")
+            if st.button(t("Sign out"), key="sign_out", type="secondary", width="stretch", icon=":material/logout:"):
                 session.sign_out()
                 st.rerun()
 

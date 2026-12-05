@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
+from frontend.i18n import t
 import config
 from services import forecast as svc
 from services.ml.registry import FORECASTERS, get_forecaster
@@ -12,19 +13,19 @@ from services.ingestion import Ctx
 
 
 def render(ctx: Ctx) -> None:
-    T.page_header("Forecast", "Demand forecast for prep and staffing")
+    T.page_header(t("Forecast"), t("Demand forecast for prep and staffing"))
     if not ctx.has_tx:
-        st.info("Upload transaction exports to forecast.")
+        st.info(t("Upload transaction exports to forecast."))
         return
 
     s = ctx.daily_all["Net Sales"]
     origin = s.index.max()
     c1, c2 = st.columns([2.2, 1.5], vertical_alignment="bottom")
     names = list(FORECASTERS)
-    model = c1.selectbox("Model", names, index=names.index(config.get_settings().forecast_default), key="fc_model",
+    model = c1.selectbox(t("Model"), names, index=names.index(config.get_settings().forecast_default), key="fc_model",
                          format_func=lambda n: n.replace("_", " ").capitalize(),
-                         help="How the forecast is made. The Compare models card below scores each one on your data.")
-    horizon = c2.segmented_control("Horizon", [14, 30, 60, 90], default=30, format_func=lambda x: f"{x} days",
+                         help=t("How the forecast is made. The Compare models card below scores each one on your data."))
+    horizon = c2.segmented_control(t("Horizon"), [14, 30, 60, 90], default=30, format_func=lambda x: f"{x} days",
                                    key="fc_h") or 30
     with st.spinner("Forecasting…"):
         fc = svc.sales_forecast(ctx.daily_all, horizon, model)
@@ -34,15 +35,15 @@ def render(ctx: Ctx) -> None:
         T.tile(f"Forecast net sales, next {horizon} days", T.money(f.sum()),
                f"{T.pct(f.sum(), ly.sum()):+.1f}% vs same days last year" if ly.sum() else None,
                bool(f.sum() >= ly.sum()) if ly.sum() else None),
-        T.tile("Expected transactions", f"{ft.sum():,.0f}", f"~{ft.mean():,.0f} per day"),
-        T.tile("Busiest expected day", f"{f.idxmax():%a %b %-d}", T.money(f.max())),
-        T.tile("Backtest error (MAPE)", f"{mape:.0f}%" if pd.notna(mape) else "–",
+        T.tile(t("Expected transactions"), f"{ft.sum():,.0f}", f"~{ft.mean():,.0f} per day"),
+        T.tile(t("Busiest expected day"), f"{f.idxmax():%a %b %-d}", T.money(f.max())),
+        T.tile(t("Backtest error (MAPE)"), f"{mape:.0f}%" if pd.notna(mape) else "–",
                "avg daily miss over the last 4 windows"),
     ])
     st.markdown("")
 
     with st.container(key="card_fc"):
-        T.card_header("Daily net sales forecast",
+        T.card_header(t("Daily net sales forecast"),
                       f"From {origin + pd.Timedelta(days=1):%b %-d, %Y}. Band shows the typical miss (80%).",
                       pill=model.replace("_", " "))
         hist = s[s.index > origin - pd.Timedelta(days=120)]
@@ -63,7 +64,7 @@ def render(ctx: Ctx) -> None:
 
     a, b = st.columns([1.35, 1], gap="medium")
     with a, st.container(key="card_staff"):
-        T.card_header("Next week: expected transactions", "By weekday and daypart, for staffing and prep")
+        T.card_header(t("Next week: expected transactions"), t("By weekday and daypart, for staffing and prep"))
         grid = svc.staffing_grid(ctx.tx_all, ctx.daily_all["Transactions"], origin)
         fig = go.Figure(go.Heatmap(z=grid.values, x=grid.columns, y=[w[:3] for w in grid.index],
                                    colorscale=[[0, T.TINT], [0.5, T.LAVENDER], [1, T.INDIGO]],
@@ -73,17 +74,17 @@ def render(ctx: Ctx) -> None:
         fig.update_yaxes(autorange="reversed", showgrid=False)
         T.chart(fig, 300, key="fc_heat")
     with b, st.container(key="card_prep"):
-        T.card_header("Prep list: expected units next 7 days", f"Top items, {model.replace('_', ' ')} model")
+        T.card_header(t("Prep list: expected units next 7 days"), f"Top items, {model.replace('_', ' ')} model")
         if ctx.has_items:
             rows = svc.prep_list(ctx.items_all, origin, model)
             mx = max(v for _, v in rows) or 1
             st.markdown(T.progress_bars([(n, v / mx, f"~{v:,.0f}") for n, v in rows],
                                         colors=[T.ORANGE, T.PEACH, T.INDIGO, T.LAVENDER]), unsafe_allow_html=True)
         else:
-            st.caption("Upload item exports for an item-level prep list.")
+            st.caption(t("Upload item exports for an item-level prep list."))
     with st.container(key="card_compare"):
-        T.card_header("Compare models", "Each model forecasts the last four stretches of up to 28 days from just before "
-                      "each, scored against what actually sold. Lower error is better.", pill="backtest")
+        T.card_header(t("Compare models"), t("Each model forecasts the last four stretches of up to 28 days from just before "
+                      "each, scored against what actually sold. Lower error is better."), pill="backtest")
         table = _compare(ctx.daily_all, min(horizon, svc.MAX_BACKTEST_HORIZON))
         st.dataframe(table, hide_index=True, width="stretch", column_config={
             "Backtest error %": st.column_config.NumberColumn(format="%.1f%%"),

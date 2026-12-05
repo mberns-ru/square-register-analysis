@@ -4,14 +4,15 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import theme as T
+from frontend.i18n import t
 from services import items as svc
 from services.ingestion import Ctx
 
 
 def render(ctx: Ctx) -> None:
-    T.page_header("Item performance", ctx.range_label())
+    T.page_header(t("Item performance"), ctx.range_label())
     if not ctx.has_items:
-        st.info("Upload item exports in the sidebar to see item performance.")
+        st.info(t("Upload item exports in the sidebar to see item performance."))
         return
 
     cats = sorted(svc.with_category_labels(ctx.items)["Category"].unique())
@@ -19,12 +20,12 @@ def render(ctx: Ctx) -> None:
     tbl = svc.item_table(ctx.items, cost)
 
     T.tiles([
-        T.tile("Units sold", f"{tbl['Units'].sum():,.0f}"),
-        T.tile("Item net sales", T.money(tbl["Net"].sum())),
-        T.tile("Est. item margin", T.money(tbl["Est. margin"].sum()),
+        T.tile(t("Units sold"), f"{tbl['Units'].sum():,.0f}"),
+        T.tile(t("Item net sales"), T.money(tbl["Net"].sum())),
+        T.tile(t("Est. item margin"), T.money(tbl["Est. margin"].sum()),
                f"{tbl['Est. margin'].sum() / tbl['Net'].sum() * 100:.0f}% of net" if tbl["Net"].sum() else None, True),
-        T.tile("Distinct items", f"{len(tbl):,}"),
-        T.tile("Flagged items", f"{int(tbl['Flag'].sum())}", "sell well, earn little", False),
+        T.tile(t("Distinct items"), f"{len(tbl):,}"),
+        T.tile(t("Flagged items"), f"{int(tbl['Flag'].sum())}", "sell well, earn little", False),
     ])
     st.markdown("")
 
@@ -32,8 +33,8 @@ def render(ctx: Ctx) -> None:
     with left, st.container(key="card_topitems"):
         c1, c2 = st.columns([3, 2], vertical_alignment="center")
         with c1:
-            T.card_header("Top items", "Ranked over the selected period")
-        by = c2.segmented_control("Rank by", ["Net", "Units", "Est. margin"], default="Net",
+            T.card_header(t("Top items"), t("Ranked over the selected period"))
+        by = c2.segmented_control(t("Rank by"), ["Net", "Units", "Est. margin"], default="Net",
                                   label_visibility="collapsed", key="it_by") or "Net"
         top_n = 15
         ti = tbl.sort_values(by, ascending=False).head(top_n).iloc[::-1]
@@ -53,7 +54,7 @@ def render(ctx: Ctx) -> None:
 
     with right:
         with st.container(key="card_catdonut"):
-            T.card_header("Category share", "Item net sales")
+            T.card_header(t("Category share"), t("Item net sales"))
             big = svc.category_share(tbl)
             fig = go.Figure(go.Pie(labels=big.index, values=big.values, hole=0.6, sort=False,
                                    marker=dict(colors=T.SERIES, line=dict(color="#fff", width=3)),
@@ -65,10 +66,10 @@ def render(ctx: Ctx) -> None:
                               margin=dict(l=0, r=0, t=4, b=4))
             T.chart(fig, 240, key="it_cat")
         with st.container(key="card_flags"):
-            T.card_header("Sells well, earns little", "Top-quartile volume, bottom-quartile margin per unit")
+            T.card_header(t("Sells well, earns little"), t("Top-quartile volume, bottom-quartile margin per unit"))
             fl = svc.flagged(tbl)
             if fl.empty:
-                st.caption("No items flagged with the current cost assumptions.")
+                st.caption(t("No items flagged with the current cost assumptions."))
             else:
                 st.markdown(T.progress_bars(
                     [(r["Item"], r["Units"] / fl["Units"].max(),
@@ -78,9 +79,9 @@ def render(ctx: Ctx) -> None:
     with st.container(key="card_itemtrend"):
         c1, c2 = st.columns([2, 3], vertical_alignment="center")
         with c1:
-            T.card_header("Item trend", f"Daily units, {ctx.window}-day rolling average")
+            T.card_header(t("Item trend"), f"Daily units, {ctx.window}-day rolling average")
         default = list(tbl.sort_values("Net", ascending=False)["Item"].head(3))
-        pick = c2.multiselect("Items", sorted(tbl["Item"]), default=default, label_visibility="collapsed",
+        pick = c2.multiselect(t("Items"), sorted(tbl["Item"]), default=default, label_visibility="collapsed",
                               key="it_pick")
         if pick:
             tr = svc.item_trend(ctx.items, pick, ctx.start, ctx.end, ctx.window)
@@ -92,7 +93,7 @@ def render(ctx: Ctx) -> None:
             T.chart(fig, 300, key="it_trend")
 
     with st.container(key="card_itemtable"):
-        T.card_header("Every item", "Units, sales and estimated margin. Margin uses the cost % per category below.")
+        T.card_header(t("Every item"), t("Units, sales and estimated margin. Margin uses the cost % per category below."))
         t1, t2 = st.tabs(["Items", "Cost assumptions"])
         with t1:
             show = tbl.sort_values("Net", ascending=False)[
@@ -107,8 +108,8 @@ def render(ctx: Ctx) -> None:
                 "Flag": st.column_config.CheckboxColumn("Low margin flag"),
             })
         with t2:
-            st.caption("Ingredient and packaging cost as a share of each category's net sales. Square exports don't "
-                       "include costs, so these are estimates until ingredient costing is added.")
+            st.caption(t("Ingredient and packaging cost as a share of each category's net sales. Square exports don't "
+                       "include costs, so these are estimates until ingredient costing is added."))
             edited = st.data_editor(cost, hide_index=True, width="stretch", key="cost_editor",
                                     disabled=["Category"],
                                     column_config={"Cost %": st.column_config.NumberColumn(min_value=0, max_value=100,

@@ -6,12 +6,17 @@ import pandas as pd
 
 
 def parse_money(series: pd.Series) -> pd.Series:
-    """Convert strings like '$1,234.50', '-$3.00', '($3.00)' to floats (blank or junk -> 0.0)."""
+    """Convert strings like '$1,234.50', '-$3.00', '($3.00)', and European formats such as '1 234,50 $US',
+    '1.234,50 €' or '−3,00' to floats (blank or junk -> 0.0). A comma followed by one or two final digits is a
+    decimal comma; otherwise commas separate thousands."""
     if series.dtype.kind in "fi":
         return series.astype(float)
     s = series.astype(str).str.strip()
-    neg = (s.str.startswith("(") & s.str.endswith(")")) | s.str.startswith("-")
-    s = s.str.replace(r"[^0-9.]", "", regex=True)
+    neg = (s.str.startswith("(") & s.str.endswith(")")) | s.str.startswith("-") | s.str.startswith("\u2212")
+    s = s.str.replace(r"[^0-9.,]", "", regex=True)
+    decimal_comma = s.str.contains(r",\d{1,2}$", regex=True)
+    s = s.where(~decimal_comma, s.str.replace(".", "", regex=False).str.replace(",", ".", regex=False))
+    s = s.str.replace(",", "", regex=False)
     out = pd.to_numeric(s, errors="coerce").fillna(0.0)
     return out.where(~neg, -out)
 

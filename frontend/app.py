@@ -27,6 +27,8 @@ st.set_page_config(page_title="Square Register Analysis", layout="wide", initial
                    page_icon=str(ROOT / "assets" / "favicon.png"))
 
 from frontend import theme as T  # noqa: E402
+from frontend import i18n  # noqa: E402
+from frontend.i18n import t  # noqa: E402
 from services.ingestion import local_sources, make_ctx, signature  # noqa: E402
 from frontend import session  # noqa: E402
 from frontend.views import analyst, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
@@ -36,12 +38,13 @@ from utils.logging import configure as configure_logging  # noqa: E402
 
 configure_logging(config.get_settings().log_level)
 settings.apply_query_params()  # ?theme=ocean etc. in the URL
+i18n.apply_query_param()  # ?lang=fr|zh
 T.inject()
 
 # Public pages: readable without signing in.
 LEGAL = {
-    "privacy": st.Page(legal.render_privacy, title="Privacy Policy", icon=":material/shield:", url_path="privacy"),
-    "terms": st.Page(legal.render_terms, title="Terms of Service", icon=":material/gavel:", url_path="terms"),
+    "privacy": st.Page(legal.render_privacy, title=t("Privacy Policy"), icon=":material/shield:", url_path="privacy"),
+    "terms": st.Page(legal.render_terms, title=t("Terms of Service"), icon=":material/gavel:", url_path="terms"),
 }
 
 # ----------------------------------------------------------------------------
@@ -49,9 +52,9 @@ LEGAL = {
 # ----------------------------------------------------------------------------
 if session.auth_enabled():
     if session.current_account() is None or not session.current_account().businesses:
-        gate = (st.Page(login.render, title="Sign in", icon=":material/login:", url_path="signin", default=True)
+        gate = (st.Page(login.render, title=t("Sign in"), icon=":material/login:", url_path="signin", default=True)
                 if session.current_account() is None else
-                st.Page(login.render_first_business, title="Welcome", icon=":material/storefront:",
+                st.Page(login.render_first_business, title=t("Welcome"), icon=":material/storefront:",
                         url_path="welcome", default=True))
         st.session_state._legal_pages = {**LEGAL, "home": gate}
         st.navigation([gate, *LEGAL.values()], position="hidden").run()
@@ -64,43 +67,43 @@ logo, icon = T.logo_files()
 st.logo(logo, size="large", icon_image=icon)
 
 pages = {
-    "Overview": st.Page(lambda: overview.render(st.session_state._ctx), title="Overview", icon=":material/home:",
+    "Overview": st.Page(lambda: overview.render(st.session_state._ctx), title=t("Overview"), icon=":material/home:",
                         url_path="overview", default=True),
-    "Items": st.Page(lambda: items.render(st.session_state._ctx), title="Items", icon=":material/coffee:",
+    "Items": st.Page(lambda: items.render(st.session_state._ctx), title=t("Items"), icon=":material/coffee:",
                      url_path="items"),
-    "Expenses": st.Page(lambda: expenses.render(st.session_state._ctx), title="Expenses",
+    "Expenses": st.Page(lambda: expenses.render(st.session_state._ctx), title=t("Expenses"),
                         icon=":material/receipt_long:", url_path="expenses"),
-    "Refunds": st.Page(lambda: refunds.render(st.session_state._ctx), title="Refunds", icon=":material/undo:",
+    "Refunds": st.Page(lambda: refunds.render(st.session_state._ctx), title=t("Refunds"), icon=":material/undo:",
                        url_path="refunds"),
-    "Forecast": st.Page(lambda: forecast.render(st.session_state._ctx), title="Forecast",
+    "Forecast": st.Page(lambda: forecast.render(st.session_state._ctx), title=t("Forecast"),
                         icon=":material/trending_up:", url_path="forecast"),
-    "Seasonality": st.Page(lambda: seasonality.render(st.session_state._ctx), title="Seasonality",
+    "Seasonality": st.Page(lambda: seasonality.render(st.session_state._ctx), title=t("Seasonality"),
                            icon=":material/calendar_month:", url_path="seasonality"),
-    "Reports": st.Page(lambda: reports.render(st.session_state._ctx), title="Reports",
+    "Reports": st.Page(lambda: reports.render(st.session_state._ctx), title=t("Reports"),
                        icon=":material/description:", url_path="reports"),
-    "Settings": st.Page(settings.render, title="Settings", icon=":material/settings:", url_path="settings"),
+    "Settings": st.Page(settings.render, title=t("Settings"), icon=":material/settings:", url_path="settings"),
 }
 st.session_state._pages = pages
 st.session_state._legal_pages = {**LEGAL, "home": pages["Overview"]}
 nav = st.navigation({"": list(pages.values()), "About": list(LEGAL.values())}, position="sidebar")
 login.sidebar_account()
 if not session.auth_enabled():
-    st.sidebar.caption("Local mode: accounts are off. Add Supabase keys to turn on sign-in.")
+    st.sidebar.caption(t("Local mode: accounts are off. Add Supabase keys to turn on sign-in."))
 
 with st.sidebar:
-    with st.expander("Data", icon=":material/upload:"):
+    with st.expander(t("Data"), icon=":material/upload:"):
         can_upload = session.can_edit()
-        tx_files = st.file_uploader("Transaction CSVs", type="csv", accept_multiple_files=True, key="tx",
+        tx_files = st.file_uploader(t("Transaction CSVs"), type="csv", accept_multiple_files=True, key="tx",
                                     disabled=not can_upload)
-        item_files = st.file_uploader("Item CSVs", type="csv", accept_multiple_files=True, key="items_up",
+        item_files = st.file_uploader(t("Item CSVs"), type="csv", accept_multiple_files=True, key="items_up",
                                       disabled=not can_upload)
         if session.using_database():
             st.caption("Uploads are saved to your business. Re-uploading a month replaces it." if can_upload else
                        f"Your role ({session.current_business()['role']}) can see the data but not upload. "
                        "Ask an owner or manager.")
         else:
-            st.caption("Select every file in the folder at once (Ctrl/Cmd+A). Re-uploading a month is safe: "
-                       "duplicates are dropped.")
+            st.caption(t("Select every file in the folder at once (Ctrl/Cmd+A). Re-uploading a month is safe: "
+                       "duplicates are dropped."))
         upload_status = st.container()
 
 uploaded_tx = [(f.name, f.getvalue()) for f in tx_files] if tx_files else []
@@ -120,12 +123,12 @@ if nav.url_path in ("settings", "privacy", "terms"):  # work with or without dat
     st.stop()
 
 if tx_all.empty and items_all.empty:
-    T.page_header("Welcome to Databased", "")
+    T.page_header(t("Welcome to Databased"), "")
     with st.container(key="card_welcome"):
-        T.card_header("Upload your Square exports to get started",
-                      "Open the Data panel in the sidebar and select every CSV in your transactions and items folders.")
-        st.markdown("Everything else — sales, rolling averages, refunds, forecasts and the AI analyst — "
-                    "updates automatically from those files.")
+        T.card_header(t("Upload your Square exports to get started"),
+                      t("Open the Data panel in the sidebar and select every CSV in your transactions and items folders."))
+        st.markdown(t("Everything else — sales, rolling averages, refunds, forecasts and the AI analyst — "
+                    "updates automatically from those files."))
     st.stop()
 
 base = tx_all if not tx_all.empty else items_all
@@ -134,16 +137,16 @@ min_d, max_d = base["Day"].min().date(), base["Day"].max().date()
 with st.sidebar:
     st.markdown('<div style="height:6px"></div>', unsafe_allow_html=True)
     presets = {"Last 30 days": 30, "Last 90 days": 90, "Last 12 months": 365, "All time": None, "Custom": -1}
-    choice = st.selectbox("Period", list(presets), index=1, key="preset")
+    choice = st.selectbox(t("Period"), list(presets), index=1, key="preset")
     if presets[choice] == -1:
-        rng = st.date_input("Date range", value=(max(min_d, max_d - pd.Timedelta(days=89)), max_d),
+        rng = st.date_input(t("Date range"), value=(max(min_d, max_d - pd.Timedelta(days=89)), max_d),
                             min_value=min_d, max_value=max_d)
         start, end = (rng if isinstance(rng, tuple) and len(rng) == 2 else (min_d, max_d))
     elif presets[choice] is None:
         start, end = min_d, max_d
     else:
         start, end = max(min_d, max_d - pd.Timedelta(days=presets[choice] - 1)), max_d
-    window = st.select_slider("Rolling average (days)", options=[3, 7, 14, 28, 30, 60, 90], value=7)
+    window = st.select_slider(t("Rolling average (days)"), options=[3, 7, 14, 28, 30, 60, 90], value=7)
     st.caption(f"Data: {min_d:%b %-d, %Y} – {max_d:%b %-d, %Y}")
 
 st.session_state._ctx = make_ctx(ds, start, end, window)

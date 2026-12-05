@@ -8,6 +8,7 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
+from frontend.i18n import t
 from services import expenses as svc
 from services.expenses import draft_from_text, draft_summary, empty_book, sample_book
 from services.ingestion import Ctx
@@ -32,7 +33,7 @@ def _start_draft(d: dict, doc_name: str | None = None, doc_bytes: bytes | None =
 
 
 def _capture_panel(ctx: Ctx) -> None:
-    T.card_header("Add expense", "Describe the purchase in plain language, or attach a receipt")
+    T.card_header(t("Add expense"), t("Describe the purchase in plain language, or attach a receipt"))
     if "exp_chat" not in st.session_state:
         st.session_state.exp_chat = []
     for role, msg in st.session_state.exp_chat[-4:]:
@@ -42,12 +43,12 @@ def _capture_panel(ctx: Ctx) -> None:
                     f'{T.esc(msg)}</div></div>', unsafe_allow_html=True)
 
     with st.form("exp_capture", clear_on_submit=True, border=False):
-        text = st.text_area("Describe it", height=90, label_visibility="collapsed",
+        text = st.text_area(t("Describe it"), height=90, label_visibility="collapsed",
                             placeholder="e.g. Went to the wholesale club. 6 gallons of whole milk, two 25 lb bags of "
                                         "flour, and a sleeve of 12 oz cups. Spent about $140.")
-        receipt = st.file_uploader("Receipt", type=["png", "jpg", "jpeg", "webp", "pdf"],
+        receipt = st.file_uploader(t("Receipt"), type=["png", "jpg", "jpeg", "webp", "pdf"],
                                    label_visibility="collapsed")
-        go_ = st.form_submit_button("Draft it", width="stretch")
+        go_ = st.form_submit_button(t("Draft it"), width="stretch")
     if go_ and (text.strip() or receipt is not None):
         st.session_state.exp_chat.append(("user", text.strip() or f"(receipt: {receipt.name})"))
         d = None
@@ -75,20 +76,20 @@ def _capture_panel(ctx: Ctx) -> None:
             msg += " I attached the receipt; add an API key to have it read automatically."
         st.session_state.exp_chat.append(("assistant", msg))
         st.rerun()
-    st.caption("Nothing reaches the books until you confirm the draft.")
+    st.caption(t("Nothing reaches the books until you confirm the draft."))
 
 
 def _draft_panel() -> None:
     d = st.session_state.get("draft")
-    T.card_header("Draft purchase", "Edit anything, then confirm")
+    T.card_header(t("Draft purchase"), t("Edit anything, then confirm"))
     if not d:
         st.markdown(f'<p class="card-sub" style="padding:40px 0;text-align:center">No draft yet. Describe a purchase '
                     f'or drop a receipt on the left.</p>', unsafe_allow_html=True)
         return
     c1, c2 = st.columns(2)
-    d["vendor"] = c1.text_input("Vendor", d["vendor"], key="dr_vendor")
+    d["vendor"] = c1.text_input(t("Vendor"), d["vendor"], key="dr_vendor")
     dt = d["date"] if pd.notna(d["date"]) else pd.Timestamp(date.today())
-    d["date"] = pd.Timestamp(c2.date_input("Date", dt.date(), key="dr_date"))
+    d["date"] = pd.Timestamp(c2.date_input(t("Date"), dt.date(), key="dr_date"))
     lines = st.data_editor(d["lines"], num_rows="dynamic", hide_index=True, width="stretch",
                            key="dr_lines", column_config={
                                "Qty": st.column_config.NumberColumn(min_value=0.0, step=1.0, format="%g"),
@@ -96,7 +97,7 @@ def _draft_panel() -> None:
                                "Category": st.column_config.SelectboxColumn(options=EXPENSE_CATEGORIES),
                                "Source": st.column_config.TextColumn(disabled=True)})
     d["lines"] = lines
-    stated = st.number_input("Receipt total stated", value=float(d["stated_total"] or 0.0), min_value=0.0,
+    stated = st.number_input(t("Receipt total stated"), value=float(d["stated_total"] or 0.0), min_value=0.0,
                              step=1.0, format="%.2f", key="dr_total")
     d["stated_total"] = stated or None
     priced, gap, issues = draft_summary(lines, d["stated_total"])
@@ -110,10 +111,10 @@ def _draft_panel() -> None:
     if issues:
         st.warning("Not ready to post. " + " · ".join(issues))
     b1, b2, b3 = st.columns(3)
-    post_anyway = b2.button("Post anyway", type="secondary", width="stretch",
+    post_anyway = b2.button(t("Post anyway"), type="secondary", width="stretch",
                             disabled=not issues or not session.can_edit(),
-                            help="Posts as Estimated, using the stated total for any gap")
-    if b1.button("Confirm and post", width="stretch", disabled=bool(issues) or not session.can_edit()) or post_anyway:
+                            help=t("Posts as Estimated, using the stated total for any gap"))
+    if b1.button(t("Confirm and post"), width="stretch", disabled=bool(issues) or not session.can_edit()) or post_anyway:
         receipt_path = None
         if d.get("doc_bytes") and session.can_store_receipts():  # keep the file itself with the expense
             try:
@@ -128,13 +129,13 @@ def _draft_panel() -> None:
                                                            f"{T.money(sum(r['Amount'] for r in rows), 2)} total."))
         st.session_state.draft = None
         st.rerun()
-    if b3.button("Discard", type="secondary", width="stretch"):
+    if b3.button(t("Discard"), type="secondary", width="stretch"):
         st.session_state.draft = None
         st.rerun()
 
 
 def render(ctx: Ctx) -> None:
-    T.page_header("Expenses", ctx.range_label())
+    T.page_header(t("Expenses"), ctx.range_label())
     left, right = st.columns([1, 1.25], gap="medium")
     with left, st.container(key="card_capture"):
         _capture_panel(ctx)
@@ -146,11 +147,11 @@ def render(ctx: Ctx) -> None:
     counts = exp["Status"].value_counts() if not exp.empty else pd.Series(dtype=int)
     net = ctx.daily["Net Sales"].sum() if ctx.has_tx else 0
     T.tiles([
-        T.tile("Expenses in period", T.money(total)),
-        T.tile("Share of net sales", f"{total / net * 100:.0f}%" if net else "–"),
-        T.tile("Estimated", f"{counts.get('Estimated', 0)}", "rows to firm up" if counts.get("Estimated", 0) else None, False),
-        T.tile("Confirmed", f"{counts.get('Confirmed', 0)}"),
-        T.tile("Document-backed", f"{counts.get('Document-backed', 0)}"),
+        T.tile(t("Expenses in period"), T.money(total)),
+        T.tile(t("Share of net sales"), f"{total / net * 100:.0f}%" if net else "–"),
+        T.tile(t("Estimated"), f"{counts.get('Estimated', 0)}", "rows to firm up" if counts.get("Estimated", 0) else None, False),
+        T.tile(t("Confirmed"), f"{counts.get('Confirmed', 0)}"),
+        T.tile(t("Document-backed"), f"{counts.get('Document-backed', 0)}"),
     ])
     st.markdown("")
 
@@ -158,18 +159,18 @@ def render(ctx: Ctx) -> None:
     with a, st.container(key="card_book"):
         c1, c2 = st.columns([3, 2], vertical_alignment="center")
         with c1:
-            T.card_header("Expense book", "Recurring costs spread evenly by day; one-time costs land on their date")
+            T.card_header(t("Expense book"), t("Recurring costs spread evenly by day; one-time costs land on their date"))
         if st.session_state.get("exp_save_error"):
             st.error(st.session_state.pop("exp_save_error"), icon=":material/error:")
         with c2:
             s1, s2 = st.columns(2)
-            if s1.button("Sample data", type="secondary", width="stretch", disabled=not session.can_edit(),
-                         help="Load placeholder cafe expenses, all marked Estimated"):
+            if s1.button(t("Sample data"), type="secondary", width="stretch", disabled=not session.can_edit(),
+                         help=t("Load placeholder cafe expenses, all marked Estimated")):
                 _set_book(pd.concat([session.expense_book(), sample_book(ctx.tx_all["Day"].min().date()
                                                                          if ctx.has_tx else ctx.start)],
                                     ignore_index=True))
                 st.rerun()
-            if s2.button("Clear", type="secondary", width="stretch", disabled=not session.can_edit()):
+            if s2.button(t("Clear"), type="secondary", width="stretch", disabled=not session.can_edit()):
                 _set_book(empty_book())
                 st.rerun()
         edited = st.data_editor(exp, num_rows="dynamic", width="stretch", hide_index=True, key="exp_editor",
@@ -191,15 +192,15 @@ def render(ctx: Ctx) -> None:
             r1, r2 = st.columns([3, 1], vertical_alignment="bottom")
             labels = {p: f"{desc} ({amt:,.2f})" for p, desc, amt in
                       zip(stored["Receipt"], stored["Description"], stored["Amount"])}
-            pick = r1.selectbox("Receipts", list(labels), format_func=labels.get, key="exp_receipt")
+            pick = r1.selectbox(t("Receipts"), list(labels), format_func=labels.get, key="exp_receipt")
             try:
-                r2.link_button("Open receipt", session.receipt_url(pick), width="stretch")
+                r2.link_button(t("Open receipt"), session.receipt_url(pick), width="stretch")
             except Exception as e:  # noqa: BLE001
                 r2.caption(f"Can't open it: {e}")
         d1, d2 = st.columns([1, 1])
-        d1.download_button("Download expenses CSV", to_csv_bytes(edited), "expenses.csv", "text/csv",
+        d1.download_button(t("Download expenses CSV"), to_csv_bytes(edited), "expenses.csv", "text/csv",
                            width="stretch")
-        up = d2.file_uploader("Load expenses CSV", type="csv", key="exp_up", label_visibility="collapsed")
+        up = d2.file_uploader(t("Load expenses CSV"), type="csv", key="exp_up", label_visibility="collapsed")
         if up is not None and st.session_state.get("_exp_loaded") != up.name:
             try:
                 _set_book(svc.book_from_csv(pd.read_csv(up)))
@@ -209,7 +210,7 @@ def render(ctx: Ctx) -> None:
                 st.error(f"Could not load expenses: {e}")
 
     with b, st.container(key="card_expmix"):
-        T.card_header("Where the money goes", "Allocated to the selected period")
+        T.card_header(t("Where the money goes"), t("Allocated to the selected period"))
         if total > 0:
             s = alloc.sum().sort_values(ascending=False)
             s = s[s > 0]

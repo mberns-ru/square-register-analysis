@@ -1,6 +1,8 @@
 streamlit>=1.50
 pandas>=2.0
 plotly>=5.18
+# Number and currency formats for French and Chinese
+Babel>=2.14
 numpy>=1.24
 # Forecasting models (Holt-Winters, SARIMA; gradient boosting)
 statsmodels>=0.14

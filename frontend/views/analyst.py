@@ -10,6 +10,7 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
+from frontend.i18n import t
 from services.analyst.service import N_FUNCTIONS, Answer
 from services.ingestion import Ctx
 from services.metrics import REGISTRY, Metrics
@@ -65,7 +66,7 @@ def _guardrails() -> None:
     llms = session.llm_options()
     st.caption(f"{llms[0][1].split(' · ')[0]} picks the metric calls." if llms
                else "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.")
-    st.markdown("**Approved functions**")
+    st.markdown(t("**Approved functions**"))
     for f in REGISTRY.values():
         st.markdown(f'<div style="margin:0 0 6px 0"><code style="color:{T.INDIGO};background:{T.TINT};'
                     f'border-radius:6px;padding:1px 6px;font-size:.75rem">{f.name}</code>'
@@ -133,16 +134,16 @@ def render_panel(ctx: Ctx) -> None:
         options = session.llm_options()
         if len(options) > 1:  # let people pick among the configured models that can run now
             labels = dict(options)
-            st.selectbox("Model", list(labels), format_func=labels.get, key="analyst_model",
-                         help="Which AI model plans the metric calls for your next question")
+            st.selectbox(t("Model"), list(labels), format_func=labels.get, key="analyst_model",
+                         help=t("Which AI model plans the metric calls for your next question"))
         c1, c2, c3 = st.columns([6, 1.1, 1.1], vertical_alignment="center")
         with c1:
             q = st.chat_input(f"Ask a question, e.g. why was {last_month} slow?", key="analyst_input")
         if log:
-            if c2.button("Clear", key="analyst_clear", type="secondary", width="stretch"):
+            if c2.button(t("Clear"), key="analyst_clear", type="secondary", width="stretch"):
                 st.session_state.analyst_log = []
                 st.rerun()
-            c3.download_button("Log", to_csv_bytes(pd.DataFrame([{"Asked": t, "Question": qq, "Calls": len(a.calls)}
+            c3.download_button(t("Log"), to_csv_bytes(pd.DataFrame([{"Asked": t, "Question": qq, "Calls": len(a.calls)}
                                                                 for t, qq, a in log])),
                                "analyst_log.csv", "text/csv", key="analyst_dl", width="stretch",
                                icon=":material/download:")

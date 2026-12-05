@@ -6,6 +6,7 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
+from frontend.i18n import t
 from services import reports as svc
 from services.ingestion import Ctx, LoadReport
 from utils.export import to_csv_bytes
@@ -21,25 +22,25 @@ def _quality(rep: LoadReport | None, label: str) -> None:
 
 
 def render(ctx: Ctx) -> None:
-    T.page_header("Reports", ctx.range_label())
+    T.page_header(t("Reports"), ctx.range_label())
     if not ctx.has_tx:
-        st.info("Upload transaction exports to build reports.")
+        st.info(t("Upload transaction exports to build reports."))
         return
     book = session.expense_book()
     pl = svc.profit_and_loss(ctx.daily, ctx.start, ctx.end, book)
     m = svc.monthly(pl)
     rev, fees, exp, prof = pl["Net Sales"].sum(), pl["Processing Fees"].sum(), pl["Operating Expenses"].sum(), pl["Profit"].sum()
     T.tiles([
-        T.tile("Net sales", T.money(rev)),
-        T.tile("Processing fees", T.money(fees), f"{fees / rev * 100:.1f}% of sales" if rev else None),
-        T.tile("Operating expenses", T.money(exp), "add them on the Expenses page" if exp == 0 else None,
+        T.tile(t("Net sales"), T.money(rev)),
+        T.tile(t("Processing fees"), T.money(fees), f"{fees / rev * 100:.1f}% of sales" if rev else None),
+        T.tile(t("Operating expenses"), T.money(exp), "add them on the Expenses page" if exp == 0 else None,
                None if exp else False),
-        T.tile("Estimated profit", T.money(prof), f"{prof / rev * 100:.1f}% margin" if rev else None, prof >= 0),
+        T.tile(t("Estimated profit"), T.money(prof), f"{prof / rev * 100:.1f}% margin" if rev else None, prof >= 0),
     ])
     st.markdown("")
 
     with st.container(key="card_plchart"):
-        T.card_header("Monthly profit & loss", "Net sales, costs and estimated profit")
+        T.card_header(t("Monthly profit & loss"), t("Net sales, costs and estimated profit"))
         fig = go.Figure()
         xl = m.index.strftime("%b %Y")
         fig.add_bar(x=xl, y=m["Net Sales"], name="Net sales", marker=dict(color=T.INDIGO, cornerradius=4))
@@ -55,28 +56,28 @@ def render(ctx: Ctx) -> None:
 
     a, b = st.columns([1.6, 1], gap="medium")
     with a, st.container(key="card_pltable"):
-        T.card_header("Monthly P&L table")
+        T.card_header(t("Monthly P&L table"))
         show = m.copy()
         show.index = show.index.strftime("%Y-%m")
         st.dataframe(show, width="stretch", column_config={
             c: st.column_config.NumberColumn(format="dollar") for c in show.columns if c != "Margin %"
         } | {"Margin %": st.column_config.NumberColumn(format="%.1f%%")})
     with b, st.container(key="card_downloads"):
-        T.card_header("Downloads", "Exports for your accountant or your records")
-        st.download_button("Monthly P&L (CSV)", to_csv_bytes(show, index=True), "monthly_pl.csv", "text/csv",
+        T.card_header(t("Downloads"), t("Exports for your accountant or your records"))
+        st.download_button(t("Monthly P&L (CSV)"), to_csv_bytes(show, index=True), "monthly_pl.csv", "text/csv",
                            width="stretch")
         d = svc.daily_summary(ctx.daily, ctx.window)
-        st.download_button("Daily summary (CSV)", to_csv_bytes(d, index=True), "daily_summary.csv", "text/csv",
+        st.download_button(t("Daily summary (CSV)"), to_csv_bytes(d, index=True), "daily_summary.csv", "text/csv",
                            width="stretch")
         months = pd.period_range(pd.Timestamp(ctx.start), pd.Timestamp(ctx.end), freq="M")[::-1]
-        mo = st.selectbox("Monthly report", months, format_func=lambda p: p.strftime("%B %Y"), key="rp_month")
+        mo = st.selectbox(t("Monthly report"), months, format_func=lambda p: p.strftime("%B %Y"), key="rp_month")
         report = svc.month_report_html(ctx.tx_all, ctx.items_all if ctx.has_items else pd.DataFrame(), mo,
                                        svc.full_month_pl(ctx.daily_all, book), T.palette())
         st.download_button(f"{mo.strftime('%B %Y')} report (printable HTML)", report.encode(),
                            f"report-{mo}.html", "text/html", width="stretch")
 
     with st.container(key="card_quality"):
-        T.card_header("Data quality", "Rejected rows are surfaced here, not silently dropped")
+        T.card_header(t("Data quality"), t("Rejected rows are surfaced here, not silently dropped"))
         q1, q2 = st.columns(2)
         with q1:
             _quality(ctx.tx_report, "transactions")

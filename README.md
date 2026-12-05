@@ -130,6 +130,17 @@ Supabase itself: sign-in, uploads, expenses, the analyst and team management all
 are drawn from the business's rows fetched from `GET /api/businesses/{id}/data/{transactions|items}.csv`. Without
 `API_URL` the app calls the services directly (with Supabase keys) or runs in local mode (without).
 
+### Languages
+
+The app speaks English, French and Simplified Chinese: pick one on the **Settings** page or add `?lang=fr` / `?lang=zh`
+to the address (`DEFAULT_LANGUAGE` sets the default). Page titles, cards, buttons and labels are translated, and money
+follows the language's conventions (`1 234 $US`, `US$1,234`); amounts stay in US dollars. Sentences built around
+numbers (e.g. "Forecast net sales, next 30 days") and the AI analyst's answers are still English.
+
+French Square exports are read too: French column names and values are mapped to the English ones, amounts like
+`1 234,50 $US` and dates like `31/07/2026` are understood. The French column names in `services/ingestion.py`
+(`FRENCH_HEADERS`) were written without a real French export to check against, so verify them with one first.
+
 ### Configuration
 
 All settings live in [`config.py`](config.py) and are read from environment variables (upper-case names such as

@@ -9,6 +9,8 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
+from frontend import i18n
+from frontend.i18n import t
 
 HEX = re.compile(r"^#?[0-9A-Fa-f]{6}$")
 FIELDS = [("primary", "Primary", "Sidebar highlights, buttons, main chart series"),
@@ -54,11 +56,21 @@ def _swatches(cfg: dict) -> str:
 
 
 def render(ctx=None) -> None:
-    T.page_header("Settings", "Personalize how the dashboard looks")
+    T.page_header(t("Settings"), t("Personalize how the dashboard looks"))
     cur = T.scheme()
 
+    with st.container(key="card_language"):
+        T.card_header(t("Language"), "English · Français · 中文（简体）")
+        codes = list(i18n.LANGUAGES)
+        choice = st.selectbox(t("Language"), codes, index=codes.index(i18n.lang()), format_func=i18n.LANGUAGES.get,
+                              key="lang_pick", label_visibility="collapsed")
+        if choice != i18n.lang():
+            i18n.set_lang(choice)
+            st.rerun()
+        st.caption(f"?lang={choice}")
+
     with st.container(key="card_schemes"):
-        T.card_header("Color scheme", "Pick a preset. Changes apply right away across every page.")
+        T.card_header(t("Color scheme"), t("Pick a preset. Changes apply right away across every page."))
         cols = st.columns(len(T.PRESETS))
         for col, (name, cfg) in zip(cols, T.PRESETS.items()):
             with col, st.container(key=f"scheme_{name}"):
@@ -73,7 +85,7 @@ def render(ctx=None) -> None:
 
     left, right = st.columns([1, 1.15], gap="medium")
     with left, st.container(key="card_custom"):
-        T.card_header("Custom colors", "Start from the current scheme and adjust any color")
+        T.card_header(t("Custom colors"), t("Start from the current scheme and adjust any color"))
         picked = {}
         c1, c2 = st.columns(2)
         for i, (k, label, help_) in enumerate(FIELDS):
@@ -81,24 +93,24 @@ def render(ctx=None) -> None:
                                                                 help=help_)
         changed = any(picked[k].upper() != cur[k].upper() for k, _, _ in FIELDS)
         b1, b2 = st.columns(2)
-        if b1.button("Apply custom colors", width="stretch", disabled=not changed):
+        if b1.button(t("Apply custom colors"), width="stretch", disabled=not changed):
             set_scheme("Custom", **{k: v.upper() for k, v in picked.items()})
             st.rerun()
-        if b2.button("Reset to default", type="secondary", width="stretch",
+        if b2.button(t("Reset to default"), type="secondary", width="stretch",
                      disabled=cur["preset"] == T.DEFAULT_PRESET):
             set_scheme(T.DEFAULT_PRESET, **T.PRESETS[T.DEFAULT_PRESET])
             st.rerun()
         if T.luminance(picked["sidebar"]) > 0.45:
-            st.caption("Light sidebar: navigation text switches to dark automatically.")
+            st.caption(t("Light sidebar: navigation text switches to dark automatically."))
 
         st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
-        T.card_header("Keep or share this scheme",
-                      "Colors are saved for this browser session. To keep them, bookmark the app with this "
-                      "added to the end of its address:")
+        T.card_header(t("Keep or share this scheme"),
+                      t("Colors are saved for this browser session. To keep them, bookmark the app with this "
+                      "added to the end of its address:"))
         st.code(_share_query(cur), language=None)
 
     with right, st.container(key="card_preview"):
-        T.card_header("Preview", "How cards and charts look with the current scheme", pill=cur["preset"])
+        T.card_header(t("Preview"), t("How cards and charts look with the current scheme"), pill=cur["preset"])
         a, b = st.columns(2)
         with a:
             st.markdown(T.kpi_block("$18,240", 6.2, "net sales vs last month")

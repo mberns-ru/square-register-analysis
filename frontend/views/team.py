@@ -12,6 +12,7 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
+from frontend.i18n import t
 from services import users
 from utils.security import APP_ROLES, BUSINESS_ROLES
 
@@ -56,7 +57,7 @@ def render_team() -> None:
     biz = session.current_business()
     manage = session.can_manage_team()
     with st.container(key="card_team"):
-        T.card_header("Team", f"Who can see {biz['name']}"
+        T.card_header(t("Team"), f"Who can see {biz['name']}"
                       + ("" if manage else ". Only owners can change the team."),
                       pill=f"you: {biz['role']}")
         msg = st.session_state.pop("team_msg", None)
@@ -75,22 +76,22 @@ def render_team() -> None:
                         f"<span class='card-sub'>{T.esc(m['email'])}</span>", unsafe_allow_html=True)
             if manage:
                 st.session_state.setdefault(f"role_{uid}", m["role"])
-                c2.selectbox("Role", BUSINESS_ROLES, key=f"role_{uid}", label_visibility="collapsed",
+                c2.selectbox(t("Role"), BUSINESS_ROLES, key=f"role_{uid}", label_visibility="collapsed",
                              format_func=lambda r: f"{r} · {ROLE_HELP[r]}", on_change=_change_role,
                              args=(uid, m["role"]))
-                c3.button("Remove", key=f"rm_{uid}", type="tertiary", on_click=_remove, args=(uid, label))
+                c3.button(t("Remove"), key=f"rm_{uid}", type="tertiary", on_click=_remove, args=(uid, label))
             else:
                 c2.markdown(f"{m['role']}")
         if manage:
             st.markdown('<div style="height:6px"></div>', unsafe_allow_html=True)
             with st.form("team_add", border=False):
                 a, b = st.columns([2.4, 1.4])
-                a.text_input("Email of someone with an account", key="team_add_email",
+                a.text_input(t("Email of someone with an account"), key="team_add_email",
                              placeholder="teammate@yourcafe.com")
-                b.selectbox("Role", BUSINESS_ROLES, index=2, key="team_add_role")
-                st.form_submit_button("Add to team", on_click=_add, width="stretch")
-            st.caption("They need to sign up first. Roles: owner can manage the team and the business; manager can "
-                       "upload data and edit expenses; viewer can only look.")
+                b.selectbox(t("Role"), BUSINESS_ROLES, index=2, key="team_add_role")
+                st.form_submit_button(t("Add to team"), on_click=_add, width="stretch")
+            st.caption(t("They need to sign up first. Roles: owner can manage the team and the business; manager can "
+                       "upload data and edit expenses; viewer can only look."))
 
 
 def _set_app_role() -> None:
@@ -104,7 +105,7 @@ def _set_app_role() -> None:
 
 def render_admin() -> None:
     with st.container(key="card_admin"):
-        T.card_header("Admin: all accounts", "App admins can see every business and manage any team",
+        T.card_header(t("Admin: all accounts"), t("App admins can see every business and manage any team"),
                       pill="admin")
         try:
             people = session.backend().list_users()
@@ -119,6 +120,6 @@ def render_admin() -> None:
         others = {p["user_id"]: p["email"] for p in people if p["user_id"] != me}
         if others:
             a, b, c = st.columns([2.4, 1.2, 1], vertical_alignment="bottom")
-            a.selectbox("Account", list(others), format_func=others.get, key="admin_user")
-            b.selectbox("App role", APP_ROLES, key="admin_role")
-            c.button("Save", key="admin_save", on_click=_set_app_role, width="stretch")
+            a.selectbox(t("Account"), list(others), format_func=others.get, key="admin_user")
+            b.selectbox(t("App role"), APP_ROLES, key="admin_role")
+            c.button(t("Save"), key="admin_save", on_click=_set_app_role, width="stretch")

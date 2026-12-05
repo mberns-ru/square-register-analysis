@@ -8,6 +8,7 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
+from frontend.i18n import t
 from frontend.views import analyst
 from services import overview as svc
 from services.ingestion import Ctx
@@ -50,9 +51,9 @@ def _calendar_html(daily: pd.DataFrame, year: int, month: int) -> str:
 
 
 def render(ctx: Ctx) -> None:
-    T.page_header("Overview", ctx.range_label())
+    T.page_header(t("Overview"), ctx.range_label())
     if not ctx.has_tx:
-        st.info("Upload transaction exports in the sidebar to see the overview.")
+        st.info(t("Upload transaction exports in the sidebar to see the overview."))
         return
 
     d = ctx.daily
@@ -67,7 +68,7 @@ def render(ctx: Ctx) -> None:
     with left:
         a, b = st.columns(2, gap="medium")
         with a, st.container(key="card_kpi", height=330):
-            T.card_header("Sales summary", f"vs prior {len(d)} days", pill=f"{len(d)}d")
+            T.card_header(t("Sales summary"), f"vs prior {len(d)} days", pill=f"{len(d)}d")
             st.markdown(
                 T.kpi_block(T.money(net), T.pct(net, p_net), "net sales, refunds netted")
                 + T.kpi_block(f"{int(txns):,}", T.pct(txns, p_txns), "transactions")
@@ -92,7 +93,7 @@ def render(ctx: Ctx) -> None:
             st.markdown(_calendar_html(ctx.daily_all, pm.year, pm.month), unsafe_allow_html=True)
 
         with st.container(key="card_trend"):
-            T.card_header("Net sales trend", f"{ctx.window}-day rolling average, against the same days last year",
+            T.card_header(t("Net sales trend"), f"{ctx.window}-day rolling average, against the same days last year",
                           pill=f"{ctx.window}-day")
             fig = go.Figure()
             roll = svc.rolling(d["Net Sales"], ctx.window)
@@ -116,7 +117,7 @@ def render(ctx: Ctx) -> None:
 
         a, b = st.columns(2, gap="medium")
         with a, st.container(key="card_catmonth"):
-            T.card_header("Category mix by month", "Net sales, last 4 months in range")
+            T.card_header(t("Category mix by month"), t("Net sales, last 4 months in range"))
             if ctx.has_items:
                 pv, order = svc.category_mix_by_month(ctx.items)
                 fig = go.Figure()
@@ -131,9 +132,9 @@ def render(ctx: Ctx) -> None:
                 fig.update_yaxes(showgrid=False, autorange="reversed")
                 T.chart(fig, 250, key="ov_catm")
             else:
-                st.caption("Upload item exports to see category mix.")
+                st.caption(t("Upload item exports to see category mix."))
         with b, st.container(key="card_weekday"):
-            T.card_header("Sales by weekday", "Average per open day, this period vs prior")
+            T.card_header(t("Sales by weekday"), t("Average per open day, this period vs prior"))
             fig = go.Figure()
             fig.add_bar(x=[w[:3] for w in WEEKDAYS], y=svc.weekday_average(d), name="This period",
                         marker=dict(color=T.ORANGE, cornerradius=3))
@@ -147,14 +148,14 @@ def render(ctx: Ctx) -> None:
     # ---------------- middle column ----------------
     with mid:
         with st.container(key="card_cats"):
-            T.card_header("Top categories", "Share of item net sales")
+            T.card_header(t("Top categories"), t("Share of item net sales"))
             if ctx.has_items:
                 c = svc.top_categories(ctx.items)
                 tot = c.sum()
                 rows = [(k, v / c.iloc[0], f"{v / tot * 100:.0f}%") for k, v in c.head(4).items()]
                 st.markdown(T.progress_bars(rows), unsafe_allow_html=True)
             else:
-                st.caption("Upload item exports.")
+                st.caption(t("Upload item exports."))
 
         with st.container(key="card_gauge"):
             pc = svc.pace(h)
@@ -175,14 +176,14 @@ def render(ctx: Ctx) -> None:
             fig.update_layout(showlegend=False, margin=dict(l=20, r=20, t=6, b=6))
             T.chart(fig, 210, key="ov_gauge")
             st.markdown(f'<p class="card-sub" style="text-align:center">{T.esc(caption)}</p>', unsafe_allow_html=True)
-            if st.button("Ask why", width="stretch", key="ov_askwhy"):
+            if st.button(t("Ask why"), width="stretch", key="ov_askwhy"):
                 ly_end = pd.Timestamp(ctx.end) - pd.DateOffset(years=1)
                 analyst.ask_from_anywhere(f"Why were net sales {'up' if ratio >= 1 else 'down'} "
                                           f"in {ctx.end:%B %Y} vs {ly_end:%B %Y}?" if ly_net > 0 else
                                           f"Why was {ctx.end:%B %Y} different from the month before?")
 
         with st.container(key="card_hours"):
-            T.card_header("Busiest hours", "Net sales by hour of day")
+            T.card_header(t("Busiest hours"), t("Net sales by hour of day"))
             hr = svc.hourly_sales(ctx.tx)
             fig = go.Figure()
             colors = [T.ORANGE if v == hr.max() else (T.PEACH if i % 2 else T.INDIGO) for i, v in enumerate(hr.values)]
@@ -201,11 +202,11 @@ def render(ctx: Ctx) -> None:
                     st.session_state.pending_q = st.session_state.ov_q.strip()
                     st.session_state.analyst_open = True
                 st.session_state.ov_q = ""
-            st.text_input("Ask", placeholder="🔍  Ask the analyst… e.g. why was August slow?",
+            st.text_input(t("Ask"), placeholder="🔍  Ask the analyst… e.g. why was August slow?",
                           label_visibility="collapsed", key="ov_q", on_change=_ask)
 
         with st.container(key="card_yoy"):
-            T.card_header("Monthly net sales", "This year and last year")
+            T.card_header(t("Monthly net sales"), t("This year and last year"))
             y1 = pd.Timestamp(ctx.end).year
             by_year = svc.monthly_by_year(ctx.daily_all, [y1, y1 - 1])
             fig = go.Figure()
@@ -223,11 +224,11 @@ def render(ctx: Ctx) -> None:
             T.chart(fig, 200, key="ov_yoy")
 
         with st.container(key="card_dining"):
-            T.card_header("Dining option", "Share of payments")
+            T.card_header(t("Dining option"), t("Share of payments"))
             st.markdown(T.segmented(svc.dining_mix(ctx.tx)), unsafe_allow_html=True)
 
         with st.container(key="card_tender"):
-            T.card_header("Payment method", "Share of amount collected")
+            T.card_header(t("Payment method"), t("Share of amount collected"))
             vals = svc.tender_mix(ctx.tx)
             tot = sum(v for _, v in vals) or 1
             fig = go.Figure(go.Pie(labels=[k for k, _ in vals], values=[v for _, v in vals], hole=0.62, sort=False,

@@ -12,7 +12,7 @@ import streamlit as st
 
 from utils.colors import luminance, mix, rgba  # noqa: F401  (T.mix etc. used by pages)
 from utils.formatting import esc
-from utils.money import format_money as money  # noqa: F401  (T.money)
+from frontend.i18n import money  # noqa: F401  (T.money: dollars in the session's language)
 from utils.money import pct_change as pct  # noqa: F401  (T.pct)
 
 # Palette ---------------------------------------------------------------------
