@@ -74,21 +74,39 @@ def table(client, name: str):
     return client.table(tbl) if schema == "public" else client.schema(schema).table(tbl)
 
 
-PAGE_SIZE = 1000  # Supabase's default max rows per request
+PAGE_SIZE = 1000   # Supabase's default max rows per request
+PARALLEL_PAGES = 6  # pages requested at once
 
 
-def fetch_all(query, order: list[str], page_size: int = PAGE_SIZE) -> list[dict]:
+def fetch_all(query, order: list[str], page_size: int = PAGE_SIZE, parallel: int = PARALLEL_PAGES) -> list[dict]:
     """Every row of a query, page by page. `query` is a zero-argument function returning a fresh select builder
-    (builders can't be reused); `order` makes paging stable."""
-    rows: list[dict] = []
-    while True:
+    (builders can't be reused); `order` makes paging stable. Pages are requested `parallel` at a time and put back
+    in order; fetching stops at the first page that isn't full."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def page(i: int) -> list[dict]:
         q = query()
         for col in order:
             q = q.order(col)
-        page = q.range(len(rows), len(rows) + page_size - 1).execute().data or []
-        rows.extend(page)
-        if len(page) < page_size:
-            return rows
+        return q.range(i * page_size, (i + 1) * page_size - 1).execute().data or []
+
+    first = page(0)  # most queries fit in one page: no threads needed
+    if len(first) < page_size or parallel <= 1:
+        rows, i = list(first), 1
+        while len(first) == page_size and parallel <= 1:
+            first = page(i)
+            rows.extend(first)
+            i += 1
+        return rows
+    rows, start = list(first), 1
+    with ThreadPoolExecutor(max_workers=parallel) as pool:
+        while True:
+            batch = list(pool.map(page, range(start, start + parallel)))
+            for p in batch:
+                rows.extend(p)
+                if len(p) < page_size:
+                    return rows
+            start += parallel
 
 
 def rpc(client, name: str, params: dict):

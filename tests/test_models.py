@@ -180,3 +180,30 @@ def test_logging_configures_once(capsys):
     get_logger("tests").info("hello from tests")
     assert "databased.tests: hello from tests" in capsys.readouterr().err
     configure("WARNING")
+
+
+class _Pages:
+    """A fake select builder over `n` rows that records which ranges were asked for."""
+
+    def __init__(self, n, log):
+        self.n, self.log, self.lo, self.hi = n, log, 0, 0
+
+    def order(self, _col):
+        return self
+
+    def range(self, lo, hi):
+        self.lo, self.hi = lo, hi
+        return self
+
+    def execute(self):
+        self.log.append(self.lo)
+        return type("R", (), {"data": [{"i": i} for i in range(self.lo, min(self.hi + 1, self.n))]})()
+
+
+@pytest.mark.parametrize("n", [0, 1, 999, 1000, 1001, 6000, 6999, 7000, 13500])
+@pytest.mark.parametrize("parallel", [1, 6])
+def test_fetch_all_returns_every_row_in_order(n, parallel):
+    log = []
+    rows = db.fetch_all(lambda: _Pages(n, log), order=["i"], page_size=1000, parallel=parallel)
+    assert [r["i"] for r in rows] == list(range(n))
+    assert len(log) <= n // 1000 + 1 + (parallel - 1)  # at most one batch of extra (empty) requests

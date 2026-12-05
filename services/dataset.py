@@ -170,10 +170,14 @@ def _report(kind: str, history: list[dict], frame: pd.DataFrame, voided: int = 0
 def load_business_dataset(client, business_id: str) -> dict:
     """Everything saved for the business, in load_dataset()'s shape: {tx, items, tx_report, items_report, daily}.
     Voided transactions are excluded, as with CSVs."""
-    tz = businesses.timezone(client, business_id)
-    tx = transactions_frame(transactions.fetch(client, business_id), tz)
-    items = items_frame(line_items.fetch(client, business_id), tz)
-    history = uploads.history(client, business_id)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as pool:  # independent reads, fetched at the same time
+        tz_f = pool.submit(businesses.timezone, client, business_id)
+        tx_f = pool.submit(transactions.fetch, client, business_id)
+        it_f = pool.submit(line_items.fetch, client, business_id)
+        hist_f = pool.submit(uploads.history, client, business_id)
+        tz = tz_f.result()
+        tx, items, history = transactions_frame(tx_f.result(), tz), items_frame(it_f.result(), tz), hist_f.result()
     return {"tx": tx, "items": items,
             "tx_report": _report("transactions", history, tx, transactions.count(client, business_id, "Voided")),
             "items_report": _report("items", history, items),
