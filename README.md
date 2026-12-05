@@ -363,7 +363,7 @@ for now and get filled in as the migration progresses; the Streamlit app in `fro
 
 ```
 main.py                 FastAPI app: CORS, error handling, /health; run with `uvicorn main:app`
-config.py               settings; for now fixed placeholder values (LLM routes, log level)
+config.py               all settings (pydantic-settings): environment, then .streamlit/secrets.toml, then defaults
 endpoints/              FastAPI routers (auth, account/team, uploads, one per page, analyst, admin);
                         deps.py: bearer token, per-request client, business access and roles, data cache
 models/                 database layer
@@ -385,13 +385,16 @@ services/               business logic
   ml/seasonal_blend.py  default forecaster (weekday x season, blended with last year x growth)
   ml/anomaly_zscore.py  default anomaly detector (same-weekday z-score)
   ml/registry.py        algorithms by name; add new ones here
-  dataset.py, users.py                                                               (placeholders)
+  dataset.py            saving uploads to the database and loading a business's data (parallel pages)
+  users.py, receipts.py team management and app roles; receipt files in Supabase Storage
 utils/                  pure helpers, no app imports: constants, money, dates, timeparts, formatting, colors,
                         export, logging (security.py: placeholder)
 frontend/               Streamlit UI
   app.py                navigation, sidebar filters, data loading
   theme.py              colors, CSS, Plotly template, card helpers
-  session.py            per-session state: settings, dataset cache, Supabase client and account, expense book
+  session.py            per-session state: dataset cache, account, business, expense book, language
+  backend.py            DirectBackend (services + Supabase) or ApiBackend (the FastAPI backend, when API_URL is set)
+  i18n.py               English / French / Simplified Chinese: t(), the catalog, money by locale
   views/                one module per page
 supabase/migrations/    SQL schema: tables, views, row-level security
 tests/                  (placeholder)
