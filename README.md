@@ -358,8 +358,8 @@ lists the calls and date range behind it, and each question is logged.
 
 ## Project structure
 
-The repo is moving to a FastAPI backend (endpoints → services → models). Files marked *(placeholder)* are empty
-for now and get filled in as the migration progresses; the Streamlit app in `frontend/` keeps working throughout.
+The code is layered: `endpoints` (the API) → `services` (the logic) → `models` (the database); `frontend` is the
+Streamlit app and `utils` holds small helpers that import nothing else from the project.
 
 ```
 main.py                 FastAPI app: CORS, error handling, /health; run with `uvicorn main:app`
@@ -369,7 +369,7 @@ endpoints/              FastAPI routers (auth, account/team, uploads, one per pa
 models/                 database layer
   db.py                 Supabase clients: publishable key only, scoped to the signed-in user's token
   schemas.py            Pydantic models: table rows (checked against the real tables) and API shapes
-  repositories/         one module per table group                                           (placeholders)
+  repositories/         one module per table group (database reads and writes only)
 services/               business logic
   ingestion.py          CSV ingestion, cleaning, daily aggregates, Ctx
   metrics.py            approved metric functions (the analyst's only data access)
@@ -388,7 +388,7 @@ services/               business logic
   dataset.py            saving uploads to the database and loading a business's data (parallel pages)
   users.py, receipts.py team management and app roles; receipt files in Supabase Storage
 utils/                  pure helpers, no app imports: constants, money, dates, timeparts, formatting, colors,
-                        export, logging (security.py: placeholder)
+                        export, logging, security (email and password rules, roles)
 frontend/               Streamlit UI
   app.py                navigation, sidebar filters, data loading
   theme.py              colors, CSS, Plotly template, card helpers
@@ -397,7 +397,7 @@ frontend/               Streamlit UI
   i18n.py               English / French / Simplified Chinese: t(), the catalog, money by locale
   views/                one module per page
 supabase/migrations/    SQL schema: tables, views, row-level security
-tests/                  (placeholder)
+tests/                  pytest: snapshots, page renders, the app, the API and the database (tests/db)
 assets/, docs/          logo, screenshots, legal pages
 ```
 
