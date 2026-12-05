@@ -25,7 +25,7 @@ def _say(kind: str, text: str) -> None:
 def _change_role(uid: str, old: str) -> None:
     role = st.session_state[f"role_{uid}"]
     try:
-        users.change_role(session.db(), session.business_id(), uid, role)
+        session.backend().change_role(session.business_id(), uid, role)
         session.refresh_account()
         _say("ok", f"Role changed to {role}.")
     except users.TeamError as e:
@@ -35,7 +35,7 @@ def _change_role(uid: str, old: str) -> None:
 
 def _remove(uid: str, label: str) -> None:
     try:
-        users.remove_member(session.db(), session.business_id(), uid)
+        session.backend().remove_member(session.business_id(), uid)
         session.refresh_account()
         _say("ok", f"Removed {label}.")
     except users.TeamError as e:
@@ -45,7 +45,7 @@ def _remove(uid: str, label: str) -> None:
 def _add() -> None:
     email, role = st.session_state.get("team_add_email", ""), st.session_state.get("team_add_role", "viewer")
     try:
-        users.add_member(session.db(), session.business_id(), email, role)
+        session.backend().add_member(session.business_id(), email, role)
         _say("ok", f"Added {email.strip()} as {role}.")
         st.session_state.team_add_email = ""
     except users.TeamError as e:
@@ -63,7 +63,7 @@ def render_team() -> None:
         if msg:
             (st.success if msg[0] == "ok" else st.error)(msg[1])
         try:
-            members = users.list_team(session.db(), session.business_id())
+            members = session.backend().list_team(session.business_id())
         except users.TeamError as e:
             st.error(str(e))
             return
@@ -96,7 +96,7 @@ def render_team() -> None:
 def _set_app_role() -> None:
     uid, role = st.session_state.get("admin_user"), st.session_state.get("admin_role")
     try:
-        users.set_app_role(session.db(), uid, role)
+        session.backend().set_app_role(uid, role)
         _say("ok", f"App role set to {role}.")
     except users.TeamError as e:
         _say("err", str(e))
@@ -107,7 +107,7 @@ def render_admin() -> None:
         T.card_header("Admin: all accounts", "App admins can see every business and manage any team",
                       pill="admin")
         try:
-            people = users.list_users(session.db())
+            people = session.backend().list_users()
         except users.TeamError as e:
             st.error(str(e))
             return

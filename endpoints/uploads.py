@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 
 import config
-from endpoints.deps import Access, business_access, editor, invalidate
+from endpoints.deps import Access, business_access, business_data, editor, invalidate
 from models.repositories import uploads as upload_repo
 from models.schemas import UploadResultOut
 from services import dataset
@@ -26,8 +26,9 @@ async def upload(transactions: list[UploadFile] = File(default=[]), items: list[
             data = await f.read()
             total += len(data)
             out.append((f.filename or "upload.csv", data))
-    if total > config.MAX_UPLOAD_MB * 1024 * 1024:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"Uploads are limited to {config.MAX_UPLOAD_MB} MB per request.")
+    limit = config.get_settings().max_upload_mb
+    if total > limit * 1024 * 1024:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"Uploads are limited to {limit} MB per request.")
     results = dataset.save_uploads(access.client, access.business_id, tx, it)
     invalidate(access.business_id)
     return [UploadResultOut(**vars(r)) for r in results]
@@ -37,3 +38,16 @@ async def upload(transactions: list[UploadFile] = File(default=[]), items: list[
 def history(access: Access = Depends(business_access)) -> list[dict]:
     """Every saved upload, with rejected-row counts by reason."""
     return upload_repo.history(access.client, access.business_id)
+
+
+data_router = APIRouter(prefix="/businesses/{business_id}/data", tags=["uploads"])
+
+
+@data_router.get("/{kind}.csv", response_class=Response)
+def saved_rows(kind: str, ds: dict = Depends(business_data)):
+    """Every saved transaction or item row in the shape the dashboard computes from (for API clients such as the
+    Streamlit app). Voided transactions are excluded."""
+    if kind not in ("transactions", "items"):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Use transactions.csv or items.csv.")
+    frame = ds["tx"] if kind == "transactions" else ds["items"]
+    return Response(dataset.frame_to_csv(frame, kind), media_type="text/csv")

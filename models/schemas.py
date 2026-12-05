@@ -209,11 +209,17 @@ class TableOut(BaseModel):
                    rows=[[_clean(v) for v in row] for row in df.itertuples(index=False, name=None)])
 
 
+class HistoryTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     start: date | None = None
     end: date | None = None
     provider: str | None = Field(None, pattern=r"^[a-z0-9_]+:[\w.\-]+$")  # "provider:model"
+    history: list[HistoryTurn] = Field(default_factory=list, max_length=12)  # earlier turns, oldest first
 
     @field_validator("question")
     @classmethod

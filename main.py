@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 import config
@@ -36,12 +37,14 @@ def _team_status(msg: str) -> int:
 
 
 def create_app() -> FastAPI:
-    configure_logging(config.LOG_LEVEL)
+    settings = config.get_settings()
+    configure_logging(settings.log_level)
     app = FastAPI(title="Square Register Analysis API", version=VERSION,
                   description="Sales analytics for Square exports. Sign in with /api/auth/signin, then send the "
                               "access token as a Bearer token.")
-    app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"],
+    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"],
                        allow_headers=["Authorization", "Content-Type"])
+    app.add_middleware(GZipMiddleware, minimum_size=2048)  # the data endpoints send megabytes of CSV
     app.include_router(api_router)
 
     @app.exception_handler(NotSignedIn)

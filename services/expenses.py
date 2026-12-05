@@ -262,19 +262,25 @@ def extract_with_claude(text: str | None, file_bytes: bytes | None, media_type: 
 UNSTORED_DOCUMENT_STATUS = "Confirmed"
 
 
-def to_db_rows(book: pd.DataFrame, business_id: str) -> list:
-    """The book as database rows. Incomplete rows (no amount, start date or valid frequency: e.g. a row still
-    being typed in the editor) are left out."""
-    from models.schemas import ExpenseRow
-
+def complete_rows(book: pd.DataFrame) -> list[dict]:
+    """The book's complete rows as dicts with real dates. Rows without an amount, start date or valid frequency
+    (e.g. one still being typed in the editor) are left out."""
     rows = []
     for r in book.to_dict("records"):
         amount, start = r.get("Amount"), pd.to_datetime(r.get("Start Date"), errors="coerce")
         if amount is None or pd.isna(amount) or pd.isna(start) or r.get("Frequency") not in FREQUENCIES:
             continue
-        r = {**r, "Start Date": start.date(),
-             "End Date": None if pd.isna(pd.to_datetime(r.get("End Date"), errors="coerce"))
-             else pd.to_datetime(r.get("End Date")).date()}
+        end = pd.to_datetime(r.get("End Date"), errors="coerce")
+        rows.append({**r, "Start Date": start.date(), "End Date": None if pd.isna(end) else end.date()})
+    return rows
+
+
+def to_db_rows(book: pd.DataFrame, business_id: str) -> list:
+    """The book as database rows (complete rows only)."""
+    from models.schemas import ExpenseRow
+
+    rows = []
+    for r in complete_rows(book):
         if r.get("Status") == "Document-backed":
             r["Status"] = UNSTORED_DOCUMENT_STATUS
         rows.append(ExpenseRow.from_book(business_id, r))

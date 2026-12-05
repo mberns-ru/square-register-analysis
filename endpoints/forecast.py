@@ -27,7 +27,8 @@ def _model(name: str) -> str:
 
 @router.get("", response_model=ForecastOut)
 def forecast(ds: dict = Depends(business_data), horizon: int = Query(30, ge=1, le=120),
-             model: str = Query(config.FORECAST_DEFAULT, description="Any name from GET /api/models")):
+             model: str | None = Query(None, description="Any name from GET /api/models (default: FORECAST_DEFAULT)")):
+    model = model or config.get_settings().forecast_default
     return ForecastOut.from_forecast(svc.sales_forecast(_daily(ds), horizon, _model(model)))
 
 

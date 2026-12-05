@@ -98,7 +98,7 @@ def test_real_registry_has_anthropic():
 
 def test_config_placeholders_parse():
     import config
-    R.LLMRouter({}, config.LLM_DEFAULT, config.LLM_FALLBACKS, config.LLM_CHOICES)  # raises if malformed
+    R.LLMRouter({}, config.get_settings().llm_default, config.get_settings().llm_fallbacks, config.get_settings().llm_choices)  # raises if malformed
 
 
 def test_from_settings_reads_keys_and_the_model_override():

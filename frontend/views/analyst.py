@@ -10,7 +10,7 @@ import streamlit as st
 
 from frontend import session
 from frontend import theme as T
-from services.analyst.service import N_FUNCTIONS, Answer, ask
+from services.analyst.service import N_FUNCTIONS, Answer
 from services.ingestion import Ctx
 from services.metrics import REGISTRY, Metrics
 from utils.dates import Period
@@ -62,8 +62,8 @@ def _guardrails() -> None:
         ("Scoped to this business", 1, "read-only"),
         ("Logged", 1, f"{len(st.session_state.analyst_log)} questions"),
     ], colors=[T.INDIGO, T.LAVENDER, T.ORANGE, T.PEACH]), unsafe_allow_html=True)
-    llms = session.llm_router().candidates()
-    st.caption(f"{llms[0].label} picks the metric calls." if llms
+    llms = session.llm_options()
+    st.caption(f"{llms[0][1].split(' · ')[0]} picks the metric calls." if llms
                else "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.")
     st.markdown("**Approved functions**")
     for f in REGISTRY.values():
@@ -130,7 +130,7 @@ def render_panel(ctx: Ctx) -> None:
                     for j in range(len(log) - 2, -1, -1):
                         _render_answer(log[j][1], log[j][2], j)
 
-        options = session.llm_router().options()
+        options = session.llm_options()
         if len(options) > 1:  # let people pick among the configured models that can run now
             labels = dict(options)
             st.selectbox("Model", list(labels), format_func=labels.get, key="analyst_model",
@@ -158,8 +158,8 @@ def _answer(q: str, m: Metrics, ctx: Ctx, dmin, dmax) -> None:
         hist += [{"role": "user", "content": pq}, {"role": "assistant", "content": pa.text}]
     with st.spinner("Running approved metrics…"):
         try:
-            ans = ask(q, m, Period(ctx.start, ctx.end, ctx.range_label()), dmin, dmax, ctx.window, hist,
-                      router=session.llm_router(), provider=st.session_state.get("analyst_model"))
+            ans = session.answer(q, m, Period(ctx.start, ctx.end, ctx.range_label()), dmin, dmax, ctx.window, hist,
+                                 st.session_state.get("analyst_model"))
         except Exception as e:  # noqa: BLE001
             ans = Answer(f"I couldn't answer that with the approved metrics ({e}). Try naming a month, a metric "
                          f"(sales, transactions, tips, refunds) or a breakdown (by item, by daypart).")

@@ -111,3 +111,14 @@ def test_ask_without_router_uses_rule_based(metrics):
     no_keys = build_router({"anthropic": None}, "anthropic:claude-sonnet-5-5")
     b = ask("net sales by weekday", metrics, p, date(2024, 9, 1), date(2026, 8, 31), 7, router=no_keys)
     assert b.text == a.text  # no usable provider: same answer, no "unavailable" note
+
+
+def test_frames_survive_the_csv_transport_exactly(dataset):
+    """What the API's /data/{kind}.csv sends is rebuilt into identical frames (types and every number)."""
+    from services.dataset import ITEM_FRAME, TX_FRAME, frame_from_csv, frame_to_csv
+    for kind, df, cols in (("transactions", dataset["tx"], TX_FRAME), ("items", dataset["items"], ITEM_FRAME)):
+        back = frame_from_csv(frame_to_csv(df, kind), kind)
+        expected = df[cols + ["Hour", "Daypart", "Day"]].reset_index(drop=True)
+        pd.testing.assert_frame_equal(back, expected, check_dtype=False)
+        assert back["Date"].dtype.kind == "M" and back["Net Sales"].sum() == expected["Net Sales"].sum()
+    assert frame_from_csv(frame_to_csv(pd.DataFrame(), "items"), "items").empty

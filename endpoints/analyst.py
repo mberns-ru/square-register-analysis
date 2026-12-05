@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -24,7 +23,8 @@ models_router = APIRouter(tags=["analyst"])
 
 def llm_router() -> LLMRouter:
     """Same routing as the app (keys and model overrides from the environment)."""
-    return from_settings(os.environ.get, config.LLM_DEFAULT, config.LLM_FALLBACKS, config.LLM_CHOICES)
+    s = config.get_settings()
+    return from_settings(s.lookup, s.llm_default, s.llm_fallbacks, s.llm_choices)
 
 
 @router.post("/ask", response_model=AnswerOut)
@@ -37,9 +37,11 @@ def ask_question(body: AskRequest, ds: dict = Depends(business_data), access: Ac
     if lo is None:
         return AnswerOut(text="There's no sales data yet. Upload your Square exports first.", calls=[], engine="none")
     end = min(body.end or hi, hi)  # default range: as the app's (the last DEFAULT_RANGE_DAYS days of data)
-    start = max(body.start or end - timedelta(days=config.DEFAULT_RANGE_DAYS - 1), lo)
+    start = max(body.start or end - timedelta(days=config.get_settings().default_range_days - 1), lo)
     default = Period(start, end, range_label(start, end))
-    answer = ask(body.question, Metrics(ds["tx"], ds["items"]), default, lo, hi, 7, router=llms, provider=body.provider)
+    history = [t.model_dump() for t in body.history]
+    answer = ask(body.question, Metrics(ds["tx"], ds["items"]), default, lo, hi, 7, history, router=llms,
+                 provider=body.provider)
     log_question(access.client, access.business_id, body.question, answer)
     return AnswerOut.from_answer(answer)
 

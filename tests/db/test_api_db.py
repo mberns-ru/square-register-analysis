@@ -251,7 +251,7 @@ def test_analyst_models_and_choosing_one(api, people, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-o")
     monkeypatch.setitem(sys.modules, "openai", FakeOpenAI([oa_reply("from OpenAI")]).module)
     routes = [m["route"] for m in api.client.get("/api/analyst/models", headers=h).json()]
-    openai_route = next(r for r in config.LLM_CHOICES if r.startswith("openai:"))
+    openai_route = next(r for r in config.get_settings().llm_choices if r.startswith("openai:"))
     assert routes == [openai_route]
     r = api.client.post(f"{base}/analyst/ask", headers=h, json={"question": "How was July?", "provider": openai_route})
     assert r.status_code == 200 and r.json()["text"] == "from OpenAI"

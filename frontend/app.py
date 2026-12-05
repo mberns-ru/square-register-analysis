@@ -34,7 +34,7 @@ from frontend.views import analyst, expenses, forecast, items, legal, login, ove
 import config  # noqa: E402
 from utils.logging import configure as configure_logging  # noqa: E402
 
-configure_logging(config.LOG_LEVEL)
+configure_logging(config.get_settings().log_level)
 settings.apply_query_params()  # ?theme=ocean etc. in the URL
 T.inject()
 

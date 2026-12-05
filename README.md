@@ -125,6 +125,19 @@ row-level security filters every query, so it shows exactly what the app would. 
 404, an action your role can't do answers 403. Settings (CORS origins, cache time, upload limit) are in
 `config.py`.
 
+**The Streamlit app through the API.** Set `API_URL` (e.g. `http://127.0.0.1:8000`) and the app stops talking to
+Supabase itself: sign-in, uploads, expenses, the analyst and team management all go through the API, and the pages
+are drawn from the business's rows fetched from `GET /api/businesses/{id}/data/{transactions|items}.csv`. Without
+`API_URL` the app calls the services directly (with Supabase keys) or runs in local mode (without).
+
+### Configuration
+
+All settings live in [`config.py`](config.py) and are read from environment variables (upper-case names such as
+`SUPABASE_URL`, `LLM_DEFAULT`, `FORECAST_DEFAULT`), then from `.streamlit/secrets.toml`, then the defaults there.
+Streamlit Community Cloud's Secrets work as they are. Lists take commas or JSON (`LLM_FALLBACKS=anthropic:a,openai:b`).
+A wrong value (an unknown forecast model, a malformed model route) stops the app at start-up with a message naming
+the setting.
+
 ### Optional: turn on Claude
 
 Without an API key, the AI analyst uses a built-in rule-based planner and expense capture uses a text parser.

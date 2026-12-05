@@ -179,3 +179,31 @@ def load_business_dataset(client, business_id: str) -> dict:
             "items_report": _report("items", history, items),
             "daily": daily_table(tx) if not tx.empty else pd.DataFrame()}
 
+
+
+# Sending loaded data over HTTP --------------------------------------------------------------------
+_FRAMES = {"transactions": TX_FRAME, "items": ITEM_FRAME}
+_NUMERIC = set(MONEY_COLS) | {"Qty", "Gross Sales", "Discounts", "Net Sales", "Tax"}
+
+
+def frame_to_csv(df: pd.DataFrame, kind: str) -> str:
+    """A loaded transactions/items frame as CSV (derived columns are rebuilt on the other side). Floats are
+    written at full precision, so frame_from_csv() gives back exactly the same numbers."""
+    if df.empty:
+        return ",".join(_FRAMES[kind]) + "\n"
+    out = df[_FRAMES[kind]].copy()
+    out["Date"] = out["Date"].dt.strftime("%Y-%m-%d")
+    return out.to_csv(index=False)
+
+
+def frame_from_csv(text: str, kind: str) -> pd.DataFrame:
+    import io
+    cols = _FRAMES[kind]
+    df = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
+    if df.empty:
+        return pd.DataFrame()
+    for c in cols:
+        if c in _NUMERIC:
+            df[c] = df[c].astype(float)
+    df["Date"] = pd.to_datetime(df["Date"])
+    return _finish(df[cols])

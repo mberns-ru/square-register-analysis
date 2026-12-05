@@ -35,8 +35,8 @@ def test_picker_chooses_who_answers(app_with_data):
     import config
     at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
     picker = at.selectbox(key="analyst_model")
-    assert picker.options[0].startswith("Claude") and len(picker.options) == 1 + len(config.LLM_CHOICES)
-    openai_route = next(r for r in config.LLM_CHOICES if r.startswith("openai:"))
+    assert picker.options[0].startswith("Claude") and len(picker.options) == 1 + len(config.get_settings().llm_choices)
+    openai_route = next(r for r in config.get_settings().llm_choices if r.startswith("openai:"))
     picker.set_value(openai_route).run()
     at.chat_input(key="analyst_input").set_value("How was July?").run()
     assert not at.exception, [e.value for e in at.exception]

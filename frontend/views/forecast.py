@@ -21,7 +21,7 @@ def render(ctx: Ctx) -> None:
     origin = s.index.max()
     c1, c2 = st.columns([2.2, 1.5], vertical_alignment="bottom")
     names = list(FORECASTERS)
-    model = c1.selectbox("Model", names, index=names.index(config.FORECAST_DEFAULT), key="fc_model",
+    model = c1.selectbox("Model", names, index=names.index(config.get_settings().forecast_default), key="fc_model",
                          format_func=lambda n: n.replace("_", " ").capitalize(),
                          help="How the forecast is made. The Compare models card below scores each one on your data.")
     horizon = c2.segmented_control("Horizon", [14, 30, 60, 90], default=30, format_func=lambda x: f"{x} days",

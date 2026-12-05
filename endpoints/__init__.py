@@ -8,4 +8,5 @@ api_router = APIRouter(prefix="/api")
 for module in (auth, users, uploads, overview, items, expenses, refunds, forecast, seasonality, reports, analyst):
     api_router.include_router(module.router)
 api_router.include_router(forecast.meta_router)
+api_router.include_router(uploads.data_router)
 api_router.include_router(analyst.models_router)

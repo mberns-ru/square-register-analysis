@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import os
+
+# One thread per native math library (OpenMP for scikit-learn, OpenBLAS for numpy/scipy). Their thread pools inside
+# Streamlit's test threads have hung test runs on macOS; set before numpy is imported.
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 from datetime import date
 from pathlib import Path
 
@@ -48,3 +55,16 @@ def ctx(dataset):
 def metrics(dataset):
     from services.metrics import Metrics
     return Metrics(dataset["tx"], dataset["items"])
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_real_secrets(tmp_path_factory):
+    """Tests never read a developer's real .streamlit/secrets.toml (it would turn accounts and AI on)."""
+    import os
+    old = os.environ.get("DATABASED_SECRETS_FILE")
+    os.environ["DATABASED_SECRETS_FILE"] = str(tmp_path_factory.mktemp("secrets") / "none.toml")
+    yield
+    if old is None:
+        os.environ.pop("DATABASED_SECRETS_FILE", None)
+    else:
+        os.environ["DATABASED_SECRETS_FILE"] = old

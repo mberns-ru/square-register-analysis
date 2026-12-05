@@ -204,3 +204,7 @@ def saved(postgrest_url, db_url, data_dir):
     client = api_client(postgrest_url, owner)
     results = dataset.save_uploads(client, bid, sources(data_dir, "transactions"), sources(data_dir, "items"))
     return {"client": client, "business_id": bid, "owner": owner, "results": results}
+
+
+# The API fixture (TestClient -> endpoints -> PostgREST), shared by test_api_db.py and test_api_mode.py
+from tests.db.test_api_db import api  # noqa: E402,F401

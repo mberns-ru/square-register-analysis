@@ -7,7 +7,6 @@ query runs as that user, so row-level security applies to the API exactly as to 
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 from dataclasses import dataclass
@@ -23,8 +22,8 @@ from utils.security import EDITOR_ROLES
 
 
 def supabase_settings() -> tuple[str, str]:
-    url = os.environ.get("SUPABASE_URL") or config.SUPABASE_URL
-    key = os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("SUPABASE_KEY") or config.SUPABASE_ANON_KEY
+    s = config.get_settings()
+    url, key = s.supabase_url, s.supabase_anon_key
     if not url or not key:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                             "Accounts aren't configured on this server (set SUPABASE_URL and SUPABASE_ANON_KEY).")
@@ -133,7 +132,7 @@ def business_data(access: Access = Depends(business_access)) -> dict:
     now = time.monotonic()
     with _LOCK:
         hit = _CACHE.get(access.business_id)
-    if hit and now - hit[0] < config.DATASET_CACHE_SECONDS:
+    if hit and now - hit[0] < config.get_settings().dataset_cache_seconds:
         return hit[1]
     ds = dataset.load_business_dataset(access.client, access.business_id)
     with _LOCK:
@@ -150,7 +149,7 @@ def context(ds: dict = Depends(business_data),
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No sales data yet. Upload your Square exports first.")
     lo, hi = rng
     end = end or hi
-    start = start or max(lo, end - timedelta(days=config.DEFAULT_RANGE_DAYS - 1))
+    start = start or max(lo, end - timedelta(days=config.get_settings().default_range_days - 1))
     if start > end:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "start must be on or before end.")
     return make_ctx(ds, start, end, window)
