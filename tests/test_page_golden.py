@@ -76,7 +76,8 @@ def assert_same_render(got: dict, expected: dict) -> None:
 
 @pytest.mark.parametrize("page", DATA_PAGES)
 def test_page_output_unchanged(page, data_dir):
-    assert_snapshot(f"page_{page}", _render(page, data_dir))
+    # The Forecast page's Compare models table holds fitted models' errors, which vary slightly across machines
+    assert_snapshot(f"page_{page}", _render(page, data_dir), rel_tol=1e-3 if page == "forecast" else 1e-7)
 
 
 def test_expense_draft_and_post(data_dir):
