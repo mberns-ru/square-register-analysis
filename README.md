@@ -418,6 +418,13 @@ assets/, docs/          logo, screenshots, legal pages
 - Multi-location and multi-business support
 - Benchmarking against similar cafes
 
+## Deploying
+
+See [DEPLOY.md](DEPLOY.md): applying the database migrations, the Streamlit Cloud settings, and hosting the API
+(a [`Dockerfile`](Dockerfile) and a Render blueprint, [`render.yaml`](render.yaml), are included). Every push runs the
+whole test suite, including the database and API tests, in GitHub Actions ([`.github/workflows/tests.yml`](.github/workflows/tests.yml))
+and checks that the API image builds and answers `/health`.
+
 ## Privacy and terms
 
 The [Privacy Policy](docs/legal/privacy.md) and [Terms of Service](docs/legal/terms.md) are also public pages in the

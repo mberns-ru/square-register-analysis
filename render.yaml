@@ -1,0 +1,22 @@
+# Render blueprint for the API (https://render.com/docs/blueprint-spec). Secrets are entered in Render's
+# dashboard (sync: false), never committed.
+services:
+  - type: web
+    name: square-register-analysis-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://squareanalysis.streamlit.app
+      - key: LOG_LEVEL
+        value: INFO

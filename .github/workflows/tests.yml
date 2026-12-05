@@ -1,0 +1,60 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # One native thread per library: keeps runs predictable on shared CI machines.
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: PostgreSQL (for tests/db)
+        run: |
+          if ! ls -d /usr/lib/postgresql/*/bin >/dev/null 2>&1; then
+            sudo apt-get update -q && sudo apt-get install -y -q postgresql
+          fi
+          echo "PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" >> "$GITHUB_ENV"
+
+      - name: PostgREST (Supabase's Data API, for tests/db)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo PostgREST/postgrest --pattern '*linux-static-x*64.tar.xz' --dir /tmp/postgrest
+          tar -xJf /tmp/postgrest/*.tar.xz -C /tmp/postgrest
+          sudo install /tmp/postgrest/postgrest /usr/local/bin/postgrest
+          postgrest --version
+
+      - name: Install
+        run: pip install -r requirements-dev.txt
+
+      - name: Tests
+        run: pytest -q -p no:cacheprovider
+
+  api-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the API image
+        run: docker build -t square-register-analysis-api .
+      - name: Start it and check /health
+        run: |
+          docker run -d --name api -p 8000:8000 square-register-analysis-api
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/health && exit 0; sleep 1; done
+          docker logs api; exit 1
