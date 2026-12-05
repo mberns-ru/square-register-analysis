@@ -38,7 +38,7 @@ from utils.logging import configure as configure_logging  # noqa: E402
 
 configure_logging(config.get_settings().log_level)
 settings.apply_query_params()  # ?theme=ocean etc. in the URL
-i18n.apply_query_param()  # ?lang=fr|zh
+i18n.apply_query_param()  # ?lang=<code>, e.g. ?lang=es
 T.inject()
 
 # Public pages: readable without signing in.

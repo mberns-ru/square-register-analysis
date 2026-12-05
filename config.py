@@ -22,7 +22,7 @@ from pydantic_settings import (BaseSettings, NoDecode, PydanticBaseSettingsSourc
                                TomlConfigSettingsSource)
 
 ROOT = Path(__file__).resolve().parent
-LANGUAGES = ("en", "fr", "zh")
+LANGUAGES = ("en", "es", "fr", "de", "pt", "hi", "zh", "ja", "ko")  # see frontend/i18n.py
 
 
 def secrets_file() -> Path:
@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     max_receipt_mb: int = Field(10, gt=0, le=50)
 
     # Language and logging
-    default_language: Literal["en", "fr", "zh"] = "en"
+    default_language: Literal["en", "es", "fr", "de", "pt", "hi", "zh", "ja", "ko"] = "en"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     @classmethod

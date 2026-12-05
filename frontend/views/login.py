@@ -215,11 +215,13 @@ def sidebar_account() -> None:
             initials = "".join(w[0] for w in (acct.full_name or acct.email).split()[:2]).upper()
             biz = session.current_business()
             st.markdown(
-                f'<div style="display:flex;align-items:center;gap:10px">'
-                f'<div style="width:34px;height:34px;border-radius:50%;background:#fff;color:{T.INDIGO};'
+                f'<div class="sb-who">'
+                f'<div style="flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#fff;color:{T.INDIGO};'
                 f'font-weight:600;display:flex;align-items:center;justify-content:center;font-size:.8rem">{T.esc(initials)}</div>'
-                f'<div style="line-height:1.2;overflow:hidden"><div style="font-weight:600;font-size:.88rem">'
-                f'{T.esc(acct.full_name or acct.email)}</div><div style="font-size:.72rem;opacity:.8">'
+                f'<div style="line-height:1.25;min-width:0"><div style="font-weight:600;font-size:.88rem;'
+                f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+                f'{T.esc(acct.full_name or acct.email)}</div><div style="font-size:.72rem;opacity:.8;'
+                f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">'
                 f'{T.esc(biz["name"]) if biz else "No business yet"}{" · " + biz["role"] if biz else ""}</div></div></div>',
                 unsafe_allow_html=True)
             if len(acct.businesses) > 1:

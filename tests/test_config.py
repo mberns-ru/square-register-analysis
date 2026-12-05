@@ -53,7 +53,7 @@ def test_lists_accept_commas_or_json(clean, raw):
 @pytest.mark.parametrize("name, value, msg", [
     ("LLM_DEFAULT", "claude", "provider:model"), ("LLM_CHOICES", "openai", "provider:model"),
     ("FORECAST_DEFAULT", "prophet", "FORECAST_DEFAULT must be one of"), ("LOG_LEVEL", "LOUD", "log_level"),
-    ("MAX_UPLOAD_MB", "0", "max_upload_mb"), ("DEFAULT_LANGUAGE", "de", "default_language"),
+    ("MAX_UPLOAD_MB", "0", "max_upload_mb"), ("DEFAULT_LANGUAGE", "xx", "default_language"),
 ])
 def test_bad_values_fail_clearly(clean, name, value, msg):
     clean.setenv(name, value)

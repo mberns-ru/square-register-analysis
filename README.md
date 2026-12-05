@@ -132,10 +132,29 @@ are drawn from the business's rows fetched from `GET /api/businesses/{id}/data/{
 
 ### Languages
 
-The app speaks English, French and Simplified Chinese: pick one on the **Settings** page or add `?lang=fr` / `?lang=zh`
-to the address (`DEFAULT_LANGUAGE` sets the default). Page titles, cards, buttons and labels are translated, and money
-follows the language's conventions (`1 234 $US`, `US$1,234`); amounts stay in US dollars. Sentences built around
-numbers (e.g. "Forecast net sales, next 30 days") and the AI analyst's answers are still English.
+The app speaks nine languages. Pick one on the **Settings** page or add `?lang=<code>` to the address
+(`DEFAULT_LANGUAGE` sets the default):
+
+| Code | Language | Money |
+| --- | --- | --- |
+| `en` | English | `$1,234` |
+| `es` | Spanish | `$1,234` (US Spanish) |
+| `fr` | French | `1 234 $US` |
+| `de` | German | `1.234 $` |
+| `pt` | Portuguese (Brazil) | `US$ 1.234` |
+| `hi` | Hindi | `$12,34,567` (lakh grouping) |
+| `zh` | Simplified Chinese | `US$1,234` |
+| `ja` | Japanese | `$1,234` |
+| `ko` | Korean | `US$1,234` |
+
+Page titles, cards, buttons and labels are translated, and money follows the language's conventions; amounts stay in
+US dollars. Sentences built around numbers (e.g. "Forecast net sales, next 30 days") and the AI analyst's answers are
+still English.
+
+Each language is one file in [`frontend/translations/`](frontend/translations), mapping the English text passed to
+`t()` to its translation. To add a language, add its code to `LANGUAGES` in `config.py`, a row to `LANGUAGES` and
+`LOCALES` in `frontend/i18n.py`, and a translations file; `tests/test_i18n.py` checks the file has every label.
+Translations other than French and Chinese haven't been reviewed by a native speaker yet.
 
 French Square exports are read too: French column names and values are mapped to the English ones, amounts like
 `1 234,50 $US` and dates like `31/07/2026` are understood. The French column names in `services/ingestion.py`
@@ -394,7 +413,8 @@ frontend/               Streamlit UI
   theme.py              colors, CSS, Plotly template, card helpers
   session.py            per-session state: dataset cache, account, business, expense book, language
   backend.py            DirectBackend (services + Supabase) or ApiBackend (the FastAPI backend, when API_URL is set)
-  i18n.py               English / French / Simplified Chinese: t(), the catalog, money by locale
+  i18n.py               the app's language: t(), the language list, money by locale
+  translations/         one file per language (es, fr, de, pt, hi, zh, ja, ko): English text -> translation
   views/                one module per page
 supabase/migrations/    SQL schema: tables, views, row-level security
 tests/                  pytest: snapshots, page renders, the app, the API and the database (tests/db)

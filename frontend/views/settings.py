@@ -60,7 +60,7 @@ def render(ctx=None) -> None:
     cur = T.scheme()
 
     with st.container(key="card_language"):
-        T.card_header(t("Language"), "English · Français · 中文（简体）")
+        T.card_header(t("Language"), " · ".join(i18n.LANGUAGES.values()))
         codes = list(i18n.LANGUAGES)
         choice = st.selectbox(t("Language"), codes, index=codes.index(i18n.lang()), format_func=i18n.LANGUAGES.get,
                               key="lang_pick", label_visibility="collapsed")

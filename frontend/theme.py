@@ -155,7 +155,11 @@ div[class*="st-key-ans_"] .stPlotlyChart .main-svg {{ background: transparent !i
 section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{
   background: rgba(255,255,255,.14) !important; border: 1px solid {SB_LINE} !important; }}
 section[data-testid="stSidebar"] .stButton > button[kind="secondary"] * {{ color: {SB_TEXT} !important; }}
-div.st-key-sb_account {{ background: rgba(255,255,255,.10); border: 1px solid {SB_LINE}; border-radius: 14px; padding: 12px; }}
+div.st-key-sb_account {{ background: rgba(255,255,255,.10); border: 1px solid {SB_LINE}; border-radius: 14px;
+                         padding: 14px; gap: 12px; }}
+div.st-key-sb_account .sb-who {{ display: flex; align-items: center; gap: 12px; padding: 0 4px; }}
+/* Streamlit pulls markdown up by 1rem to cancel a paragraph's margin; this row has none, so undo it */
+div.st-key-sb_account [data-testid="stMarkdownContainer"]:has(.sb-who) {{ margin-bottom: 0; }}
 .or-divider {{ display: flex; align-items: center; gap: 10px; color: {MUTED}; font-size: .74rem; margin: 14px 0 4px 0; }}
 .or-divider::before, .or-divider::after {{ content: ""; flex: 1; height: 1px; background: {LINE}; }}
 div.st-key-card_auth {{ padding: 30px 32px 24px 32px; min-height: 560px; }}

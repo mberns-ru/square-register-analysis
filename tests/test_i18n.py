@@ -1,5 +1,5 @@
-"""French and Simplified Chinese: the catalog is complete, every page renders in each language, money follows the
-locale, and French-format Square exports load to the same numbers as English ones."""
+"""Every language: the catalog is complete, every page renders in each language, money follows the locale, and
+French-format Square exports load to the same numbers as English ones."""
 
 from __future__ import annotations
 
@@ -10,10 +10,15 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import config
 from frontend import i18n
 from tests.test_app_smoke import ROOT, TIMEOUT, _page_script
 
 PAGES = ["overview", "items", "expenses", "refunds", "forecast", "seasonality", "reports", "settings"]
+OTHER = [c for c in i18n.LANGUAGES if c != "en"]
+
+# Characters a translation must contain (Japanese: kana or kanji), so a file still in English or the wrong script is caught
+SCRIPT = {"zh": ("\u4e00", "\u9fff"), "ja": ("\u3040", "\u9fff"), "ko": ("\uac00", "\ud7a3"), "hi": ("\u0900", "\u097f")}
 
 
 def _t_literals() -> set[str]:
@@ -26,16 +31,29 @@ def _t_literals() -> set[str]:
     return out
 
 
-def test_every_translated_string_is_in_the_catalog_in_both_languages():
+def test_languages_agree_everywhere():
+    assert list(i18n.LANGUAGES) == list(config.LANGUAGES) and set(i18n.LOCALES) == set(config.LANGUAGES)
+    assert set(i18n.CATALOG) == set(OTHER)
+
+
+@pytest.mark.parametrize("code", OTHER)
+def test_every_translated_string_is_in_the_catalog(code):
     used = _t_literals()
     assert len(used) > 150
-    assert used - set(i18n.CATALOG) == set()
-    for en, (fr, zh) in i18n.CATALOG.items():
-        assert fr.strip() and zh.strip(), en
-        assert any("一" <= ch <= "鿿" for ch in zh) or zh.startswith("**"), (en, zh)  # really Chinese
+    strings = i18n.CATALOG[code]
+    assert used - set(strings) == set(), "missing"
+    assert set(strings) - used == set(), "no longer used by the app"
+    for en, text in strings.items():
+        assert text.strip(), en
+        assert text.startswith("**") == en.startswith("**"), en  # markdown kept
+        if code in SCRIPT:
+            lo, hi = SCRIPT[code]
+            assert any(lo <= ch <= hi for ch in text) or en.startswith("**"), (en, text)
 
 
-@pytest.mark.parametrize("code, expected", [("en", "Net sales"), ("fr", "Ventes nettes"), ("zh", "净销售额")])
+@pytest.mark.parametrize("code, expected", [("en", "Net sales"), ("es", "Ventas netas"), ("fr", "Ventes nettes"),
+                                            ("de", "Nettoumsatz"), ("pt", "Vendas líquidas"), ("hi", "शुद्ध बिक्री"),
+                                            ("zh", "净销售额"), ("ja", "純売上"), ("ko", "순매출")])
 def test_t(monkeypatch, code, expected):
     monkeypatch.setattr(i18n, "lang", lambda: code)
     assert i18n.t("Net sales") == expected
@@ -43,15 +61,26 @@ def test_t(monkeypatch, code, expected):
 
 
 @pytest.mark.parametrize("code, d0, d2", [("en", "$1,235", "$1,234.56"),
+                                          ("es", "$1,235", "$1,234.56"),
                                           ("fr", "1\u202f235\xa0$US", "1\u202f234,56\xa0$US"),
-                                          ("zh", "US$1,235", "US$1,234.56")])
+                                          ("de", "1.235\xa0$", "1.234,56\xa0$"),
+                                          ("pt", "US$\xa01.235", "US$\xa01.234,56"),
+                                          ("hi", "$1,235", "$1,234.56"),
+                                          ("zh", "US$1,235", "US$1,234.56"),
+                                          ("ja", "$1,235", "$1,234.56"),
+                                          ("ko", "US$1,235", "US$1,234.56")])
 def test_money_by_language(monkeypatch, code, d0, d2):
     monkeypatch.setattr(i18n, "lang", lambda: code)
     assert (i18n.money(1234.56), i18n.money(1234.56, 2)) == (d0, d2)
     assert i18n.money(None) == "–"
 
 
-@pytest.mark.parametrize("code", ["fr", "zh"])
+def test_hindi_groups_by_lakh(monkeypatch):
+    monkeypatch.setattr(i18n, "lang", lambda: "hi")
+    assert i18n.money(1234567) == "$12,34,567"
+
+
+@pytest.mark.parametrize("code", OTHER)
 @pytest.mark.parametrize("page", PAGES)
 def test_every_page_renders_in_each_language(data_dir, page, code):
     at = AppTest.from_function(_page_script, args=(page, str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
@@ -60,7 +89,7 @@ def test_every_page_renders_in_each_language(data_dir, page, code):
     assert not at.exception, [e.value for e in at.exception]
     title = {"overview": "Overview", "items": "Item performance", "expenses": "Expenses", "refunds": "Refunds",
              "forecast": "Forecast", "seasonality": "Seasonality", "reports": "Reports", "settings": "Settings"}[page]
-    translated = i18n.CATALOG[title][1 if code == "zh" else 0]
+    translated = i18n.CATALOG[code][title]
     assert any(f"<h1>{translated}</h1>" in m.value.replace("&#x27;", "'") for m in at.markdown), translated
 
 
