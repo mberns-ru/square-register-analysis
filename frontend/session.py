@@ -242,6 +242,20 @@ def answer(question: str, metrics, period, data_min, data_max, window: int, hist
                provider=provider)
 
 
+# Receipts -----------------------------------------------------------------------------------
+def can_store_receipts() -> bool:
+    """Receipt files can be kept with expenses: signed in to a business, and storage reachable."""
+    return using_database() and backend().can_store_receipts()
+
+
+def store_receipt(name: str, data: bytes, content_type: str) -> str:
+    return backend().store_receipt(business_id(), name, data, content_type)
+
+
+def receipt_url(path: str) -> str:
+    return backend().receipt_url(business_id(), path)
+
+
 # Expenses -----------------------------------------------------------------------------------
 def expense_book() -> pd.DataFrame:
     """This session's expense book: the business's saved book when signed in, else created empty on first use."""

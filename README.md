@@ -394,8 +394,9 @@ assets/, docs/          logo, screenshots, legal pages
   local events, weather or academic calendars.
 - Signed in, uploads, expenses and analyst questions are saved to your business. In local mode (no Supabase keys)
   they live only in the browser session: download expenses as CSV to keep them.
-- Receipt files aren't stored yet, so receipt-backed expenses are saved as Confirmed, with the receipt's file name in
-  the description.
+- Receipts attached to an expense (signed in) are stored in a private Supabase Storage bucket, `receipts`, one folder
+  per business (images or PDFs up to `MAX_RECEIPT_MB`, default 10 MB), and removed when their expense is. In local mode
+  there's nowhere to keep the file, so such expenses keep only the file name and are saved as Confirmed.
 
 ## Roadmap
 

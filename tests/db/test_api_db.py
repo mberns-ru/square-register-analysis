@@ -6,6 +6,7 @@ on the original CSVs, so the API is shown to report what the app reports."""
 
 from __future__ import annotations
 
+import sys
 import uuid
 from types import SimpleNamespace
 
@@ -50,14 +51,23 @@ def api(monkeypatch, postgrest_url):
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.co")
     monkeypatch.setenv("SUPABASE_ANON_KEY", "sb_publishable_fake")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    from tests.fake_supabase import FakeStorage
+    storage = FakeStorage()
+    monkeypatch.setattr(sys.modules[__name__], "STORAGE", storage)
     monkeypatch.setattr(deps, "make_user_client", lambda token: _token_client(postgrest_url, token))
     monkeypatch.setattr(deps, "make_public_client", public)
-    return SimpleNamespace(client=TestClient(main.create_app()), backend=backend, url=postgrest_url)
+    return SimpleNamespace(client=TestClient(main.create_app()), backend=backend, url=postgrest_url, storage=storage)
+
+
+STORAGE = None  # the FakeStorage of the running test (set by the `api` fixture)
 
 
 def _token_client(url, token):
     from postgrest import SyncPostgrestClient
-    return SyncPostgrestClient(url, headers={"Authorization": f"Bearer {token}"})
+    client = SyncPostgrestClient(url, headers={"Authorization": f"Bearer {token}"})
+    if STORAGE is not None:
+        client.storage = STORAGE
+    return client
 
 
 def bearer(uid):

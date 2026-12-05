@@ -62,6 +62,19 @@ class DirectBackend:
     def save_book(self, bid, book) -> None:
         expense_svc.save_book(self.client, bid, book)
 
+    # receipts
+    def can_store_receipts(self) -> bool:
+        from services import receipts
+        return receipts.available(self.client)
+
+    def store_receipt(self, bid, name, data, content_type) -> str:
+        from services import receipts
+        return receipts.store(self.client, bid, name, data, content_type)
+
+    def receipt_url(self, bid, path) -> str:
+        from services import receipts
+        return receipts.view_url(self.client, bid, path)
+
     # analyst: answered in the app (ask() with the app's router); questions are logged here
     def log_question(self, bid, question, answer) -> None:
         from services.analyst.service import log_question
@@ -217,6 +230,17 @@ class ApiBackend:
         from models.schemas import ExpenseIn
         rows = [ExpenseIn.from_book_row(r).model_dump(mode="json") for r in expense_svc.complete_rows(book)]
         self._send("PUT", f"/businesses/{bid}/expenses", json=rows)
+
+    # receipts
+    def can_store_receipts(self) -> bool:
+        return True
+
+    def store_receipt(self, bid, name, data, content_type) -> str:
+        files = {"file": (name, data, content_type)}
+        return self._send("POST", f"/businesses/{bid}/expenses/receipts", files=files).json()["path"]
+
+    def receipt_url(self, bid, path) -> str:
+        return self._send("GET", f"/businesses/{bid}/expenses/receipts/url", params={"path": path}).json()["url"]
 
     # analyst: answered by the API (its keys, its router); it logs the question itself
     def ask(self, bid, question, start, end, history, provider) -> Answer:

@@ -21,11 +21,13 @@ def _set_book(book: pd.DataFrame) -> None:
         st.session_state.exp_save_error = err
 
 
-def _start_draft(d: dict, doc_name: str | None = None) -> None:
+def _start_draft(d: dict, doc_name: str | None = None, doc_bytes: bytes | None = None,
+                 doc_type: str | None = None) -> None:
     lines = svc.draft_lines(d.get("lines"))
     st.session_state.draft = {
         "vendor": d.get("vendor") or "", "date": pd.to_datetime(d.get("date"), errors="coerce"),
         "stated_total": d.get("stated_total"), "lines": lines, "doc": doc_name, "text": d.get("text", ""),
+        "doc_bytes": doc_bytes, "doc_type": doc_type,
     }
 
 
@@ -59,7 +61,8 @@ def _capture_panel(ctx: Ctx) -> None:
                 st.session_state.exp_chat.append(("assistant", f"Claude couldn't read that ({e}); using the built-in parser."))
         if d is None:
             d = draft_from_text(text, session.expense_book()) if text.strip() else {"lines": [], "vendor": "", "stated_total": None}
-        _start_draft(d, receipt.name if receipt is not None else None)
+        _start_draft(d, receipt.name if receipt is not None else None,
+                     receipt.getvalue() if receipt is not None else None, receipt.type if receipt is not None else None)
         lines = st.session_state.draft["lines"]
         need = lines["Unit price"].isna().sum()
         hist = (lines["Source"] == "last invoice").sum()
@@ -111,8 +114,14 @@ def _draft_panel() -> None:
                             disabled=not issues or not session.can_edit(),
                             help="Posts as Estimated, using the stated total for any gap")
     if b1.button("Confirm and post", width="stretch", disabled=bool(issues) or not session.can_edit()) or post_anyway:
+        receipt_path = None
+        if d.get("doc_bytes") and session.can_store_receipts():  # keep the file itself with the expense
+            try:
+                receipt_path = session.store_receipt(d["doc"], d["doc_bytes"], d.get("doc_type") or "")
+            except Exception as e:  # noqa: BLE001
+                st.session_state.exp_save_error = f"The expense was posted, but its receipt wasn't stored: {e}"
         rows = svc.post_draft(lines, d["vendor"], d["date"].date(), status, gap, estimated=post_anyway,
-                              document=d.get("doc"))
+                              document=d.get("doc"), receipt_path=receipt_path)
         if rows:
             _set_book(pd.concat([session.expense_book(), pd.DataFrame(rows)], ignore_index=True))
             st.session_state.exp_chat.append(("assistant", f"Posted {len(rows)} line(s) to the books, "
@@ -172,9 +181,21 @@ def render(ctx: Ctx) -> None:
                                     "Start Date": st.column_config.DateColumn(),
                                     "End Date": st.column_config.DateColumn(),
                                     "Status": st.column_config.SelectboxColumn(options=STATUSES, required=True),
+                                    "Receipt": st.column_config.TextColumn(
+                                        disabled=True, help="Stored receipt file (open it below)"),
                                 })
         if not edited.equals(exp):
             _set_book(edited)
+        stored = exp[exp["Receipt"].notna()] if session.can_store_receipts() else exp.iloc[0:0]
+        if not stored.empty:
+            r1, r2 = st.columns([3, 1], vertical_alignment="bottom")
+            labels = {p: f"{desc} ({amt:,.2f})" for p, desc, amt in
+                      zip(stored["Receipt"], stored["Description"], stored["Amount"])}
+            pick = r1.selectbox("Receipts", list(labels), format_func=labels.get, key="exp_receipt")
+            try:
+                r2.link_button("Open receipt", session.receipt_url(pick), width="stretch")
+            except Exception as e:  # noqa: BLE001
+                r2.caption(f"Can't open it: {e}")
         d1, d2 = st.columns([1, 1])
         d1.download_button("Download expenses CSV", to_csv_bytes(edited), "expenses.csv", "text/csv",
                            width="stretch")

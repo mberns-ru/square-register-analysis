@@ -131,3 +131,39 @@ class FakeClient:
 
     def schema(self, _name):
         return self
+
+
+class FakeStorage:
+    """In-memory stand-in for supabase-py's Storage client (who may do what is enforced by Storage's row-level
+    security, which tests/db/test_receipts_policies.py checks in SQL)."""
+
+    def __init__(self):
+        self.files: dict[tuple[str, str], tuple[bytes, str]] = {}
+
+    def from_(self, bucket):
+        return _FakeBucket(self, bucket)
+
+
+class _FakeBucket:
+    def __init__(self, storage, bucket):
+        self.s, self.bucket = storage, bucket
+
+    def upload(self, path, file, file_options=None):
+        if (self.bucket, path) in self.s.files:
+            raise Exception("The resource already exists")
+        self.s.files[(self.bucket, path)] = (file, (file_options or {}).get("content-type", ""))
+        return {"path": path}
+
+    def create_signed_url(self, path, expires_in, options=None):
+        if (self.bucket, path) not in self.s.files:
+            raise Exception("Object not found")
+        return {"signedURL": f"https://storage.test/{self.bucket}/{path}?expires={expires_in}"}
+
+    def list(self, path=None, options=None):
+        prefix = f"{path}/"
+        return [{"name": p[len(prefix):]} for b, p in self.s.files if b == self.bucket and p.startswith(prefix)]
+
+    def remove(self, paths):
+        for p in paths:
+            self.s.files.pop((self.bucket, p), None)
+        return [{"name": p} for p in paths]

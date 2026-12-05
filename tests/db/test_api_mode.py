@@ -101,8 +101,7 @@ def _api_page(page: str, email: str, password: str, root: str, upload_dir: str =
     T.inject()
     if page == "upload_only":
         return
-    ctx = build_ctx(ds, *LAST_90) if not ds["tx"].empty else None
-    importlib.import_module(f"frontend.views.{page}").render(ctx)
+    importlib.import_module(f"frontend.views.{page}").render(build_ctx(ds, *LAST_90))  # works with no data too
 
 
 @pytest.fixture

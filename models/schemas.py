@@ -446,18 +446,19 @@ class ExpenseIn(BaseModel):
     start_date: date
     end_date: date | None = None
     status: ExpenseStatus = "Estimated"
+    receipt: str | None = None  # stored receipt path (<business_id>/...), from POST .../expenses/receipts
 
     def to_book_row(self) -> dict:
         return {"Category": self.category, "Description": self.description, "Vendor": self.vendor,
                 "Amount": self.amount, "Frequency": self.frequency, "Start Date": self.start_date,
-                "End Date": self.end_date, "Status": self.status}
+                "End Date": self.end_date, "Status": self.status, "Receipt": self.receipt}
 
     @classmethod
     def from_book_row(cls, r: dict) -> "ExpenseIn":
         r = {k: _clean(v) for k, v in r.items()}
         return cls(category=r["Category"] or "Other", description=r["Description"] or "", vendor=r["Vendor"] or "",
                    amount=r["Amount"], frequency=r["Frequency"], start_date=r["Start Date"],
-                   end_date=r["End Date"], status=r["Status"] or "Estimated")
+                   end_date=r["End Date"], status=r["Status"] or "Estimated", receipt=r.get("Receipt") or None)
 
 
 class DraftRequest(BaseModel):

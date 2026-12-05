@@ -208,3 +208,4 @@ def saved(postgrest_url, db_url, data_dir):
 
 # The API fixture (TestClient -> endpoints -> PostgREST), shared by test_api_db.py and test_api_mode.py
 from tests.db.test_api_db import api  # noqa: E402,F401
+from tests.db.test_api_mode import api_mode  # noqa: E402,F401

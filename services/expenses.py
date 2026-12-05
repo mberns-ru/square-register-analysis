@@ -11,7 +11,7 @@ import pandas as pd
 
 from utils.constants import EXPENSE_CATEGORIES, FREQUENCIES
 
-COLUMNS = ["Category", "Description", "Vendor", "Amount", "Frequency", "Start Date", "End Date", "Status"]
+COLUMNS = ["Category", "Description", "Vendor", "Amount", "Frequency", "Start Date", "End Date", "Status", "Receipt"]
 
 
 def empty_book() -> pd.DataFrame:
@@ -33,6 +33,7 @@ def sample_book(start: date) -> pd.DataFrame:
     df["Start Date"] = start
     df["End Date"] = None
     df["Status"] = "Estimated"
+    df["Receipt"] = None
     return df[COLUMNS]
 
 
@@ -190,7 +191,7 @@ def draft_lines(lines: list[dict] | None) -> pd.DataFrame:
 
 
 def post_draft(lines: pd.DataFrame, vendor: str, when: date, status: str, gap: float | None,
-               estimated: bool, document: str | None = None) -> list[dict]:
+               estimated: bool, document: str | None = None, receipt_path: str | None = None) -> list[dict]:
     """Book rows (one-time expenses) for every named, priced line. `estimated` ("post anyway") marks them
     Estimated and books any gap to the stated total as an unitemized remainder. `document` (a receipt's file
     name) is noted in each description, so it's kept even where the file itself isn't stored."""
@@ -203,11 +204,12 @@ def post_draft(lines: pd.DataFrame, vendor: str, when: date, status: str, gap: f
         rows.append({"Category": r["Category"] or "Other",
                      "Description": f"{r['Item']} ×{r['Qty']:g} @ ${r['Unit price']:.2f}{note}",
                      "Vendor": vendor, "Amount": round(float(tot), 2), "Frequency": "One-time",
-                     "Start Date": when, "End Date": None, "Status": "Estimated" if estimated else status})
+                     "Start Date": when, "End Date": None, "Status": "Estimated" if estimated else status,
+                     "Receipt": receipt_path})
     if estimated and gap:
         rows.append({"Category": "Other", "Description": "Unitemized remainder of receipt", "Vendor": vendor,
                      "Amount": round(float(gap), 2), "Frequency": "One-time", "Start Date": when,
-                     "End Date": None, "Status": "Estimated"})
+                     "End Date": None, "Status": "Estimated", "Receipt": receipt_path})
     return rows
 
 
@@ -215,9 +217,10 @@ def book_from_csv(df: pd.DataFrame) -> pd.DataFrame:
     """An expense book read back from a downloaded CSV (dates parsed; Vendor/Status filled in if absent)."""
     for c in ("Start Date", "End Date"):
         df[c] = pd.to_datetime(df[c], errors="coerce").dt.date
-    for c in ("Vendor", "Status"):
+    for c in ("Vendor", "Status", "Receipt"):
         if c not in df:
-            df[c] = "Estimated" if c == "Status" else ""
+            df[c] = {"Status": "Estimated", "Vendor": ""}.get(c)
+    df["Receipt"] = df["Receipt"].where(df["Receipt"].notna() & (df["Receipt"] != ""), None)
     return df[COLUMNS]
 
 
@@ -257,8 +260,8 @@ def extract_with_claude(text: str | None, file_bytes: bytes | None, media_type: 
 
 
 # Saving the book ------------------------------------------------------------------------------------
-# Receipt files aren't stored yet, so a Document-backed expense is saved as Confirmed (its description names the
-# receipt; see post_draft). The database only accepts Document-backed with a stored file (document_path).
+# The database only accepts Document-backed with a stored receipt (document_path). An expense marked
+# Document-backed without one (e.g. posted in local mode, or typed in by hand) is saved as Confirmed.
 UNSTORED_DOCUMENT_STATUS = "Confirmed"
 
 
@@ -281,9 +284,10 @@ def to_db_rows(book: pd.DataFrame, business_id: str) -> list:
 
     rows = []
     for r in complete_rows(book):
-        if r.get("Status") == "Document-backed":
+        receipt = r.get("Receipt") if isinstance(r.get("Receipt"), str) and r.get("Receipt") else None
+        if r.get("Status") == "Document-backed" and not receipt:
             r["Status"] = UNSTORED_DOCUMENT_STATUS
-        rows.append(ExpenseRow.from_book(business_id, r))
+        rows.append(ExpenseRow.from_book(business_id, r, document_path=receipt))
     return rows
 
 
@@ -298,13 +302,20 @@ def from_db_rows(rows: list[dict]) -> pd.DataFrame:
         "Start Date": pd.to_datetime(db["incurred_on"]).dt.date,
         "End Date": [pd.Timestamp(v).date() if v else None for v in db["ends_on"]],
         "Status": db["status"],
+        "Receipt": [p or None for p in db.get("document_path", pd.Series([None] * len(db)))],
     })
     return df[COLUMNS]
 
 
 def save_book(client, business_id: str, book: pd.DataFrame) -> int:
+    """Replace the business's expenses with the book, then delete stored receipts no expense uses any more."""
     from models.repositories import expenses as repo
-    return repo.replace(client, business_id, to_db_rows(book, business_id))
+    from services import receipts
+    rows = to_db_rows(book, business_id)
+    saved = repo.replace(client, business_id, rows)
+    if receipts.available(client):
+        receipts.remove_unused(client, business_id, {r.document_path for r in rows if r.document_path})
+    return saved
 
 
 def load_book(client, business_id: str) -> pd.DataFrame:

@@ -49,7 +49,8 @@
    "Frequency",
    "Start Date",
    "End Date",
-   "Status"
+   "Status",
+   "Receipt"
   ],
   "index": [
    0,
@@ -64,7 +65,8 @@
     "One-time",
     "2026-08-15",
     null,
-    "Estimated"
+    "Estimated",
+    null
    ],
    [
     "Other",
@@ -74,7 +76,8 @@
     "One-time",
     "2026-08-15",
     null,
-    "Estimated"
+    "Estimated",
+    null
    ]
   ]
  },

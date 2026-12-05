@@ -8,7 +8,8 @@
    "Frequency",
    "Start Date",
    "End Date",
-   "Status"
+   "Status",
+   "Receipt"
   ],
   "index": [
    0,
@@ -27,7 +28,8 @@
     "Monthly",
     "2024-09-01",
     null,
-    "Estimated"
+    "Estimated",
+    null
    ],
    [
     "Payroll",
@@ -37,7 +39,8 @@
     "Weekly",
     "2024-09-01",
     null,
-    "Estimated"
+    "Estimated",
+    null
    ],
    [
     "Utilities / Bills",
@@ -47,7 +50,8 @@
     "Monthly",
     "2024-09-01",
     null,
-    "Estimated"
+    "Estimated",
+    null
    ],
    [
     "Ingredients",
@@ -57,7 +61,8 @@
     "Weekly",
     "2024-09-01",
     null,
-    "Estimated"
+    "Estimated",
+    null
    ],
    [
     "Supplies",
@@ -67,7 +72,8 @@
     "Monthly",
     "2024-09-01",
     null,
-    "Estimated"
+    "Estimated",
+    null
    ],
    [
     "Insurance",
@@ -77,7 +83,8 @@
     "Yearly",
     "2024-09-01",
     null,
-    "Estimated"
+    "Estimated",
+    null
    ]
   ]
  },

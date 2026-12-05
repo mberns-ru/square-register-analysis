@@ -34,8 +34,9 @@ the same month again replaces it. In local mode (no accounts) the data is only h
 
 **Expenses and analyst questions.** When you're signed in, the expenses you enter are saved to your business, and
 each question you ask the AI analyst is logged with its answer, the metric calls behind it and who asked. Members
-of your business can see the business's expenses and question log. Receipt images and PDFs are not stored; only the
-receipt's file name is kept in the expense description.
+of your business can see the business's expenses and question log. A receipt image or PDF you attach to an expense
+is kept, with that expense, in private storage that only members of your business can open (up to 10 MB each); it is
+deleted when the expense is removed.
 
 **Technical information.** Our hosting and authentication providers keep standard logs (such as IP address, browser
 type and the time of each sign-in) to operate and secure their services.
@@ -78,8 +79,8 @@ sending data is perfectly secure, so please use a strong password and keep your 
 ## How long we keep it
 
 We keep your account information while your account exists. If you ask us to delete your account, we delete your
-profile, your business memberships and any businesses you own, with all of their saved sales data, expenses and
-question log. Saved data otherwise stays until your business is deleted. Provider logs are kept according to those
+profile, your business memberships and any businesses you own, with all of their saved sales data, expenses,
+receipts and question log. Saved data otherwise stays until your business is deleted. Provider logs are kept according to those
 providers' retention policies.
 
 ## Your choices and rights
