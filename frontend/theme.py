@@ -162,6 +162,12 @@ section[data-testid="stSidebar"] .stButton > button[kind="secondary"] * {{ color
 div.st-key-sb_account {{ background: rgba(255,255,255,.10); border: 1px solid {SB_LINE}; border-radius: 14px;
                          padding: 14px; gap: 12px; }}
 div.st-key-sb_account .sb-who {{ display: flex; align-items: center; gap: 12px; padding: 0 4px; }}
+div.st-key-sb_account .sb-biz {{ font-weight: 700; font-size: 1.05rem; padding: 0 4px 2px 4px; line-height: 1.25; }}
+/* The account card sits between the logo and the page tabs */
+[data-testid="stSidebarContent"] {{ display: flex; flex-direction: column; }}
+[data-testid="stSidebarHeader"] {{ order: 0; }}
+[data-testid="stSidebarUserContent"] {{ order: 1; padding-bottom: 0; }}
+[data-testid="stSidebarNav"] {{ order: 2; }}
 /* Streamlit pulls markdown up by 1rem to cancel a paragraph's margin; this row has none, so undo it */
 div.st-key-sb_account [data-testid="stMarkdownContainer"]:has(.sb-who) {{ margin-bottom: 0; }}
 .or-divider {{ display: flex; align-items: center; gap: 10px; color: {MUTED}; font-size: .74rem; margin: 14px 0 4px 0; }}
@@ -169,7 +175,23 @@ div.st-key-sb_account [data-testid="stMarkdownContainer"]:has(.sb-who) {{ margin
 div.st-key-card_auth {{ padding: 30px 32px 24px 32px; min-height: 560px; }}
 div.st-key-card_auth .stTextInput label p, div.st-key-card_firstbiz .stTextInput label p {{ font-size: .8rem; color: {MUTED}; }}
 .stButton > button[kind="tertiary"] {{ background: transparent !important; color: {INDIGO} !important; padding: 0; }}
-div.st-key-card_analyst {{ border-top: 4px solid {INDIGO}; margin-bottom: 8px; }}
+/* Placeholder bars while data loads */
+.skeleton {{ height: 180px; border-radius: 14px; margin: 8px 0;
+            background: linear-gradient(90deg, {TINT} 25%, {CARD} 50%, {TINT} 75%); background-size: 200% 100%;
+            animation: skel 1.4s ease-in-out infinite; }}
+.skeleton.short {{ height: 60px; width: 60%; }}
+@keyframes skel {{ 0% {{ background-position: 200% 0; }} 100% {{ background-position: -200% 0; }} }}
+/* AI Analyst: a small round button in the bottom-right corner of other pages */
+div.st-key-analyst_fab {{ position: fixed; right: 28px; bottom: 28px; z-index: 999990; width: auto !important; }}
+div.st-key-analyst_fab button {{ width: 56px; height: 56px; min-height: 56px; border-radius: 50% !important; padding: 0 !important;
+                                background: {INDIGO} !important; border: none !important; box-shadow: 0 8px 24px {SHADOW}; }}
+div.st-key-analyst_fab button * {{ color: #fff !important; font-size: 1.5rem !important; }}
+/* Analyst focus mode: a toolbar on top, the conversation in a centred column */
+div.st-key-analyst_focusbar {{ background: {CARD}; border-radius: 20px; padding: 16px 20px 10px 20px;
+                              box-shadow: 0 6px 22px {SHADOW}; border-top: 4px solid {INDIGO}; }}
+.focus-title {{ font-size: 1.35rem; font-weight: 700; color: {INK}; margin-bottom: 4px; }}
+.focus-sub {{ font-size: .8rem; font-weight: 400; color: {MUTED}; margin-left: 12px; }}
+div.st-key-analyst_focus_chat {{ max-width: 920px; margin: 0 auto; width: 100%; }}
 .stPlotlyChart .main-svg {{ background: transparent !important; }}
 
 .stMarkdown p.card-title, .card-title {{ font-size: .95rem !important; font-weight: 600; color: {INK}; margin: 0; line-height: 1.3; }}

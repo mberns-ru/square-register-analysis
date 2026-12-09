@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from tests.test_app_smoke import open_analyst, wait_for_data
+
 from tests import test_page_golden as golden
 from tests.db.conftest import make_jwt, new_user
 from tests.db.test_app_db import main_render, register
@@ -41,7 +43,7 @@ def sign_in(email):
     at.text_input(key="si_email").input(email)
     at.text_input(key="si_pw").input(PASSWORD)
     next(b for b in at.button if b.label == "Sign in").click().run()
-    return _ok(at)
+    return _ok(wait_for_data(at))
 
 
 def test_overview_through_the_api_matches_the_csvs(api_mode, saved, data_dir, monkeypatch):
@@ -69,6 +71,7 @@ def test_questions_go_to_the_api_and_are_logged_there(api_mode, saved, db_url):
     register(api_mode.backend, saved["owner"], "roundtrip@example.com")
     at = sign_in("roundtrip@example.com")
     q = f"Top 5 items in Q2 2026 ({uuid.uuid4().hex[:6]})"
+    open_analyst(at)
     at.chat_input(key="analyst_input").set_value(q).run()
     _ok(at)
     answer = at.session_state.analyst_log[-1][2]
@@ -97,11 +100,11 @@ def _api_page(page: str, email: str, password: str, root: str, upload_dir: str =
     if upload_dir:
         d = Path(upload_dir)
         files = {k: [(p.name, p.read_bytes()) for p in sorted((d / k).glob("*.csv"))] for k in ("transactions", "items")}
-    ds = session.business_dataset(files.get("transactions", []), files.get("items", []))
+    ds = session.business_dataset_now(files.get("transactions", []), files.get("items", []))
     if session.upload_job() is not None:  # uploads save in the background: wait, then reload as the app does
         session.upload_job().wait(60)
         session.upload_progress()
-        ds = session.business_dataset(files.get("transactions", []), files.get("items", []))
+        ds = session.business_dataset_now(files.get("transactions", []), files.get("items", []))
     T.inject()
     if page == "upload_only":
         return

@@ -5,6 +5,7 @@ import calendar
 import plotly.graph_objects as go
 import streamlit as st
 
+from frontend import controls
 from frontend import theme as T
 from frontend.i18n import t
 from services import seasonality as svc
@@ -14,6 +15,9 @@ from utils.constants import DAYPART_HOURS, DAYPARTS, WEEKDAYS
 
 def render(ctx: Ctx) -> None:
     T.page_header(t("Seasonality"), t("Patterns by month, weekday and hour"))
+    if ctx.has_tx or ctx.has_items:
+        _days = (ctx.tx_all if ctx.has_tx else ctx.items_all)["Day"]
+        controls.period_bar(_days.min().date(), _days.max().date(), rolling=False)
     if not ctx.has_tx:
         st.info(t("Upload transaction exports to see seasonality."))
         return

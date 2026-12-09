@@ -30,7 +30,7 @@ from frontend import theme as T  # noqa: E402
 from frontend import i18n  # noqa: E402
 from frontend.i18n import t  # noqa: E402
 from services.ingestion import local_sources, make_ctx, signature  # noqa: E402
-from frontend import session  # noqa: E402
+from frontend import controls, pins, session  # noqa: E402
 from frontend.views import analyst, data, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
 
 import config  # noqa: E402
@@ -68,8 +68,10 @@ logo, icon = T.logo_files()
 st.logo(logo, size="large", icon_image=icon)
 
 pages = {
-    "Overview": st.Page(lambda: overview.render(st.session_state._ctx), title=t("Overview"), icon=":material/home:",
-                        url_path="overview", default=True),
+    "Overview": st.Page(lambda: overview.render(st.session_state._ctx), title=t("Dashboard"),
+                        icon=":material/space_dashboard:", url_path="dashboard", default=True),
+    "Analyst": st.Page(lambda: analyst.render_page(st.session_state._ctx), title=t("AI Analyst"),
+                       icon=":material/auto_awesome:", url_path="analyst"),
     "Items": st.Page(lambda: items.render(st.session_state._ctx), title=t("Items"), icon=":material/coffee:",
                      url_path="items"),
     "Expenses": st.Page(lambda: expenses.render(st.session_state._ctx), title=t("Expenses"),
@@ -88,6 +90,8 @@ pages = {
 if not session.can_view_pnl():  # expenses and profit & loss are behind the "See profit & loss" switch
     for name in ("Expenses", "Reports"):
         pages.pop(name, None)
+if not session.can_use_analyst():
+    pages.pop("Analyst", None)
 st.session_state._pages = pages
 st.session_state._legal_pages = {**LEGAL, "home": pages["Overview"]}
 nav = st.navigation({"": list(pages.values()), "About": list(LEGAL.values())}, position="sidebar")
@@ -105,6 +109,12 @@ else:  # local mode: files loaded on the Data page, else the data/ folder, kept 
     tx_src = tx_src or local_sources("transactions")
     it_src = it_src or local_sources("items")
     ds = session.load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
+if ds is None:  # still loading in the background: the app is already here, the pages fill in when it arrives
+    if nav.url_path in ("settings", "privacy", "terms"):
+        nav.run()
+        st.stop()
+    login.loading_data()
+    st.stop()
 tx_all, items_all = ds["tx"], ds["items"]
 st.session_state._ds = ds  # the Data page shows what's loaded
 
@@ -125,21 +135,8 @@ if tx_all.empty and items_all.empty:
 base = tx_all if not tx_all.empty else items_all
 min_d, max_d = base["Day"].min().date(), base["Day"].max().date()
 
-with st.sidebar:
-    st.markdown('<div style="height:6px"></div>', unsafe_allow_html=True)
-    presets = {"Last 30 days": 30, "Last 90 days": 90, "Last 12 months": 365, "All time": None, "Custom": -1}
-    choice = st.selectbox(t("Period"), list(presets), index=1, key="preset")
-    if presets[choice] == -1:
-        # keyed so the analyst's "Open <page>" buttons can set it (frontend/views/analyst.py)
-        st.session_state.setdefault("custom_range", (max(min_d, max_d - pd.Timedelta(days=89)), max_d))
-        rng = st.date_input(t("Date range"), min_value=min_d, max_value=max_d, key="custom_range")
-        start, end = (rng if isinstance(rng, tuple) and len(rng) == 2 else (min_d, max_d))
-    elif presets[choice] is None:
-        start, end = min_d, max_d
-    else:
-        start, end = max(min_d, max_d - pd.Timedelta(days=presets[choice] - 1)), max_d
-    window = st.select_slider(t("Rolling average (days)"), options=[3, 7, 14, 28, 30, 60, 90], value=7)
-    st.caption(f"Data: {fmt_date(min_d, '%b %-d, %Y')} – {fmt_date(max_d, '%b %-d, %Y')}")
+# The period each page analyses: the Dashboard always shows the last 90 days; other pages pick it on the page
+start, end, window = controls.resolve(min_d, max_d, fixed=nav.url_path in ("", "dashboard"))
 
 st.session_state._ctx = make_ctx(ds, start, end, window)
 
@@ -147,6 +144,9 @@ _acct = session.current_account()
 if _acct is not None and _acct.must_change_password:
     st.warning(t("You're signed in with a temporary password. Choose your own in Settings → Your account."),
                icon=":material/key:")
-if session.can_use_analyst():
-    analyst.render_panel(st.session_state._ctx)  # full-width, collapsible, on every data page
+current = next((k for k, p in pages.items() if p.url_path == nav.url_path), "Overview")
+st.session_state._current_page = current
+if current != "Analyst":
+    analyst.floating_button()  # the corner button that opens the AI Analyst page
 nav.run()
+pins.render(current)  # charts and tables pinned here from the AI Analyst

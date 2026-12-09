@@ -84,8 +84,8 @@ def load_dataset(signature: tuple, _tx_sources: list, _item_sources: list) -> di
 
 # Accounts -----------------------------------------------------------------------------------
 # Cleared on sign-out, so the next person using this browser starts clean (incl. cached business data).
-_SESSION_KEYS = ("_sb", "_backend", "account", "business_id", "auth_mode", "analyst_log", "_db_ds", "_saved_sig",
-                 "upload_results", "_upload_job", "_upload_pending", "_exp_bid", "expenses", "exp_queue", "exp_chat", "analyst_model")
+_SESSION_KEYS = ("_sb", "_backend", "account", "business_id", "auth_mode", "analyst_log", "_db_ds", "_load_job",
+                 "_saved_sig", "upload_results", "_upload_job", "_upload_pending", "_exp_bid", "expenses", "exp_queue", "exp_chat", "analyst_model")
 
 
 def db():
@@ -236,24 +236,14 @@ def upload_progress() -> bool:
     return True
 
 
-def _load(bid: str) -> dict:
-    """The business's saved data. A timeout is retried once (a busy moment on the database); if it fails again
-    the page says so instead of showing a traceback."""
-    import httpx
-    for attempt in (1, 2):
-        try:
-            return backend().load_dataset(bid)
-        except (httpx.TimeoutException, httpx.NetworkError) as e:
-            if attempt == 2:
-                get_logger(__name__).warning("loading business data failed: %s", e)
-                st.error("Your data is taking too long to load. The database may be busy or waking up; "
-                         "refresh the page in a moment.", icon=":material/hourglass_empty:")
-                st.stop()
-    raise AssertionError("unreachable")
+def load_job():
+    """The background load of the selected business's data, if one has started."""
+    return st.session_state.get("_load_job")
 
 
-def business_dataset(tx_sources: list, item_sources: list) -> dict:
-    """The business's saved data, cached for this session until a save finishes or the business changes.
+def business_dataset(tx_sources: list, item_sources: list) -> dict | None:
+    """The business's saved data, cached for this session until a save finishes or the business changes; None
+    while it is still loading in the background (the first time, or after a save or a switch of business).
     Newly uploaded files are saved in the background (frontend/upload_jobs.py): the app keeps working with the
     data saved so far and reloads when the save is done."""
     bid = business_id()
@@ -267,11 +257,30 @@ def business_dataset(tx_sources: list, item_sources: list) -> dict:
             else:
                 _start_upload(bid, tx_sources, item_sources, sig)
     cached = st.session_state.get("_db_ds")
-    if cached is None or cached[0] != bid:
-        with st.spinner("Loading your data…"):
-            cached = (bid, _load(bid))
-        st.session_state._db_ds = cached
-    return cached[1]
+    if cached is not None and cached[0] == bid:
+        return cached[1]
+    job = load_job()
+    if job is None or job.business_id != bid:  # load in the background; the app is usable meanwhile
+        from frontend.upload_jobs import LoadJob
+        job = st.session_state._load_job = LoadJob(bid).start(backend())
+    if not job.finished:
+        return None
+    st.session_state.pop("_load_job", None)
+    if job.error:
+        get_logger(__name__).warning("loading business data failed: %s", job.error)
+        st.error(job.error, icon=":material/hourglass_empty:")
+        st.stop()
+    st.session_state._db_ds = (bid, job.result)
+    return job.result
+
+
+def business_dataset_now(tx_sources: list, item_sources: list, timeout: float = 120) -> dict | None:
+    """business_dataset(), waiting for a background load to finish (for scripts and tests)."""
+    ds = business_dataset(tx_sources, item_sources)
+    if ds is None and load_job() is not None:
+        load_job().wait(timeout)
+        ds = business_dataset(tx_sources, item_sources)
+    return ds
 
 
 def log_question(question: str, answer) -> None:

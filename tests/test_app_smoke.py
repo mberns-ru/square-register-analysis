@@ -14,6 +14,20 @@ TIMEOUT = 120
 PAGES = ["overview", "items", "expenses", "refunds", "forecast", "seasonality", "reports", "settings"]
 
 
+def open_analyst(at: AppTest) -> AppTest:
+    """Open the AI analyst's side drawer (closed until its button on the right edge is pressed)."""
+    at.button(key="analyst_toggle").click().run()
+    return at
+
+
+def wait_for_data(at: AppTest) -> AppTest:
+    """Signed in, the business's data loads in the background; wait for it, then show the page with it."""
+    if "_load_job" in at.session_state:
+        at.session_state["_load_job"].wait(120)
+        at.run()
+    return at
+
+
 def _no_exceptions(at: AppTest) -> None:
     assert not at.exception, [e.value for e in at.exception]
 
@@ -43,7 +57,8 @@ def test_app_with_data_runs_overview_and_analyst(point_app_at, data_dir):
     _no_exceptions(at)
     assert not any("Welcome to Databased" in m.value for m in at.markdown)
 
-    # Ask the analyst through the panel's chat box (rule-based planner: no API key)
+    # Open the analyst's drawer and ask through its chat box (rule-based planner: no API key)
+    open_analyst(at)
     at.chat_input(key="analyst_input").set_value("Why was August slow?").run()
     _no_exceptions(at)
     assert len(at.session_state.analyst_log) == 1
@@ -79,7 +94,7 @@ def _page_script(page: str, data_dir: str, root: str) -> None:
     st.session_state._ctx = ctx
     T.inject()
     if page != "settings":
-        analyst.render_panel(ctx)
+        analyst.floating_button()  # (nothing without the app's page list; the Analyst page has its own tests)
     importlib.import_module(f"frontend.views.{page}").render(ctx)
 
 

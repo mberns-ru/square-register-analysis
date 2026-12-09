@@ -3,6 +3,7 @@ from __future__ import annotations
 import plotly.graph_objects as go
 import streamlit as st
 
+from frontend import controls
 from frontend import theme as T
 from frontend.i18n import t
 from services import items as svc
@@ -11,6 +12,9 @@ from services.ingestion import Ctx
 
 def render(ctx: Ctx) -> None:
     T.page_header(t("Item performance"), ctx.range_label())
+    if ctx.has_tx or ctx.has_items:
+        _days = (ctx.tx_all if ctx.has_tx else ctx.items_all)["Day"]
+        controls.period_bar(_days.min().date(), _days.max().date(), rolling=True)
     if not ctx.has_items:
         st.info(t("Upload item exports in the sidebar to see item performance."))
         return

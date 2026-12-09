@@ -6,7 +6,7 @@ from datetime import date
 
 from services.analyst.routes import Route, page_for, parse_call, routes
 from services.metrics import fmt_call
-from tests.test_app_smoke import APP, TIMEOUT, _no_exceptions, point_app_at  # noqa: F401 (fixture)
+from tests.test_app_smoke import APP, TIMEOUT, _no_exceptions, open_analyst, point_app_at  # noqa: F401 (fixture)
 
 
 def test_parse_call_reads_what_fmt_call_writes():
@@ -40,7 +40,7 @@ def test_routes_rank_pages_and_cover_their_dates():
 def test_buttons_show_the_data_and_open_the_page(point_app_at, data_dir):  # noqa: F811
     from streamlit.testing.v1 import AppTest
     point_app_at(data_dir)
-    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at = open_analyst(AppTest.from_file(APP, default_timeout=TIMEOUT).run())
     at.chat_input(key="analyst_input").set_value("Why were there refunds in July 2026?").run()
     _no_exceptions(at)
 
@@ -53,6 +53,31 @@ def test_buttons_show_the_data_and_open_the_page(point_app_at, data_dir):  # noq
     assert go, "the answer should offer a page"
     go[0].click().run()
     _no_exceptions(at)
-    assert at.session_state.preset == "Custom" and at.session_state.analyst_open is False
+    assert at.session_state.period == "Custom"  # the page opens on the answer's dates
     start, end = at.session_state.custom_range
     assert start <= end and start >= date(2024, 9, 1)
+
+
+def test_pin_an_answer_to_the_dashboard(point_app_at, data_dir):  # noqa: F811
+    from streamlit.testing.v1 import AppTest
+    point_app_at(data_dir)
+    at = open_analyst(AppTest.from_file(APP, default_timeout=TIMEOUT).run())
+    assert at.session_state._current_page == "Analyst"
+    at.chat_input(key="analyst_input").set_value("Top 5 items in July 2026").run()
+    _no_exceptions(at)
+    at.button(key="pin_0_Overview").click().run()
+    _no_exceptions(at)
+    (pinned,) = at.session_state.pins["local"]
+    assert pinned["page"] == "Overview" and pinned["question"] == "Top 5 items in July 2026" and pinned["tables"]
+    assert not [b for b in at.button if b.key == "pin_0_Overview"]  # shown as pinned now, not offered again
+
+
+def test_focus_is_sent_to_the_ai_model_only_when_narrowed():
+    from frontend.views import analyst
+    import streamlit as st
+    st.session_state.clear()
+    st.session_state["analyst_focus"] = list(analyst.FOCUS)
+    assert analyst._focus_note() == []
+    st.session_state["analyst_focus"] = ["Items", "Refunds"]
+    note = analyst._focus_note()
+    assert note[0]["content"] == "For this conversation, focus on: items, refunds." and note[1]["role"] == "assistant"

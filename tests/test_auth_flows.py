@@ -53,6 +53,8 @@ def _on_sign_in_page(at):
 
 
 def _signed_in(at):
+    from tests.test_app_smoke import wait_for_data
+    wait_for_data(at)  # the business's data loads in the background after signing in
     return "Welcome to Databased" in _texts(at)  # the dashboard's no-data screen
 
 

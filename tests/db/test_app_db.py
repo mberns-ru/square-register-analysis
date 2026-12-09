@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from tests.test_app_smoke import open_analyst, wait_for_data
+
 from tests import test_page_golden as golden
 from tests.db.conftest import api_client, new_user, psycopg
 from tests.fake_supabase import FakeAuth, FakeBackend
@@ -66,12 +68,13 @@ def sign_in(email: str) -> AppTest:
     at.text_input(key="si_email").input(email)
     at.text_input(key="si_pw").input(PASSWORD)
     next(b for b in at.button if b.label == "Sign in").click().run()
-    return _ok(at)
+    return _ok(wait_for_data(at))
 
 
 def main_render(at: AppTest) -> dict:
     """What the main area shows (the sidebar differs by design: account box vs local-mode note)."""
-    return {"markdown": [m.value for m in at.main.markdown if "<style>" not in m.value],
+    return {"markdown": [m.value.replace("Round Trip Cafe Dashboard", "Dashboard")  # local mode has no business name
+                         for m in at.main.markdown if "<style>" not in m.value],
             "captions": [c.value for c in at.main.caption],
             "dataframes": [d.value for d in at.main.dataframe],
             "charts": [golden._decode(json.loads(c.proto.spec)["data"]) for c in at.main.get("plotly_chart")]}
@@ -94,6 +97,7 @@ def test_signed_in_overview_shows_the_saved_data_exactly_like_the_csvs(accounts_
 def test_questions_are_logged_for_the_business(accounts_on, saved, db_url):
     register(accounts_on, saved["owner"], "roundtrip@example.com")
     at = sign_in("roundtrip@example.com")
+    open_analyst(at)
     at.chat_input(key="analyst_input").set_value("Why was August slow?").run()
     _ok(at)
     with psycopg.connect(**db_url) as c:
@@ -143,11 +147,11 @@ def _signed_in_page(page: str, pg_url: str, user_id: str, email: str, business_i
     if upload_dir:
         d = Path(upload_dir)
         files = {k: [(p.name, p.read_bytes()) for p in sorted((d / k).glob("*.csv"))] for k in ("transactions", "items")}
-    ds = session.business_dataset(files.get("transactions", []), files.get("items", []))
+    ds = session.business_dataset_now(files.get("transactions", []), files.get("items", []))
     if session.upload_job() is not None:  # uploads save in the background: wait, then reload as the app does
         session.upload_job().wait(60)
         session.upload_progress()
-        ds = session.business_dataset(files.get("transactions", []), files.get("items", []))
+        ds = session.business_dataset_now(files.get("transactions", []), files.get("items", []))
     T.inject()
     if page == "upload_only":
         return

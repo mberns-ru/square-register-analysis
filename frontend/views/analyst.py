@@ -1,4 +1,6 @@
-"""AI analyst: a full-width, collapsible panel shown at the top of every page."""
+"""AI Analyst page: chat about the business's sales over a chosen period, see the data behind each answer, open
+the page that charts it, and pin its chart or tables to the Dashboard or that page (frontend/pins.py). Other pages
+show a small button that opens this page."""
 
 from __future__ import annotations
 
@@ -30,9 +32,11 @@ def _metrics(_tx: pd.DataFrame, _items: pd.DataFrame, key: tuple) -> Metrics:
 
 
 def ask_from_anywhere(question: str) -> None:
-    """Send a question to the panel (used by buttons and search boxes on other pages)."""
+    """Ask a question on the Analyst page (used by suggestion buttons, and by buttons on other pages)."""
     st.session_state.pending_q = question
-    st.session_state.analyst_open = True
+    page = st.session_state.get("_pages", {}).get("Analyst")
+    if page is not None and st.session_state.get("_current_page") != "Analyst":
+        st.switch_page(page)
     st.rerun()
 
 
@@ -65,12 +69,11 @@ def _toggle_data(i: int) -> None:
 
 
 def _open_page(r: Route, dmin, dmax) -> None:
-    """Show the page on the answer's dates: set the sidebar period, then switch once the script reruns."""
+    """Show the page on the answer's dates: set its period, then switch once the script reruns."""
     start, end = max(r.start, dmin), min(r.end, dmax)
-    st.session_state.preset = "Custom"
+    st.session_state.period = "Custom"  # the page's period bar (frontend/controls.py)
     st.session_state.custom_range = (start, min(max(end, start), dmax))
     st.session_state.analyst_goto = r.page
-    st.session_state.analyst_open = False  # fold the chat away so the page's charts are in view (Expand brings it back)
 
 
 def _next_steps(a: Answer, i: int, dmin, dmax) -> None:
@@ -79,14 +82,15 @@ def _next_steps(a: Answer, i: int, dmin, dmax) -> None:
     goto = routes(a.calls)
     if not (a.tables or a.calls or goto):
         return
-    cols = st.columns([1] * (1 + len(goto)) + [max(0.5, 3 - len(goto))], gap="small")
-    cols[0].button(t("Hide the data") if shown else t("See the data") + (f" ({len(a.tables)})" if a.tables else ""),
-                   key=f"chat_data_{i}", type="secondary", width="stretch",
-                   icon=":material/expand_less:" if shown else ":material/table:", on_click=_toggle_data, args=(i,))
-    for col, r in zip(cols[1:], goto):
-        col.button(f"{t('Open')} {t(r.page)}", key=f"chat_go_{i}_{r.page}", type="secondary", width="stretch",
-                   icon=":material/insert_chart:", on_click=_open_page, args=(r, dmin, dmax),
-                   help=f"{fmt_date(r.start, '%b %-d, %Y')} – {fmt_date(r.end, '%b %-d, %Y')} (sets the period in the sidebar)")
+    if a.tables or a.bars:
+        _pin_menu(a, i, goto)
+    st.button(t("Hide the data") if shown else t("See the data") + (f" ({len(a.tables)})" if a.tables else ""),
+              key=f"chat_data_{i}", type="secondary", width="stretch",
+              icon=":material/expand_less:" if shown else ":material/table:", on_click=_toggle_data, args=(i,))
+    for r in goto:
+        st.button(f"{t('Open')} {t('Dashboard') if r.page == 'Overview' else t(r.page)}", key=f"chat_go_{i}_{r.page}", type="secondary", width="stretch",
+                  icon=":material/insert_chart:", on_click=_open_page, args=(r, dmin, dmax),
+                  help=f"{fmt_date(r.start, '%b %-d, %Y')} – {fmt_date(r.end, '%b %-d, %Y')} (opens it on these dates)")
     if shown:
         _numbers(a)
 
@@ -126,90 +130,137 @@ def _guardrails() -> None:
                     unsafe_allow_html=True)
 
 
-def render_panel(ctx: Ctx) -> None:
+def _pin_menu(a: Answer, i: int, goto: list[Route]) -> None:
+    """Pin this answer's chart and tables to the Dashboard or the page that charts it."""
+    from frontend import pins
+    q = st.session_state.analyst_log[i][1]
+    available = st.session_state.get("_pages", {})
+    targets = ["Overview"] + [r.page for r in goto if r.page != "Overview"]
+    with st.popover(t("Pin"), icon=":material/push_pin:", width="stretch"):
+        for page in targets:
+            if page not in available:
+                continue
+            label = t("Dashboard") if page == "Overview" else t(page)
+            if pins.is_pinned(page, q):
+                st.caption(f"✓ {t('Pinned to')} {label}")
+            elif st.button(f"{t('Pin to')} {label}", key=f"pin_{i}_{page}", width="stretch"):
+                pins.pin(page, q, a)
+                st.rerun()
+
+
+def floating_button() -> None:
+    """A small round button in the corner of every other page that opens the Analyst page."""
+    page = st.session_state.get("_pages", {}).get("Analyst")
+    if page is None:
+        return
+    with st.container(key="analyst_fab"):
+        if st.button("", key="analyst_toggle", icon=":material/auto_awesome:", help=t("AI Analyst")):
+            st.switch_page(page)
+
+
+# What the analyst can work with (its approved metric functions cover these), with questions to start from
+FOCUS = {
+    "Sales": ["Net sales by month this year", "Why was {last} slower than {prev}?", "Compare {last} with {prev}"],
+    "Items": ["Top 10 items in {last}", "Which items moved most between {prev} and {last}?",
+              "Units by category in {last}"],
+    "Refunds": ["Why were there refunds this year?", "Refunds by month this year", "Refunds by reason in {last}"],
+    "Busy times": ["Average ticket by weekday in {last}", "Net sales by daypart in {last}",
+                   "Best and worst days in the last 90 days"],
+    "Unusual days": ["Flag unusual days in the last 90 days", "Were there unusual days in {last}?"],
+}
+
+
+def _focus_label(f: str) -> str:
+    return {"Sales": t("Sales"), "Items": t("Items"), "Refunds": t("Refunds"), "Busy times": t("Busy times"),
+            "Unusual days": t("Unusual days")}.get(f, f)
+
+
+def _focus_note() -> list[dict]:
+    """The chosen focus, as a note at the start of the conversation the AI model sees."""
+    focus = st.session_state.get("analyst_focus") or []
+    if not focus or len(focus) == len(FOCUS):
+        return []
+    return [{"role": "user", "content": f"For this conversation, focus on: {', '.join(focus).lower()}."},
+            {"role": "assistant", "content": "Understood."}]
+
+
+def render_page(ctx: Ctx) -> None:
+    """The AI Analyst page, in focus mode: pick what to work with and the period, then chat across the page."""
+    from frontend import controls
     if not ctx.has_tx:
+        T.page_header(t("AI Analyst"), "")
+        st.info(t("Upload transaction exports to ask the analyst."))
         return
     st.session_state.setdefault("analyst_log", [])
-    st.session_state.setdefault("analyst_open", True)
     st.session_state.setdefault("analyst_data_open", set())  # replies whose full data is showing
+    st.session_state.setdefault("analyst_focus", list(FOCUS))
     goto = st.session_state.pop("analyst_goto", None)
     if goto in st.session_state.get("_pages", {}):  # an "Open <page>" button was pressed
         st.switch_page(st.session_state._pages[goto])
     log = st.session_state.analyst_log
-    is_open = st.session_state.analyst_open
-
-    m = _metrics(ctx.tx_all, ctx.items_all, (len(ctx.tx_all), len(ctx.items_all), str(ctx.tx_all["Day"].max())))
     dmin, dmax = ctx.tx_all["Day"].min().date(), ctx.tx_all["Day"].max().date()
+    m = _metrics(ctx.tx_all, ctx.items_all, (len(ctx.tx_all), len(ctx.items_all), str(ctx.tx_all["Day"].max())))
 
-    # Answer any question sent from elsewhere (search box, "Ask why" buttons) before drawing
-    pending = st.session_state.pop("pending_q", None)
+    # Focus bar: what to work with, the period, the model, and chat actions
+    with st.container(key="analyst_focusbar"):
+        st.markdown(f'<div class="focus-title"><span style="color:{T.INDIGO}">✦</span> {t("AI Analyst")}'
+                    f'<span class="focus-sub">{t("Focus mode: pick what to work with, then ask")}</span></div>',
+                    unsafe_allow_html=True)
+        st.pills(t("Work with"), list(FOCUS), selection_mode="multi", key="analyst_focus",
+                 format_func=_focus_label, help=t("Guides the AI model and the suggested questions"))
+        controls.period_bar(dmin, dmax)
+        c1, c2, c3, c4 = st.columns([2.2, 1, 1, 1], vertical_alignment="bottom")
+        options = session.llm_options()
+        if len(options) > 1:  # let people pick among the configured models that can run now
+            labels = dict(options)
+            c1.selectbox(t("Model"), list(labels), format_func=labels.get, key="analyst_model",
+                         help=t("Which AI model plans the metric calls for your next question"))
+        else:
+            c1.caption(options[0][1] if options else t("Built-in planner (no AI key set)"))
+        with c2.popover(t("Guardrails"), icon=":material/verified_user:", width="stretch"):
+            _guardrails()
+        if log:
+            if c3.button(t("New chat"), key="analyst_clear", type="secondary", width="stretch",
+                         icon=":material/add_comment:"):
+                st.session_state.analyst_log = []
+                st.session_state.analyst_data_open = set()
+                st.rerun()
+            c4.download_button(t("Log"), to_csv_bytes(pd.DataFrame([{"Asked": t_, "Question": qq,
+                                                                     "Calls": len(a.calls)}
+                                                                    for t_, qq, a in log])),
+                               "analyst_log.csv", "text/csv", key="analyst_dl", width="stretch",
+                               icon=":material/download:")
+    st.caption(f"{t('Questions without dates use')} {ctx.range_label()}.")
+
+    pending = st.session_state.pop("pending_q", None)  # from a suggestion or another page
     if pending:
         _answer(pending, m, ctx, dmin, dmax)
 
-    with st.container(key="card_analyst"):
-        h1, h2, h3 = st.columns([6, 1.3, 1.1], vertical_alignment="center")
-        with h1:
-            sub = ("Chat about your sales in plain language and ask follow-ups. Every number comes from your data."
-                   if is_open else
-                   (f"Last asked: “{log[-1][1]}”" if log else "Collapsed. Expand to ask a question about your sales."))
-            st.markdown(f'<p class="card-title"><span style="color:{T.INDIGO}">✦</span> AI analyst</p>'
-                        f'<p class="card-sub">{T.esc(sub)}</p>', unsafe_allow_html=True)
-        with h2.popover("Guardrails", icon=":material/verified_user:", width="stretch"):
-            _guardrails()
-        if h3.button("Collapse" if is_open else "Expand", key="analyst_toggle", type="secondary", width="stretch",
-                     icon=":material/expand_less:" if is_open else ":material/expand_more:"):
-            st.session_state.analyst_open = not is_open
-            st.rerun()
-
-        if not is_open:
-            return
-
-        last_month = pd.Timestamp(dmax).strftime("%B")
-        prev_month = (pd.Timestamp(dmax) - pd.DateOffset(months=1)).strftime("%B")
+    last = pd.Timestamp(dmax).strftime("%B")
+    prev = (pd.Timestamp(dmax) - pd.DateOffset(months=1)).strftime("%B")
+    with st.container(key="analyst_focus_chat"):
         if not log:
-            suggestions = [
-                f"Why was {last_month} slower than {prev_month}?",
-                f"Top 10 items in {last_month}",
-                "Flag unusual days in the last 90 days",
-                "Why were there refunds this year?",
-                f"Average ticket by weekday in {last_month}",
-                "Net sales by month this year",
-            ]
-            cols = st.columns(3)
-            for i, s in enumerate(suggestions):
-                if cols[i % 3].button(s, key=f"sug_{i}", type="secondary", width="stretch"):
-                    ask_from_anywhere(s)
+            focus = st.session_state.analyst_focus or list(FOCUS)
+            sugg = [q.format(last=last, prev=prev) for f in focus for q in FOCUS[f]][:8]
+            st.markdown(f'<p class="card-title" style="margin:10px 0 8px 0">{t("Start with a question")}</p>',
+                        unsafe_allow_html=True)
+            cols = st.columns(2)
+            for i, sug in enumerate(sugg):
+                if cols[i % 2].button(sug, key=f"sug_{i}", type="secondary", width="stretch"):
+                    ask_from_anywhere(sug)
         else:
             with st.container(key="analyst_thread"):
                 for i, (_, q_, a_) in enumerate(log):
                     _render_exchange(q_, a_, i, dmin, dmax)
-
-        options = session.llm_options()
-        if len(options) > 1:  # let people pick among the configured models that can run now
-            labels = dict(options)
-            st.selectbox(t("Model"), list(labels), format_func=labels.get, key="analyst_model",
-                         help=t("Which AI model plans the metric calls for your next question"))
-        c1, c2, c3 = st.columns([6, 1.1, 1.1], vertical_alignment="center")
-        with c1:
-            q = st.chat_input("Ask a follow-up…" if log else f"Ask anything, e.g. why was {last_month} slow?",
-                              key="analyst_input")
-        if log:
-            if c2.button(t("New chat"), key="analyst_clear", type="secondary", width="stretch"):
-                st.session_state.analyst_log = []
-                st.session_state.analyst_data_open = set()
-                st.rerun()
-            c3.download_button(t("Log"), to_csv_bytes(pd.DataFrame([{"Asked": t, "Question": qq, "Calls": len(a.calls)}
-                                                                for t, qq, a in log])),
-                               "analyst_log.csv", "text/csv", key="analyst_dl", width="stretch",
-                               icon=":material/download:")
-        if q:
-            _answer(q, m, ctx, dmin, dmax)
-            st.rerun()
+    q = st.chat_input("Ask a follow-up…" if log else f"Ask anything, e.g. why was {last} slow?", key="analyst_input")
+    if q:
+        _answer(q, m, ctx, dmin, dmax)
+        st.rerun()
 
 
 def _answer(q: str, m: Metrics, ctx: Ctx, dmin, dmax) -> None:
     log = st.session_state.analyst_log
-    hist = []
+    hist = _focus_note()
     for _, pq, pa in log[-MEMORY:]:
         hist += [{"role": "user", "content": pq}, {"role": "assistant", "content": pa.text}]
     with st.spinner("Thinking…"):

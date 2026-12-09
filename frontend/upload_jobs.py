@@ -55,3 +55,39 @@ class UploadJob:
 def new_job(business_id: str, tx_sources: list, item_sources: list, signature: tuple) -> UploadJob:
     files = [("transactions", n, s) for n, s in tx_sources] + [("items", n, s) for n, s in item_sources]
     return UploadJob(business_id, files, signature)
+
+
+@dataclass
+class LoadJob:
+    """Loading a business's saved data in a worker thread, so signing in lands on the dashboard straight away and
+    the pages fill in when the data arrives. A timeout is retried once (a busy moment on the database)."""
+    business_id: str
+    result: dict | None = None
+    error: str | None = None
+    finished: bool = False
+    _thread: threading.Thread | None = field(default=None, repr=False)
+
+    def start(self, backend) -> LoadJob:
+        self._thread = threading.Thread(target=self._run, args=(backend,), name="load-job", daemon=True)
+        self._thread.start()
+        return self
+
+    def _run(self, backend) -> None:
+        import httpx
+        try:
+            for attempt in (1, 2):
+                try:
+                    self.result = backend.load_dataset(self.business_id)
+                    return
+                except (httpx.TimeoutException, httpx.NetworkError) as e:
+                    if attempt == 2:
+                        self.error = ("Your data is taking too long to load. The database may be busy or waking up; "
+                                      f"refresh the page in a moment. ({type(e).__name__})")
+        except Exception as e:  # noqa: BLE001
+            self.error = f"Couldn't load your data: {e}"
+        finally:
+            self.finished = True
+
+    def wait(self, timeout: float | None = None) -> None:
+        if self._thread is not None:
+            self._thread.join(timeout)

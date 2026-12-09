@@ -204,33 +204,64 @@ def render_first_business() -> None:
             st.rerun()
 
 
+def _switch_business(bid: str) -> None:
+    st.session_state.business_id = bid
+
+
 def sidebar_account() -> None:
-    """Account box in the sidebar: who's signed in, which business, sign out."""
+    """Top of the sidebar (above the page tabs): the business, who's signed in, a menu to switch business when
+    they have more than one, and sign out."""
     acct = session.current_account()
     if acct is None:
         return
-    with st.sidebar:
-        st.markdown('<div style="height:4px"></div>', unsafe_allow_html=True)
-        with st.container(key="sb_account"):
-            initials = "".join(w[0] for w in (acct.full_name or acct.email).split()[:2]).upper()
-            biz = session.current_business()
-            st.markdown(
-                f'<div class="sb-who">'
-                f'<div style="flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#fff;color:{T.INDIGO};'
-                f'font-weight:600;display:flex;align-items:center;justify-content:center;font-size:.8rem">{T.esc(initials)}</div>'
-                f'<div style="line-height:1.25;min-width:0"><div style="font-weight:600;font-size:.88rem;'
-                f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
-                f'{T.esc(acct.full_name or acct.email)}</div><div style="font-size:.72rem;opacity:.8;'
-                f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">'
-                f'{T.esc(biz["name"]) if biz else "No business yet"}{" · " + biz["role"] if biz else ""}</div></div></div>',
-                unsafe_allow_html=True)
-            if len(acct.businesses) > 1:
-                ids = [b["business_id"] for b in acct.businesses]
-                names = {b["business_id"]: b["name"] for b in acct.businesses}
-                st.selectbox(t("Business"), ids, format_func=names.get, key="business_id")
-            if st.button(t("Sign out"), key="sign_out", type="secondary", width="stretch", icon=":material/logout:"):
-                session.sign_out()
-                st.rerun()
+    with st.sidebar, st.container(key="sb_account"):
+        initials = "".join(w[0] for w in (acct.full_name or acct.email).split()[:2]).upper()
+        biz = session.current_business()
+        st.markdown(
+            f'<div class="sb-biz">{T.esc(biz["name"]) if biz else t("No business yet")}</div>'
+            f'<div class="sb-who">'
+            f'<div style="flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#fff;color:{T.INDIGO};'
+            f'font-weight:600;display:flex;align-items:center;justify-content:center;font-size:.74rem">'
+            f'{T.esc(initials)}</div>'
+            f'<div style="line-height:1.25;min-width:0"><div style="font-weight:500;font-size:.84rem;'
+            f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{T.esc(acct.full_name or acct.email)}</div>'
+            f'<div style="font-size:.72rem;opacity:.8">{T.esc(biz["role"]) if biz else ""}</div></div></div>',
+            unsafe_allow_html=True)
+        a, b = st.columns(2) if len(acct.businesses) > 1 else (None, st.container())
+        if a is not None:
+            with a.popover(t("Switch"), icon=":material/swap_horiz:", width="stretch",
+                           help=t("Switch business")):
+                for other in acct.businesses:
+                    mine = other["business_id"] == (biz or {}).get("business_id")
+                    st.button(("✓ " if mine else "") + other["name"], key=f"biz_{other['business_id']}",
+                              width="stretch", disabled=mine, on_click=_switch_business,
+                              args=(other["business_id"],))
+        if b.button(t("Sign out"), key="sign_out", type="secondary", width="stretch", icon=":material/logout:"):
+            session.sign_out()
+            st.rerun()
+
+
+def loading_data() -> None:
+    """Shown in place of a page while the business's data loads in the background; checks every second and
+    shows the page as soon as the data is here."""
+    T.page_header(dashboard_title(), t("Loading your sales data…"))
+    with st.container(key="card_loading"):
+        T.card_header(t("Getting your numbers ready"),
+                      t("This takes a few seconds for a big history. Settings work meanwhile."))
+        st.markdown('<div class="skeleton"></div><div class="skeleton short"></div>', unsafe_allow_html=True)
+
+    @st.fragment(run_every=1.0)
+    def _wait():
+        job = session.load_job()
+        if job is None or job.finished:
+            st.rerun()  # the whole app, now with the data
+    _wait()
+
+
+def dashboard_title() -> str:
+    """"<Business name> Dashboard" when signed in; "Dashboard" in local mode."""
+    b = session.current_business() if session.using_database() else None
+    return f"{b['name']} {t('Dashboard')}" if b else t("Dashboard")
 
 
 def upload_progress() -> None:

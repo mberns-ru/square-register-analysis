@@ -87,7 +87,7 @@ def test_every_page_renders_in_each_language(data_dir, page, code):
     at.session_state["lang"] = code
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    title = {"overview": "Overview", "items": "Item performance", "expenses": "Expenses", "refunds": "Refunds",
+    title = {"overview": "Dashboard", "items": "Item performance", "expenses": "Expenses", "refunds": "Refunds",
              "forecast": "Forecast", "seasonality": "Seasonality", "reports": "Reports", "settings": "Settings"}[page]
     translated = i18n.CATALOG[code][title]
     assert any(f"<h1>{translated}</h1>" in m.value.replace("&#x27;", "'") for m in at.markdown), translated

@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import session
+from frontend import controls
 from frontend import theme as T
 from frontend.i18n import t
 from services import reports as svc
@@ -15,6 +16,9 @@ from utils.export import to_csv_bytes
 
 def render(ctx: Ctx) -> None:
     T.page_header(t("Reports"), ctx.range_label())
+    if ctx.has_tx or ctx.has_items:
+        _days = (ctx.tx_all if ctx.has_tx else ctx.items_all)["Day"]
+        controls.period_bar(_days.min().date(), _days.max().date(), rolling=True)
     if not ctx.has_tx:
         st.info(t("Upload transaction exports to build reports."))
         return

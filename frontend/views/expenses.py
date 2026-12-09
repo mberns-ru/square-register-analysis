@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import session
+from frontend import controls
 from frontend import theme as T
 from frontend.i18n import t
 from services import expenses as svc
@@ -238,6 +239,9 @@ def _review_panel() -> None:
 
 def render(ctx: Ctx) -> None:
     T.page_header(t("Expenses"), ctx.range_label())
+    if ctx.has_tx or ctx.has_items:
+        _days = (ctx.tx_all if ctx.has_tx else ctx.items_all)["Day"]
+        controls.period_bar(_days.min().date(), _days.max().date(), rolling=False)
     left, right = st.columns([1, 1.25], gap="medium")
     with left, st.container(key="card_capture"):
         _capture_panel(ctx)
