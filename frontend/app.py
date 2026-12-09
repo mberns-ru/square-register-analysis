@@ -143,6 +143,10 @@ with st.sidebar:
 
 st.session_state._ctx = make_ctx(ds, start, end, window)
 
+_acct = session.current_account()
+if _acct is not None and _acct.must_change_password:
+    st.warning(t("You're signed in with a temporary password. Choose your own in Settings → Your account."),
+               icon=":material/key:")
 if session.can_use_analyst():
     analyst.render_panel(st.session_state._ctx)  # full-width, collapsible, on every data page
 nav.run()

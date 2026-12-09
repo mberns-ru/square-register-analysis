@@ -30,6 +30,7 @@ class Account:
     businesses: list[dict] = field(default_factory=list)  # see refresh_businesses; role "admin" = read-only view
     app_role: str = "user"  # "admin": sees every business and manages teams
     tokens: dict | None = field(default=None, repr=False)  # {access_token, refresh_token, expires_in} after sign-in
+    must_change_password: bool = False  # signed in with a temporary password an owner created
 
     @property
     def is_admin(self) -> bool:
@@ -150,6 +151,39 @@ def reset_password(client, email: str, code: str, new_password: str, confirm: st
     return _with_tokens(load_account(client, res.user), res.session)
 
 
+def change_password(client, acct: Account, new_password: str, confirm: str) -> None:
+    """Set a new password for the signed-in user (and clear the temporary-password flag)."""
+    if problem := password_problem(new_password, confirm):
+        raise AuthError(problem)
+    try:
+        client.auth.update_user({"password": new_password, "data": {"must_change_password": False}})
+    except Exception as e:  # noqa: BLE001
+        raise _friendly(e) from e
+    acct.must_change_password = False
+
+
+def change_password_with_token(url: str, anon_key: str, access_token: str, new_password: str, confirm: str,
+                               transport=None) -> None:
+    """The same for the API, which holds only the caller's access token: Supabase Auth's PUT /auth/v1/user."""
+    import httpx
+
+    if problem := password_problem(new_password, confirm):
+        raise AuthError(problem)
+    try:
+        with httpx.Client(timeout=20, transport=transport) as http:
+            r = http.put(url.rstrip("/") + "/auth/v1/user",
+                         headers={"apikey": anon_key, "Authorization": f"Bearer {access_token}"},
+                         json={"password": new_password, "data": {"must_change_password": False}})
+    except httpx.HTTPError as e:
+        raise _friendly(e) from e
+    if r.status_code >= 400:
+        try:
+            msg = r.json().get("msg") or r.json().get("message") or ""
+        except ValueError:
+            msg = ""
+        raise _friendly(Exception(msg or f"error {r.status_code}"))
+
+
 def sign_out(client) -> None:
     """End the session on the server. Never raises: signing out locally must always work."""
     try:
@@ -189,7 +223,8 @@ def load_account(client, user) -> Account:
     """Build the Account for a Supabase user, with their business memberships."""
     meta = getattr(user, "user_metadata", None) or {}
     acct = Account(user_id=str(user.id), email=user.email or "",
-                   full_name=meta.get("full_name") or meta.get("name") or "")
+                   full_name=meta.get("full_name") or meta.get("name") or "",
+                   must_change_password=bool(meta.get("must_change_password")))
     refresh_businesses(client, acct)
     return acct
 

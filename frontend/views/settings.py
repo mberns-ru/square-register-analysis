@@ -1,4 +1,4 @@
-"""Settings: color scheme."""
+"""Settings: language, color scheme and, when signed in, your account, the team, the organisation and admin."""
 
 from __future__ import annotations
 
@@ -132,8 +132,10 @@ def render(ctx=None) -> None:
         st.markdown(T.segmented([("For Here", 77), ("Not set", 11), ("To Go", 9), ("Other", 3)]),
                     unsafe_allow_html=True)
 
-    if session.using_database():  # signed in: the team, and for app admins every account
-        from frontend.views import team
+    if session.using_database():  # signed in: account, team, organisation, and for app admins every account
+        from frontend.views import organisation, team
+        organisation.render_account()
         team.render_team()
+        organisation.render_org()
         if session.is_admin():
             team.render_admin()

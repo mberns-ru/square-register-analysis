@@ -211,3 +211,24 @@ def test_secret_key_setting_is_hidden(monkeypatch):
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", SECRET)
     s = config.Settings()
     assert SECRET not in repr(s) and s.supabase_service_role_key.get_secret_value() == SECRET
+
+
+def test_change_password_with_token_calls_supabase_auth_as_the_user():
+    from services import auth
+    seen = []
+
+    def handler(req: httpx.Request):
+        seen.append(req)
+        return httpx.Response(200, json={"id": "u-1"})
+    auth.change_password_with_token("https://proj.supabase.co", "sb_publishable_x", "user-token", "new-password-1",
+                                    "new-password-1", transport=httpx.MockTransport(handler))
+    (req,) = seen
+    assert (req.method, str(req.url)) == ("PUT", "https://proj.supabase.co/auth/v1/user")
+    assert req.headers["authorization"] == "Bearer user-token" and req.headers["apikey"] == "sb_publishable_x"
+    assert json.loads(req.content) == {"password": "new-password-1", "data": {"must_change_password": False}}
+    with pytest.raises(auth.AuthError, match="match"):
+        auth.change_password_with_token("https://p.co", "k", "t", "new-password-1", "other-password",
+                                        transport=httpx.MockTransport(handler))
+    with pytest.raises(auth.AuthError):
+        auth.change_password_with_token("https://p.co", "k", "t", "new-password-1", "new-password-1",
+                                        transport=httpx.MockTransport(lambda r: httpx.Response(422, json={"msg": "Password should be at least 8 characters"})))

@@ -46,6 +46,9 @@ class DirectBackend:
     def refresh(self, acct):
         auth.refresh_businesses(self.client, acct)
 
+    def change_password(self, acct, new_password, confirm):
+        auth.change_password(self.client, acct, new_password, confirm)
+
     def sign_out(self):
         auth.sign_out(self.client)
 
@@ -182,7 +185,7 @@ class ApiBackend:
             self.tokens = body["tokens"]
         return auth.Account(user_id=a["user_id"], email=a["email"], full_name=a.get("full_name") or "",
                             businesses=a.get("businesses", []), app_role=a.get("app_role", "user"),
-                            tokens=self.tokens)
+                            tokens=self.tokens, must_change_password=a.get("must_change_password", False))
 
     def _auth(self, path, payload) -> auth.Account | None:
         try:
@@ -218,6 +221,13 @@ class ApiBackend:
     def refresh(self, acct):
         me = self._send("GET", "/me").json()
         acct.businesses, acct.app_role = me["businesses"], me.get("app_role", "user")
+
+    def change_password(self, acct, new_password, confirm):
+        try:
+            self._send("POST", "/me/password", json={"new_password": new_password, "confirm": confirm})
+        except ApiError as e:
+            raise auth.AuthError(str(e)) from e
+        acct.must_change_password = False
 
     def sign_out(self):
         self.tokens = None  # the API is stateless: discarding the tokens signs out

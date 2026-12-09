@@ -184,11 +184,13 @@ class AccountOut(BaseModel):
     full_name: str = ""
     app_role: AppRole = "user"
     businesses: list[BusinessOut] = Field(default_factory=list)
+    must_change_password: bool = False
 
     @classmethod
     def from_account(cls, acct) -> "AccountOut":
         return cls(user_id=acct.user_id, email=acct.email, full_name=acct.full_name, app_role=acct.app_role,
-                   businesses=[BusinessOut(**b) for b in acct.businesses])
+                   businesses=[BusinessOut(**b) for b in acct.businesses],
+                   must_change_password=acct.must_change_password)
 
 
 class TeamMemberOut(BaseModel):
@@ -363,6 +365,11 @@ class SignUpRequest(BaseModel):
     confirm: str
     full_name: str
     business_name: str
+
+
+class PasswordRequest(BaseModel):
+    new_password: str
+    confirm: str
 
 
 class EmailRequest(BaseModel):

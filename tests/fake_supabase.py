@@ -77,6 +77,7 @@ class FakeAuth:
 
     def update_user(self, data):
         self.user["password"] = data["password"]
+        self.user["meta"].update(data.get("data") or {})
 
     def sign_out(self):
         self.user = None

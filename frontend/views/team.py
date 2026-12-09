@@ -1,7 +1,7 @@
 """Team and admin sections of the Settings page (signed in only).
 
-Owners (and app admins) add existing accounts by email, change roles and remove members; everyone else sees the
-team read-only. Admins also get a list of every account and can make other accounts admins. The database enforces
+Owners, people with the "manage the team" switch, organisation owners/admins and app admins add existing accounts
+by email, change roles and permission switches, and remove members; everyone else sees the team read-only. Admins also get a list of every account and can make other accounts admins. The database enforces
 all of it; this page only hides controls you couldn't use anyway.
 """
 
@@ -13,10 +13,19 @@ import streamlit as st
 from frontend import session
 from frontend import theme as T
 from frontend.i18n import t
-from services import users
-from utils.security import APP_ROLES, BUSINESS_ROLES
+from services import orgs, users
+from utils.security import APP_ROLES, BUSINESS_ROLES, PERMISSION_LABELS, PERMISSIONS
 
-ROLE_HELP = {"owner": "everything, including the team", "manager": "uploads and expenses", "viewer": "read only"}
+ERRORS = (users.TeamError, orgs.OrgError)
+
+ROLE_HELP = {"owner": "everything, always", "manager": "starts with expenses, P&L, analyst",
+             "viewer": "starts with P&L and analyst"}
+
+
+def perm_label(p: str) -> str:
+    """utils.security.PERMISSION_LABELS, translated (written out so the translation check sees each one)."""
+    return {"edit_expenses": t("Edit expenses"), "view_pnl": t("See profit & loss"),
+            "use_analyst": t("Use the AI analyst"), "manage_team": t("Manage the team")}.get(p, PERMISSION_LABELS.get(p, p))
 
 
 def _say(kind: str, text: str) -> None:
@@ -26,11 +35,23 @@ def _say(kind: str, text: str) -> None:
 def _change_role(uid: str, old: str) -> None:
     role = st.session_state[f"role_{uid}"]
     try:
-        session.backend().change_role(session.business_id(), uid, role)
+        session.backend().set_access(session.business_id(), uid, role=role)  # brings the role's preset switches
         session.refresh_account()
-        _say("ok", f"Role changed to {role}.")
-    except users.TeamError as e:
+        _say("ok", f"Role changed to {role}; switches reset to that role's preset.")
+    except ERRORS as e:
         st.session_state[f"role_{uid}"] = old  # put the picker back
+        _say("err", str(e))
+    st.session_state.pop(f"perms_{uid}", None)  # reload the switches from the database
+
+
+def _change_perms(uid: str, old: list[str]) -> None:
+    perms = list(st.session_state.get(f"perms_{uid}") or [])
+    try:
+        session.backend().set_access(session.business_id(), uid, permissions=perms)
+        session.refresh_account()
+        _say("ok", "Permissions saved.")
+    except ERRORS as e:
+        st.session_state[f"perms_{uid}"] = old
         _say("err", str(e))
 
 
@@ -71,7 +92,8 @@ def render_team() -> None:
         me = session.current_account().user_id
         for m in members:
             uid, label = m["user_id"], m["full_name"] or m["email"]
-            c1, c2, c3 = st.columns([3, 1.6, 1], vertical_alignment="center")
+            perms = sorted(m.get("permissions") or [])
+            c1, c2, c3, c4 = st.columns([2.2, 1.5, 3.2, 0.8], vertical_alignment="center")
             c1.markdown(f"**{T.esc(label)}**{' (you)' if uid == me else ''}<br>"
                         f"<span class='card-sub'>{T.esc(m['email'])}</span>", unsafe_allow_html=True)
             if manage:
@@ -79,9 +101,16 @@ def render_team() -> None:
                 c2.selectbox(t("Role"), BUSINESS_ROLES, key=f"role_{uid}", label_visibility="collapsed",
                              format_func=lambda r: f"{r} · {ROLE_HELP[r]}", on_change=_change_role,
                              args=(uid, m["role"]))
-                c3.button(t("Remove"), key=f"rm_{uid}", type="tertiary", on_click=_remove, args=(uid, label))
+                st.session_state.setdefault(f"perms_{uid}", perms)
+                c3.pills(t("Permissions"), PERMISSIONS, selection_mode="multi", key=f"perms_{uid}",
+                         format_func=perm_label, label_visibility="collapsed", on_change=_change_perms,
+                         args=(uid, perms), disabled=m["role"] == "owner",
+                         help=t("Owners always have everything.") if m["role"] == "owner" else None)
+                c4.button(t("Remove"), key=f"rm_{uid}", type="tertiary", on_click=_remove, args=(uid, label))
             else:
                 c2.markdown(f"{m['role']}")
+                c3.markdown(" · ".join(perm_label(p) for p in perms) or "<span class='card-sub'>"
+                            + t("Sales data only") + "</span>", unsafe_allow_html=True)
         if manage:
             st.markdown('<div style="height:6px"></div>', unsafe_allow_html=True)
             with st.form("team_add", border=False):
@@ -90,8 +119,9 @@ def render_team() -> None:
                              placeholder="teammate@yourcafe.com")
                 b.selectbox(t("Role"), BUSINESS_ROLES, index=2, key="team_add_role")
                 st.form_submit_button(t("Add to team"), on_click=_add, width="stretch")
-            st.caption(t("They need to sign up first. Roles: owner can manage the team and the business; manager can "
-                       "upload data and edit expenses; viewer can only look."))
+            st.caption(t("Everyone at a location sees its sales data and can upload. A role sets starting "
+                         "permissions; switch them per person. Owners always have every permission. To give "
+                         "someone a new account, use Organisation below."))
 
 
 def _set_app_role() -> None:
