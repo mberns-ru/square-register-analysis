@@ -32,7 +32,7 @@ before step 2.
    OPENAI_API_KEY = "sk-..."          # OpenAI models in the analyst's model picker
    # API_URL = "https://your-api.onrender.com"   # only to make the app work through the API (step 3)
    ```
-4. Open the app, sign in, upload one month and check Overview and Reports → Data quality.
+4. Open the app, sign in, upload one month and check Overview and Data → Data quality.
 
 ## 3. The API (optional; needed for other clients or to run the app through it)
 

@@ -43,9 +43,14 @@ def prior_range(start: date, end: date) -> tuple[date, date]:
     return ps.date(), pe.date()
 
 
+def fmt_date(d, spec: str) -> str:
+    """strftime that understands %-d (day without a leading zero) on every OS; Windows rejects it."""
+    return d.strftime(spec.replace("%-d", str(d.day)))
+
+
 def range_label(start: date, end: date) -> str:
     """'Jun 3, 2026 – Aug 31, 2026'."""
-    return f"{start:%b %-d, %Y} – {end:%b %-d, %Y}"
+    return f"{fmt_date(start, '%b %-d, %Y')} – {fmt_date(end, '%b %-d, %Y')}"
 
 
 def month_period(y: int, m: int) -> Period:
@@ -69,4 +74,4 @@ def prev_period(p: Period) -> Period:
     span = (p.end - p.start).days + 1
     pe = p.start - timedelta(days=1)
     ps = pe - timedelta(days=span - 1)
-    return Period(ps, pe, f"{ps:%b %-d}–{pe:%b %-d, %Y}")
+    return Period(ps, pe, f"{fmt_date(ps, '%b %-d')}–{fmt_date(pe, '%b %-d, %Y')}")

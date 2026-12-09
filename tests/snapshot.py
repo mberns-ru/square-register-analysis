@@ -84,10 +84,10 @@ def assert_snapshot(name: str, result, rel_tol: float = 1e-7) -> None:
     got = json.loads(json.dumps(canon(result)))  # normalize (e.g. tuples -> lists) exactly as stored
     if os.environ.get("UPDATE_SNAPSHOTS"):
         SNAP_DIR.mkdir(exist_ok=True)
-        path.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n")
+        path.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         return
     if not path.exists():
         raise AssertionError(f"No snapshot {path.name}. Record it with: UPDATE_SNAPSHOTS=1 pytest")
-    expected = json.loads(path.read_text())
+    expected = json.loads(path.read_text(encoding="utf-8"))
     if (d := _diff(got, expected, rel_tol=rel_tol)) is not None:
         raise AssertionError(f"{name} changed from its snapshot at {d}")

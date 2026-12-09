@@ -11,12 +11,13 @@ import streamlit as st
 from frontend import session
 from frontend import theme as T
 from frontend.i18n import t
+from services.analyst.llm.router import engine_name
 from services.analyst.routes import Route, routes
 from services.analyst.service import HISTORY_TURNS, N_FUNCTIONS, Answer
 from services.ingestion import Ctx
 from services.metrics import REGISTRY, Metrics
 from utils.constants import METRIC_LABEL
-from utils.dates import Period
+from utils.dates import Period, fmt_date
 from utils.export import to_csv_bytes
 
 
@@ -56,7 +57,7 @@ def _numbers(a: Answer) -> None:
     trace = "<br>".join(T.esc(c) for c in a.calls) or "(no metric calls)"
     rng = f"Range: {T.esc(a.range_note)}<br>" if a.range_note else ""
     st.markdown(f'<div class="trace">{rng}Calculated with:<br>{trace}<br>Voided transactions excluded; '
-                f'refunds netted against payments. Engine: {T.esc(a.engine)}.</div>', unsafe_allow_html=True)
+                f'refunds netted against payments. Engine: {T.esc(engine_name(a.engine))}.</div>', unsafe_allow_html=True)
 
 
 def _toggle_data(i: int) -> None:
@@ -85,7 +86,7 @@ def _next_steps(a: Answer, i: int, dmin, dmax) -> None:
     for col, r in zip(cols[1:], goto):
         col.button(f"{t('Open')} {t(r.page)}", key=f"chat_go_{i}_{r.page}", type="secondary", width="stretch",
                    icon=":material/insert_chart:", on_click=_open_page, args=(r, dmin, dmax),
-                   help=f"{r.start:%b %-d, %Y} – {r.end:%b %-d, %Y} (sets the period in the sidebar)")
+                   help=f"{fmt_date(r.start, '%b %-d, %Y')} – {fmt_date(r.end, '%b %-d, %Y')} (sets the period in the sidebar)")
     if shown:
         _numbers(a)
 
@@ -115,7 +116,7 @@ def _guardrails() -> None:
         ("Logged", 1, f"{len(st.session_state.analyst_log)} questions"),
     ], colors=[T.INDIGO, T.LAVENDER, T.ORANGE, T.PEACH]), unsafe_allow_html=True)
     llms = session.llm_options()
-    st.caption(f"{llms[0][1].split(' · ')[0]} answers, using only these functions for its numbers." if llms
+    st.caption(f"{llms[0][1]} answers, using only these functions for its numbers." if llms
                else "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.")
     st.markdown(t("**Approved functions**"))
     for f in REGISTRY.values():

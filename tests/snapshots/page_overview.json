@@ -36,7 +36,7 @@
  "dataframes": [],
  "charts": [
   {
-   "sha": "dd0068379f277dd6",
+   "sha": "9c514313581c1558",
    "traces": [
     {
      "type": "scatter",
@@ -61,7 +61,7 @@
    ]
   },
   {
-   "sha": "b933fbdf7795e391",
+   "sha": "630408a5f9be3224",
    "traces": [
     {
      "type": "bar",
@@ -91,7 +91,7 @@
    ]
   },
   {
-   "sha": "17d7ea12bf8b30da",
+   "sha": "b25cce355057d73f",
    "traces": [
     {
      "type": "bar",
@@ -106,7 +106,7 @@
    ]
   },
   {
-   "sha": "a0e6e51508a2f3be",
+   "sha": "d82abe771e30ee4f",
    "traces": [
     {
      "type": "pie",
@@ -116,7 +116,7 @@
    ]
   },
   {
-   "sha": "7892b73eca0b92f1",
+   "sha": "2fe2c4225f72603a",
    "traces": [
     {
      "type": "bar",
@@ -126,22 +126,27 @@
    ]
   },
   {
-   "sha": "200e47aecaba4eb2",
+   "sha": "bda76ed03bdaff49",
    "traces": [
     {
      "type": "scatter",
      "name": "2026",
-     "n": null
+     "n": 8
     },
     {
      "type": "scatter",
      "name": "2025",
-     "n": null
+     "n": 12
+    },
+    {
+     "type": "scatter",
+     "name": null,
+     "n": 12
     }
    ]
   },
   {
-   "sha": "7df446df8b2347d6",
+   "sha": "a6233887022c0ad8",
    "traces": [
     {
      "type": "pie",

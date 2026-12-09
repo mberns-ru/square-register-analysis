@@ -2,7 +2,7 @@
 
 To add an algorithm: subclass Forecaster or AnomalyDetector in its own module, then register it in registry.py.
 Inputs are daily series indexed by calendar day (gaps filled with 0), so algorithms stay independent of Square's
-export format.
+export format. Long runs of zeros are missing data, not sales: see mark_gaps() and history().
 """
 
 from __future__ import annotations
@@ -32,11 +32,27 @@ class AnomalyDetector(ABC):
         """Unusual days in [start, end]. Columns: Day, Net Sales, Baseline, z, Change %, Weekday."""
 
 
+GAP_DAYS = 28  # this many days in a row without sales is missing data (months never uploaded), not a closed shop
+
+
+def mark_gaps(s: pd.Series, min_days: int = GAP_DAYS) -> pd.Series:
+    """The series with every run of at least `min_days` zero days set to missing (NaN). Daily tables fill days
+    without rows with 0, so a month that was never uploaded would otherwise look like a month without sales."""
+    zero = s.fillna(0).eq(0)
+    run_len = zero.groupby((zero != zero.shift()).cumsum()).transform("size")
+    return s.mask(zero & (run_len >= min_days))
+
+
 def history(s: pd.Series, origin: pd.Timestamp) -> pd.Series:
-    """The part of a daily series a forecaster may use: everything up to and including origin, rounded to cents.
+    """The part of a daily series a forecaster may use: everything up to and including origin, after the last
+    stretch of missing data (mark_gaps), rounded to cents.
     Rounding removes floating-point noise (~1e-12) from summing in a different order, which iterative fits such as
     Holt-Winters would otherwise amplify: the same data then gives the same forecast from CSVs or the database."""
-    return s[s.index <= origin].round(2)
+    h = s[s.index <= origin]
+    missing = mark_gaps(h).isna() & h.notna()
+    if missing.any():
+        h = h[h.index > missing[missing].index.max()]
+    return h.round(2)
 
 
 def future_index(origin: pd.Timestamp, horizon: int) -> pd.DatetimeIndex:

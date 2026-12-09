@@ -15,7 +15,7 @@ import pandas as pd
 from services.analyst.answer import Answer
 from services.metrics import Metrics, call, fmt_call
 from utils.constants import DAYPART_HOURS, METRIC_LABEL
-from utils.dates import Period, month_period, prev_period
+from utils.dates import Period, fmt_date, month_period, prev_period
 from utils.formatting import format_metric
 
 MONTHS = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
@@ -135,7 +135,7 @@ def answer_rule_based(q: str, m: Metrics, default: Period, data_min: date, data_
             worst = df.loc[df["Change %"].idxmin()] if lows else None
             text = f"I flagged **{len(df)} unusual day{'s' if len(df) != 1 else ''}** in {p.label}: {lows} low, {highs} high."
             if worst is not None:
-                text += (f" The biggest drop was **{worst['Day']:%a %b %-d, %Y}** at ${worst['Net Sales']:,.0f}, "
+                text += (f" The biggest drop was **{fmt_date(worst['Day'], '%a %b %-d, %Y')}** at ${worst['Net Sales']:,.0f}, "
                          f"{abs(worst['Change %']):.0f}% under its usual ${worst['Baseline']:,.0f} for a {worst['Weekday']}.")
         show = df.assign(Day=df["Day"].dt.strftime("%a %Y-%m-%d"))[["Day", "Net Sales", "Baseline", "Change %"]] \
             if not df.empty else df

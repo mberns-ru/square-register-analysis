@@ -8,8 +8,10 @@ from frontend import theme as T
 from frontend.i18n import t
 import config
 from services import forecast as svc
+from services.ml.base import mark_gaps
 from services.ml.registry import FORECASTERS, get_forecaster
 from services.ingestion import Ctx
+from utils.dates import fmt_date
 
 
 def render(ctx: Ctx) -> None:
@@ -36,7 +38,7 @@ def render(ctx: Ctx) -> None:
                f"{T.pct(f.sum(), ly.sum()):+.1f}% vs same days last year" if ly.sum() else None,
                bool(f.sum() >= ly.sum()) if ly.sum() else None),
         T.tile(t("Expected transactions"), f"{ft.sum():,.0f}", f"~{ft.mean():,.0f} per day"),
-        T.tile(t("Busiest expected day"), f"{f.idxmax():%a %b %-d}", T.money(f.max())),
+        T.tile(t("Busiest expected day"), f"{fmt_date(f.idxmax(), '%a %b %-d')}", T.money(f.max())),
         T.tile(t("Backtest error (MAPE)"), f"{mape:.0f}%" if pd.notna(mape) else "–",
                "avg daily miss over the last 4 windows"),
     ])
@@ -44,23 +46,32 @@ def render(ctx: Ctx) -> None:
 
     with st.container(key="card_fc"):
         T.card_header(t("Daily net sales forecast"),
-                      f"From {origin + pd.Timedelta(days=1):%b %-d, %Y}. Band shows the typical miss (80%).",
+                      f"From {fmt_date(origin + pd.Timedelta(days=1), '%b %-d, %Y')}. Band shows the typical miss (80%).",
                       pill=model.replace("_", " "))
-        hist = s[s.index > origin - pd.Timedelta(days=120)]
+        hist = mark_gaps(s)[s.index > origin - pd.Timedelta(days=90)]  # months never uploaded show as a gap, not $0
+        hist = hist[hist.first_valid_index():]  # don't open on empty space
         fig = go.Figure()
-        fig.add_scatter(x=hist.index, y=hist.rolling(ctx.window, min_periods=1).mean(), name=f"Actual ({ctx.window}-day avg)",
-                        line=dict(color=T.INDIGO, width=2.4, shape="spline"))
-        fig.add_bar(x=hist.index, y=hist, name="Actual daily", marker=dict(color=T.LAVENDER_SOFT), hoverinfo="skip")
+        fig.add_bar(x=hist.index, y=hist, name="Actual daily", marker=dict(color=T.rgba(T.INDIGO, .22)),
+                    hovertemplate="%{y:$,.0f}")
+        fig.add_scatter(x=hist.index, y=hist.rolling(ctx.window, min_periods=1).mean(),
+                        name=f"Actual ({ctx.window}-day avg)", mode="lines",
+                        line=dict(color=T.INDIGO, width=2.5, shape="spline", smoothing=0.6), hovertemplate="%{y:$,.0f}")
         fig.add_scatter(x=list(f.index) + list(f.index[::-1]), y=list(hi) + list(lo[::-1]), fill="toself",
-                        fillcolor=T.rgba(T.ORANGE, .16), line=dict(width=0), name="Likely range", hoverinfo="skip")
-        fig.add_scatter(x=f.index, y=f, name="Forecast", mode="lines+markers",
-                        line=dict(color=T.ORANGE, width=2.4), marker=dict(size=5))
+                        fillcolor=T.rgba(T.ORANGE, .12), line=dict(width=0), name="Likely range", hoverinfo="skip")
         if ly.notna().any():
             fig.add_scatter(x=f.index, y=ly.values, name="Same days last year", mode="lines",
-                            line=dict(color=T.MUTED, width=1.4, dash="dot"))
-        fig.update_yaxes(tickprefix="$")
-        fig.update_layout(hovermode="x unified", bargap=0.2)
-        T.chart(fig, 360, key="fc_main")
+                            line=dict(color=T.MUTED, width=1.5, dash="dot"), hovertemplate="%{y:$,.0f}")
+        fig.add_scatter(x=f.index, y=f, name="Forecast", mode="lines+markers", line=dict(color=T.ORANGE, width=2.5),
+                        marker=dict(size=8, color=T.ORANGE, line=dict(color="#fff", width=2)),
+                        customdata=list(zip(lo, hi)),
+                        hovertemplate="%{y:$,.0f} (likely %{customdata[0]:$,.0f}–%{customdata[1]:$,.0f})")
+        # Where history ends and the forecast begins
+        fig.add_vline(x=origin + pd.Timedelta(hours=12), line=dict(color=T.LINE, width=1))
+        fig.add_annotation(x=origin + pd.Timedelta(hours=12), y=1, yref="paper", text="Forecast →", showarrow=False,
+                           xanchor="left", yanchor="top", xshift=6, font=dict(color=T.MUTED, size=12))
+        fig.update_yaxes(tickprefix="$", rangemode="tozero")
+        fig.update_layout(hovermode="x unified", bargap=0.25)
+        T.chart(fig, 400, key="fc_main")
 
     a, b = st.columns([1.35, 1], gap="medium")
     with a, st.container(key="card_staff"):
@@ -69,9 +80,9 @@ def render(ctx: Ctx) -> None:
         fig = go.Figure(go.Heatmap(z=grid.values, x=grid.columns, y=[w[:3] for w in grid.index],
                                    colorscale=[[0, T.TINT], [0.5, T.LAVENDER], [1, T.INDIGO]],
                                    text=grid.round(0).astype(int).values, texttemplate="%{text}",
-                                   textfont=dict(size=11), showscale=False, xgap=4, ygap=4,
+                                   textfont=dict(size=12), showscale=False, xgap=3, ygap=3,
                                    hovertemplate="%{y} %{x}: ~%{z:.0f} transactions<extra></extra>"))
-        fig.update_yaxes(autorange="reversed", showgrid=False)
+        fig.update_yaxes(autorange="reversed", showgrid=False, dtick=1, ticks="")
         T.chart(fig, 300, key="fc_heat")
     with b, st.container(key="card_prep"):
         T.card_header(t("Prep list: expected units next 7 days"), f"Top items, {model.replace('_', ' ')} model")

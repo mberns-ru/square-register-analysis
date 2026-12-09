@@ -261,7 +261,7 @@ def upload_summary(results) -> None:
     replaced = sum(r.replaced for r in ok)
     if ok:
         st.success(f"Saved {len(ok)} file{'s' if len(ok) != 1 else ''}: {saved:,} rows"
-                   + (f", {rejected:,} rejected (see Reports → Data quality)" if rejected else "")
+                   + (f", {rejected:,} rejected (see Data → Data quality)" if rejected else "")
                    + (f". {replaced} replaced an earlier upload of the same month." if replaced else "."),
                    icon=":material/cloud_done:")
     for r in results:

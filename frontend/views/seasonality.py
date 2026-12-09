@@ -39,23 +39,28 @@ def render(ctx: Ctx) -> None:
         years = sorted(mon.index.year.unique())
         cols = [T.PEACH, T.LAVENDER, T.ORANGE, T.INDIGO]
         for i, y in enumerate(years):
-            m = mon[mon.index.year == y]
+            m = mon[(mon.index.year == y) & (mon > 0)]  # a month with no sales at all wasn't uploaded
+            if m.empty:
+                continue
             c = cols[(i - len(years)) % len(cols)]
             fig.add_scatter(x=m.index.strftime("%b"), y=m.values, name=str(y), mode="lines+markers",
-                            line=dict(color=c, width=2.6 if y == years[-1] else 1.8, shape="spline"),
-                            marker=dict(size=6), hovertemplate=f"%{{x}} {y}: %{{y:$,.0f}}<extra></extra>")
-        fig.update_xaxes(categoryorder="array", categoryarray=list(calendar.month_abbr)[1:])
-        fig.update_yaxes(tickprefix="$")
-        T.chart(fig, 320, key="se_years")
+                            line=dict(color=c, width=2.5 if y == years[-1] else 1.8, shape="spline"),
+                            marker=dict(size=8 if y == years[-1] else 6, line=dict(color="#fff", width=1.5)),
+                            hovertemplate="%{y:$,.0f}")
+        T.all_months(fig)
+        fig.update_yaxes(tickprefix="$", rangemode="tozero")
+        fig.update_layout(hovermode="x unified")
+        T.chart(fig, 340, key="se_years")
     with b, st.container(key="card_midx"):
         T.card_header(t("Seasonal index"), t("Each month vs the yearly average (100 = typical)"))
         fig = go.Figure(go.Bar(x=[calendar.month_abbr[m] for m in midx.index], y=midx.values * 100,
                                marker=dict(color=[T.ORANGE if v >= 1 else T.INDIGO for v in midx.values],
                                            cornerradius=4),
                                hovertemplate="%{x}: %{y:.0f}<extra></extra>"))
-        fig.add_hline(y=100, line=dict(color=T.MUTED, width=1, dash="dot"))
+        fig.add_hline(y=100, line=dict(color=T.MUTED, width=1), annotation_text="typical", annotation_position="top left",
+                      annotation_font=dict(color=T.MUTED, size=11))
         fig.update_yaxes(range=[max(0, midx.min() * 100 - 15), midx.max() * 100 + 8])
-        T.chart(fig, 320, key="se_idx")
+        T.chart(fig, 340, key="se_idx")
 
     a, b = st.columns([1.4, 1], gap="medium")
     with a, st.container(key="card_heat"):
@@ -63,17 +68,17 @@ def render(ctx: Ctx) -> None:
         g = svc.weekday_hour(ctx.tx, ctx.start, ctx.end)
         fig = go.Figure(go.Heatmap(z=g.values, x=[f"{int(h) % 12 or 12}{'a' if h < 12 else 'p'}" for h in g.columns],
                                    y=[w[:3] for w in WEEKDAYS],
-                                   colorscale=[[0, T.TINT], [0.45, T.LAVENDER], [0.8, T.INDIGO], [1, T.ORANGE]],
+                                   colorscale=[[0, T.TINT], [0.5, T.LAVENDER], [1, T.INDIGO]],
                                    showscale=False, xgap=3, ygap=3,
                                    hovertemplate="%{y} %{x}: %{z:$,.0f}/week<extra></extra>"))
-        fig.update_yaxes(autorange="reversed", showgrid=False)
+        fig.update_yaxes(autorange="reversed", showgrid=False, dtick=1, ticks="")
         T.chart(fig, 300, key="se_heat")
     with b, st.container(key="card_daypart"):
         T.card_header(t("Daypart mix by month"), t("Share of net sales"))
         g = svc.daypart_mix_by_month(ctx.tx_all, ctx.end)
         fig = go.Figure()
         for c, col in zip(DAYPARTS, [T.PEACH, T.ORANGE, T.INDIGO, T.LAVENDER]):
-            fig.add_bar(x=g.index.strftime("%b %y"), y=g[c], name=c, marker=dict(color=col),
+            fig.add_bar(x=g.index.strftime("%b %y"), y=g[c], name=c, marker=dict(color=col, line=dict(color="#fff", width=2)),
                         hovertemplate=f"{c} %{{x}}: %{{y:.0f}}%<extra></extra>")
         fig.update_layout(barmode="stack", bargap=0.35)
         fig.update_yaxes(ticksuffix="%", range=[0, 100])

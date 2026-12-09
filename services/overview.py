@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from services.expenses import daily_allocation
+from services.ml.base import mark_gaps
 from utils.constants import WEEKDAYS
 from utils.dates import filter_range, prior_range
 
@@ -33,6 +34,8 @@ def headline(daily: pd.DataFrame, daily_all: pd.DataFrame, start: date, end: dat
     prior = filter_range(daily_all, ps, pe)
     ly_s, ly_e = (pd.Timestamp(start) - pd.DateOffset(years=1)), (pd.Timestamp(end) - pd.DateOffset(years=1))
     last_year = filter_range(daily_all, ly_s.date(), ly_e.date())
+    if not last_year.empty:  # months never uploaded are missing, not days without sales (so no $0 trend line)
+        last_year = last_year.assign(**{"Net Sales": mark_gaps(daily_all["Net Sales"]).reindex(last_year.index)})
     net, txns = daily["Net Sales"].sum(), daily["Transactions"].sum()
     exp = daily_allocation(expense_book, start, end)
     exp_total = float(exp.values.sum()) if not exp.empty else 0.0

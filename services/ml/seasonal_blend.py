@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import pandas as pd
 
-from services.ml.base import Forecaster
+from services.ml.base import Forecaster, mark_gaps
 
 
 def month_index(s: pd.Series) -> pd.Series:
-    """Average seasonal index per calendar month (1..12), from complete months only (1.0 = a typical month)."""
-    m = s.resample("MS").mean()
+    """Average seasonal index per calendar month (1..12), from complete months only (1.0 = a typical month).
+    Months that are missing data (mark_gaps) don't count, rather than counting as months without sales."""
+    m = mark_gaps(s).resample("MS").mean()
     m = m[(m.index >= s.index.min()) & (m.index + pd.offsets.MonthEnd(0) <= s.index.max())]
     yr = m.groupby(m.index.year).transform("mean")
     idx = (m / yr).groupby(m.index.month).mean()
@@ -26,7 +27,9 @@ class SeasonalBlend(Forecaster):
 
     def forecast(self, s: pd.Series, origin: pd.Timestamp, horizon: int) -> pd.Series:
         """Blend of (a) recent weekday medians scaled by the seasonal month index and (b) the same weekday last
-        year (364 days back) scaled by recent year-over-year growth. Falls back to (a) without a year of history."""
+        year (364 days back) scaled by recent year-over-year growth. Falls back to (a) without a year of history
+        (or when last year's days are missing data)."""
+        s = mark_gaps(s)
         a = self._weekday_season(s, origin, horizon)
         ly = s.reindex(a.index - pd.Timedelta(days=364))
         rec = s[(s.index > origin - pd.Timedelta(weeks=self.weeks)) & (s.index <= origin)]
@@ -40,7 +43,7 @@ class SeasonalBlend(Forecaster):
         hist = s[s.index <= origin]
         recent = hist[hist.index > origin - pd.Timedelta(weeks=self.weeks)]
         level = recent.groupby(recent.index.day_of_week).median()
-        midx = month_index(hist) if len(hist) > 400 else pd.Series(1.0, index=range(1, 13))
+        midx = month_index(hist) if hist.count() > 400 else pd.Series(1.0, index=range(1, 13))
         rec_idx = midx.reindex(recent.index.month).mean()
         fut = pd.date_range(origin + pd.Timedelta(days=1), periods=horizon)
         vals = [level.get(d.day_of_week, 0) * midx[d.month] / rec_idx for d in fut]

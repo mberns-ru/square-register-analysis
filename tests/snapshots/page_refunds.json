@@ -18,7 +18,7 @@
   "<div class=\"tile\"><div class=\"lbl\">Same-day refunds</div><div class=\"num\">28%</div><div class=\"dlt \">likely ring-up mistakes</div></div>",
   "<div class=\"tile\"><div class=\"lbl\">Matched to payment</div><div class=\"num\">100%</div><div class=\"dlt \">0 partial refunds</div></div>",
   "",
-  "<p class=\"card-title\">Refunds over time</p><p class=\"card-sub\">Monthly amount refunded and count</p>",
+  "<p class=\"card-title\">Refunds over time</p><p class=\"card-sub\">Monthly amount refunded (hover for the count)</p>",
   "<p class=\"card-title\">Why refunds happen</p><p class=\"card-sub\">By reason, amount refunded</p>",
   "<div class=\"pbar\"><div class=\"row\"><span>Customer complaint</span><span>$95 · 11</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>(no reason)</span><span>$55 · 7</span></div><div class=\"track\"><div class=\"fill\" style=\"width:58.3%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Duplicate charge</span><span>$47 · 8</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.7%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Wrong order</span><span>$42 · 6</span></div><div class=\"track\"><div class=\"fill\" style=\"width:43.9%;background:#F6BF9E\"></div></div></div>",
   "<p class=\"card-title\">When refunds happen</p><p class=\"card-sub\">Count by daypart, selected period</p>",
@@ -433,22 +433,17 @@
  ],
  "charts": [
   {
-   "sha": "20dca059c9ab3f5a",
+   "sha": "bf1ab108ac43a454",
    "traces": [
     {
      "type": "bar",
      "name": "Amount",
      "n": 3
-    },
-    {
-     "type": "scatter",
-     "name": "Count",
-     "n": 3
     }
    ]
   },
   {
-   "sha": "3ba7cbf0156a47ed",
+   "sha": "d9ccdffaa2ee12bb",
    "traces": [
     {
      "type": "bar",

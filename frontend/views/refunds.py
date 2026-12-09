@@ -36,18 +36,13 @@ def render(ctx: Ctx) -> None:
 
     a, b = st.columns([1.5, 1], gap="medium")
     with a, st.container(key="card_refmonth"):
-        T.card_header(t("Refunds over time"), t("Monthly amount refunded and count"))
+        T.card_header(t("Refunds over time"), t("Monthly amount refunded (hover for the count)"))
         m = svc.monthly(ctx.tx_all, ctx.start, ctx.end)
         fig = go.Figure()
         lbl = m.index.strftime("%b %Y")
-        fig.add_bar(x=lbl, y=m["Amount"], name="Amount", marker=dict(color=T.INDIGO, cornerradius=4),
-                    hovertemplate="%{x}: %{y:$,.2f}<extra></extra>")
-        fig.add_scatter(x=lbl, y=m["Count"], name="Count", yaxis="y2", mode="lines+markers",
-                        line=dict(color=T.ORANGE, width=2.2),
-                        marker=dict(size=7, color="#fff", line=dict(color=T.ORANGE, width=2)))
-        fig.update_layout(yaxis=dict(tickprefix="$"),
-                          yaxis2=dict(overlaying="y", side="right", showgrid=False, rangemode="tozero", tickformat="d",
-                                      tickfont=dict(color=T.MUTED, size=10)))
+        fig.add_bar(x=lbl, y=m["Amount"], name="Amount", marker=dict(color=T.INDIGO), customdata=m["Count"],
+                    hovertemplate="%{x}: %{y:$,.2f} · %{customdata:,.0f} refunds<extra></extra>")
+        fig.update_yaxes(tickprefix="$")
         T.chart(fig, 300, key="ref_m")
 
     with b, st.container(key="card_refreason"):
@@ -61,8 +56,8 @@ def render(ctx: Ctx) -> None:
     with a, st.container(key="card_refwhen"):
         T.card_header(t("When refunds happen"), t("Count by daypart, selected period"))
         dp = svc.by_daypart(ref)
-        fig = go.Figure(go.Bar(x=dp.index, y=dp.values, marker=dict(color=[T.INDIGO, T.LAVENDER, T.ORANGE, T.PEACH],
-                                                                       cornerradius=5),
+        fig = go.Figure(go.Bar(x=dp.index, y=dp.values, marker=dict(color=T.INDIGO),
+                               text=dp.values, textposition="outside", textfont=dict(color=T.INK), cliponaxis=False,
                                hovertemplate="%{x}: %{y} refunds<extra></extra>"))
         fig.update_yaxes(tickformat="d")
         T.chart(fig, 260, key="ref_when")

@@ -80,17 +80,17 @@
  ],
  "charts": [
   {
-   "sha": "b3fe2ca723541f70",
+   "sha": "0fec9709e1fda8cf",
    "traces": [
-    {
-     "type": "scatter",
-     "name": "Actual (7-day avg)",
-     "n": 120
-    },
     {
      "type": "bar",
      "name": "Actual daily",
-     "n": 120
+     "n": 90
+    },
+    {
+     "type": "scatter",
+     "name": "Actual (7-day avg)",
+     "n": 90
     },
     {
      "type": "scatter",
@@ -99,18 +99,18 @@
     },
     {
      "type": "scatter",
-     "name": "Forecast",
+     "name": "Same days last year",
      "n": 30
     },
     {
      "type": "scatter",
-     "name": "Same days last year",
+     "name": "Forecast",
      "n": 30
     }
    ]
   },
   {
-   "sha": "9ccdd6c1dbe34f03",
+   "sha": "39e8e360b97985b8",
    "traces": [
     {
      "type": "heatmap",

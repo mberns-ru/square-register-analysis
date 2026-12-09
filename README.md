@@ -97,7 +97,7 @@ afterwards; your existing databases are never touched. Without PostgreSQL these 
 duplicates are dropped.
 
 When you're signed in (see *Accounts and database* below), uploads are saved to your business instead: transactions
-first, then items, each file in one transaction, with rejected rows and their reasons kept for the **Reports → Data
+first, then items, each file in one transaction, with rejected rows and their reasons kept for the **Data → Data
 quality** card. Uploading a month again replaces it. The `data/` folder is only read in local mode.
 
 ### Color schemes
@@ -340,7 +340,7 @@ Expenses aren't linked to transactions; they're allocated to periods by date and
 
 Upload → parse → normalize → load. Only the columns the app uses are kept, money strings like `-$3.00` are
 parsed, voided transactions are excluded and duplicate payments are dropped. Rejected rows are counted on the
-**Reports → Data quality** card rather than silently dropped.
+**Data → Data quality** card rather than silently dropped.
 
 ### Analytics
 

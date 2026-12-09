@@ -31,10 +31,11 @@ from frontend import i18n  # noqa: E402
 from frontend.i18n import t  # noqa: E402
 from services.ingestion import local_sources, make_ctx, signature  # noqa: E402
 from frontend import session  # noqa: E402
-from frontend.views import analyst, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
+from frontend.views import analyst, data, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
 
 import config  # noqa: E402
 from utils.logging import configure as configure_logging  # noqa: E402
+from utils.dates import fmt_date  # noqa: E402
 
 configure_logging(config.get_settings().log_level)
 settings.apply_query_params()  # ?theme=ocean etc. in the URL
@@ -81,6 +82,7 @@ pages = {
                            icon=":material/calendar_month:", url_path="seasonality"),
     "Reports": st.Page(lambda: reports.render(st.session_state._ctx), title=t("Reports"),
                        icon=":material/description:", url_path="reports"),
+    "Data": st.Page(data.render, title=t("Data"), icon=":material/upload:", url_path="data"),
     "Settings": st.Page(settings.render, title=t("Settings"), icon=":material/settings:", url_path="settings"),
 }
 st.session_state._pages = pages
@@ -90,36 +92,20 @@ login.sidebar_account()
 if not session.auth_enabled():
     st.sidebar.caption(t("Local mode: accounts are off. Add Supabase keys to turn on sign-in."))
 
-with st.sidebar:
-    with st.expander(t("Data"), icon=":material/upload:"):
-        can_upload = session.can_edit()
-        tx_files = st.file_uploader(t("Transaction CSVs"), type="csv", accept_multiple_files=True, key="tx",
-                                    disabled=not can_upload)
-        item_files = st.file_uploader(t("Item CSVs"), type="csv", accept_multiple_files=True, key="items_up",
-                                      disabled=not can_upload)
-        if session.using_database():
-            st.caption("Uploads are saved to your business. Re-uploading a month replaces it." if can_upload else
-                       f"Your role ({session.current_business()['role']}) can see the data but not upload. "
-                       "Ask an owner or manager.")
-        else:
-            st.caption(t("Select every file in the folder at once (Ctrl/Cmd+A). Re-uploading a month is safe: "
-                       "duplicates are dropped."))
-        upload_status = st.container()
-
-uploaded_tx = [(f.name, f.getvalue()) for f in tx_files] if tx_files else []
-uploaded_it = [(f.name, f.getvalue()) for f in item_files] if item_files else []
-if session.using_database():  # signed in: the business's saved data (new uploads are saved in the background)
-    ds = session.business_dataset(uploaded_tx, uploaded_it)
-    with upload_status:
-        login.upload_progress()
-        login.upload_summary(st.session_state.get("upload_results"))
-else:  # local mode: uploads, else the data/ folder, kept in this session only
-    tx_src = uploaded_tx or local_sources("transactions")
-    it_src = uploaded_it or local_sources("items")
+if session.using_database():  # signed in: the business's saved data (the Data page starts saves in the background)
+    ds = session.business_dataset([], [])
+    if nav.url_path != "data":  # a save keeps going while you use other pages; its progress shows in the sidebar
+        with st.sidebar:
+            login.upload_progress()
+else:  # local mode: files loaded on the Data page, else the data/ folder, kept in this session only
+    tx_src, it_src = st.session_state.get("_local_sources") or ([], [])
+    tx_src = tx_src or local_sources("transactions")
+    it_src = it_src or local_sources("items")
     ds = session.load_dataset((signature(tx_src), signature(it_src)), tx_src, it_src)
 tx_all, items_all = ds["tx"], ds["items"]
+st.session_state._ds = ds  # the Data page shows what's loaded
 
-if nav.url_path in ("settings", "privacy", "terms"):  # work with or without data loaded
+if nav.url_path in ("data", "settings", "privacy", "terms"):  # work with or without data loaded
     nav.run()
     st.stop()
 
@@ -127,9 +113,10 @@ if tx_all.empty and items_all.empty:
     T.page_header(t("Welcome to Databased"), "")
     with st.container(key="card_welcome"):
         T.card_header(t("Upload your Square exports to get started"),
-                      t("Open the Data panel in the sidebar and select every CSV in your transactions and items folders."))
+                      t("Open the Data page and select every CSV in your transactions and items folders."))
         st.markdown(t("Everything else — sales, rolling averages, refunds, forecasts and the AI analyst — "
                     "updates automatically from those files."))
+        st.page_link(pages["Data"], label=t("Go to the Data page"), icon=":material/upload:")
     st.stop()
 
 base = tx_all if not tx_all.empty else items_all
@@ -149,7 +136,7 @@ with st.sidebar:
     else:
         start, end = max(min_d, max_d - pd.Timedelta(days=presets[choice] - 1)), max_d
     window = st.select_slider(t("Rolling average (days)"), options=[3, 7, 14, 28, 30, 60, 90], value=7)
-    st.caption(f"Data: {min_d:%b %-d, %Y} – {max_d:%b %-d, %Y}")
+    st.caption(f"Data: {fmt_date(min_d, '%b %-d, %Y')} – {fmt_date(max_d, '%b %-d, %Y')}")
 
 st.session_state._ctx = make_ctx(ds, start, end, window)
 

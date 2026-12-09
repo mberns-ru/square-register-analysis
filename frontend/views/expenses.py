@@ -14,6 +14,7 @@ from services.expenses import draft_from_text, draft_summary, empty_book, sample
 from services.ingestion import Ctx
 from utils.constants import EXPENSE_CATEGORIES, FREQUENCIES, STATUSES
 from utils.export import to_csv_bytes
+from utils.dates import fmt_date
 
 def _set_book(book: pd.DataFrame) -> None:
     """Replace the expense book (saved to the business when signed in); a save error shows on the next run."""
@@ -156,7 +157,7 @@ def _summary(d: dict) -> None:
     """The purchase as it would be booked: who, when, each line and the total."""
     lines = d["lines"].copy()
     lines["Total"] = lines["Qty"].astype(float) * pd.to_numeric(lines["Unit price"], errors="coerce")
-    when = f"{d['date']:%a %b %-d, %Y}" if pd.notna(d["date"]) else t("today (no date shown)")
+    when = f"{fmt_date(d['date'], '%a %b %-d, %Y')}" if pd.notna(d["date"]) else t("today (no date shown)")
     doc = f' · <span class="card-sub">📎 {T.esc(d["doc"])}</span>' if d.get("doc") else ""
     st.markdown(f'<div style="font-size:1.05rem;font-weight:600">{T.esc(d["vendor"] or t("Unknown vendor"))}</div>'
                 f'<div class="card-sub">{when}{doc}</div>', unsafe_allow_html=True)

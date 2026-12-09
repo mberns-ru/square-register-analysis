@@ -142,6 +142,11 @@ section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button *
 section[data-testid="stSidebar"] [data-testid="stExpander"] details {{
   border: 1px solid {SB_LINE}; border-radius: 12px; background: rgba(255,255,255,.06);
 }}
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary {{ background: transparent !important; }}
+section[data-testid="stSidebar"] [data-testid="stAlert"] * {{ color: {INK} !important; }}
+section[data-testid="stSidebar"] [data-testid="stFileChipName"],
+section[data-testid="stSidebar"] [data-testid="stFileChipName"] *,
+section[data-testid="stSidebar"] [data-testid="stFileChipName"] ~ * {{ color: {INK} !important; }}
 section[data-testid="stSidebar"] hr {{ border-color: {SB_LINE}; }}
 
 /* Cards: any container whose key starts with "card" */
@@ -273,19 +278,23 @@ def template() -> go.layout.Template:
     c = palette()
     t = go.layout.Template()
     t.layout = go.Layout(
-        font=dict(family="Poppins, system-ui, sans-serif", color=c["INK"], size=11),
+        font=dict(family="Poppins, system-ui, sans-serif", color=c["INK"], size=12),
         paper_bgcolor=c["CARD"],
         plot_bgcolor=c["CARD"],
         colorway=c["SERIES"],
-        margin=dict(l=4, r=4, t=8, b=4),
-        xaxis=dict(showgrid=False, linecolor=c["GRID"], tickfont=dict(color=c["MUTED"], size=10), ticks="",
-                   zeroline=False, automargin=True),
-        yaxis=dict(gridcolor=c["GRID"], automargin=True, linecolor="rgba(0,0,0,0)",
-                   tickfont=dict(color=c["MUTED"], size=10), zeroline=False),
-        legend=dict(orientation="h", yanchor="top", y=-0.12, xanchor="center", x=0.5,
-                    font=dict(color=c["MUTED"], size=10), bgcolor="rgba(0,0,0,0)"),
-        hoverlabel=dict(bgcolor="#fff", bordercolor=c["LINE"], font=dict(color=c["INK"], family="Poppins")),
+        margin=dict(l=4, r=8, t=8, b=4),
+        # Hover finds the date: a hairline crosshair on time axes, snapped to the pointer
+        xaxis=dict(showgrid=False, linecolor=c["LINE"], tickfont=dict(color=c["MUTED"], size=12), ticks="",
+                   zeroline=False, automargin=True, showspikes=True, spikemode="across", spikesnap="cursor",
+                   spikethickness=1, spikedash="solid", spikecolor=c["MUTED"]),
+        yaxis=dict(gridcolor=c["GRID"], gridwidth=1, automargin=True, linecolor="rgba(0,0,0,0)",
+                   tickfont=dict(color=c["MUTED"], size=12), zeroline=False, nticks=6),
+        # Legend above the plot, left-aligned, so it never collides with the x-axis labels
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0,
+                    font=dict(color=c["INK"], size=12), bgcolor="rgba(0,0,0,0)", itemclick="toggleothers"),
+        hoverlabel=dict(bgcolor="#fff", bordercolor=c["LINE"], font=dict(color=c["INK"], family="Poppins", size=13)),
         bargap=0.35,
+        barcornerradius=4,
     )
     return t
 
@@ -297,10 +306,36 @@ def chart(fig: go.Figure, height: int = 260, key: str | None = None, bg: str | N
     c = palette()
     bg = bg or c["CARD"]
     fig.update_layout(height=height, template=template(), paper_bgcolor=bg, plot_bgcolor=bg)
+    # A legend only when there's more than one series to tell apart (a single series is named by the card title);
+    # pies keep their own legend layout
+    if not any(tr.type == "pie" for tr in fig.data):
+        named = [tr for tr in fig.data if tr.showlegend is not False and tr.name]
+        if len(named) < 2:
+            fig.update_layout(showlegend=False)
+        elif fig.layout.showlegend is not False:
+            fig.update_layout(margin=dict(t=36))
+    bars = [tr for tr in fig.data if tr.type == "bar" and tr.orientation != "h"]
+    if bars and fig.layout.barmode != "group":  # a handful of columns stay columns, not slabs
+        n = max(len(tr.x) if tr.x is not None else 0 for tr in bars)
+        if 0 < n <= 4:
+            fig.update_layout(bargap=0.85 if n == 1 else 0.6)
+    if not any(tr.type == "scatter" for tr in fig.data):  # bars and cells are their own hover target
+        fig.update_xaxes(showspikes=False)
+    # Money axes read as $0 / $500 / $1.5k, not $1500
+    for ax in (fig.layout.xaxis, fig.layout.yaxis):
+        if ax.tickprefix == "$" and not ax.tickformat:
+            ax.tickformat = "~s"
     st.plotly_chart(fig, width="stretch", config=CHART_CFG, key=key, theme=None)
 
 
 # HTML snippets ----------------------------------------------------------------
+def all_months(fig: go.Figure) -> None:
+    """Keep Jan..Dec on a month axis even when only some months have data, so the year reads at a glance."""
+    import calendar
+    fig.add_scatter(x=list(calendar.month_abbr)[1:], y=[None] * 12, showlegend=False, hoverinfo="skip")
+    fig.update_xaxes(categoryorder="array", categoryarray=list(calendar.month_abbr)[1:])
+
+
 def card_header(title: str, sub: str = "", pill: str = "") -> None:
     p = f'<span class="pill">{esc(pill)}</span>' if pill else ""
     s = f'<p class="card-sub">{esc(sub)}</p>' if sub else '<div style="height:6px"></div>'

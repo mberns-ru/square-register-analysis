@@ -24,7 +24,7 @@ SCRIPT = {"zh": ("\u4e00", "\u9fff"), "ja": ("\u3040", "\u9fff"), "ko": ("\uac00
 def _t_literals() -> set[str]:
     out = set()
     for f in (ROOT / "frontend").rglob("*.py"):
-        for node in ast.walk(ast.parse(f.read_text())):
+        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "t" and node.args \
                     and isinstance(node.args[0], ast.Constant):
                 out.add(node.args[0].value)

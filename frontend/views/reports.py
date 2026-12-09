@@ -8,17 +8,9 @@ from frontend import session
 from frontend import theme as T
 from frontend.i18n import t
 from services import reports as svc
-from services.ingestion import Ctx, LoadReport
+from services.ingestion import Ctx
 from utils.export import to_csv_bytes
 
-
-def _quality(rep: LoadReport | None, label: str) -> None:
-    if rep is None:
-        st.caption(f"No {label} loaded.")
-        return
-    st.dataframe(pd.DataFrame(svc.quality_rows(rep), columns=[label.capitalize(), "Count"]), hide_index=True, width="stretch")
-    if rep.unreadable:
-        st.warning("Couldn't read: " + ", ".join(rep.unreadable))
 
 
 def render(ctx: Ctx) -> None:
@@ -48,8 +40,9 @@ def render(ctx: Ctx) -> None:
                     marker=dict(color=T.PEACH, cornerradius=4))
         fig.add_scatter(x=xl, y=m["Profit"], name="Profit", mode="lines+markers",
                         line=dict(color=T.ORANGE, width=2.4),
-                        marker=dict(size=7, color="#fff", line=dict(color=T.ORANGE, width=2)))
-        fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.1)
+                        marker=dict(size=8, color=T.ORANGE, line=dict(color="#fff", width=2)))
+        fig.update_traces(hovertemplate="%{y:$,.0f}")
+        fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.1, hovermode="x unified")
         fig.update_yaxes(tickprefix="$")
         fig.add_hline(y=0, line=dict(color=T.LINE, width=1))
         T.chart(fig, 320, key="rp_pl")
@@ -75,12 +68,4 @@ def render(ctx: Ctx) -> None:
                                        svc.full_month_pl(ctx.daily_all, book), T.palette())
         st.download_button(f"{mo.strftime('%B %Y')} report (printable HTML)", report.encode(),
                            f"report-{mo}.html", "text/html", width="stretch")
-
-    with st.container(key="card_quality"):
-        T.card_header(t("Data quality"), t("Rejected rows are surfaced here, not silently dropped"))
-        q1, q2 = st.columns(2)
-        with q1:
-            _quality(ctx.tx_report, "transactions")
-        with q2:
-            _quality(ctx.items_report, "items")
 

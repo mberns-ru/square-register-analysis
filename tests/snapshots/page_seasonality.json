@@ -29,7 +29,7 @@
  "dataframes": [],
  "charts": [
   {
-   "sha": "65cf2e10dd469a0f",
+   "sha": "aa8554d1801bd48a",
    "traces": [
     {
      "type": "scatter",
@@ -45,11 +45,16 @@
      "type": "scatter",
      "name": "2026",
      "n": 8
+    },
+    {
+     "type": "scatter",
+     "name": null,
+     "n": 12
     }
    ]
   },
   {
-   "sha": "fdebbfbec9e9936e",
+   "sha": "1d9571fe105fe5d6",
    "traces": [
     {
      "type": "bar",
@@ -59,7 +64,7 @@
    ]
   },
   {
-   "sha": "6b41bb492bf7daa5",
+   "sha": "d9fcf59d55a4c826",
    "traces": [
     {
      "type": "heatmap",
@@ -69,7 +74,7 @@
    ]
   },
   {
-   "sha": "ce7e359e390069d1",
+   "sha": "7a04f82505e777b3",
    "traces": [
     {
      "type": "bar",

@@ -88,3 +88,45 @@ def test_page_renders(page, data_dir):
     at = AppTest.from_function(_page_script, args=(page, str(data_dir), str(ROOT)), default_timeout=TIMEOUT).run()
     _no_exceptions(at)
     assert any('class="page-h"' in m.value for m in at.markdown), "page header never rendered"
+
+
+def _data_page_script(root: str) -> None:
+    import sys
+    sys.path.insert(0, root)
+    from frontend import theme as T
+    from frontend.views import data
+    T.inject()
+    data.render()
+
+
+def test_data_page_renders_without_data(point_app_at, tmp_path):
+    point_app_at(tmp_path)
+    at = AppTest.from_function(_data_page_script, args=(str(ROOT),), default_timeout=TIMEOUT).run()
+    _no_exceptions(at)
+    assert any("Square exports" in m.value for m in at.markdown) and not at.button  # nothing picked: no Load button
+
+
+def test_files_loaded_on_the_data_page_feed_the_app(point_app_at, tmp_path, data_dir):
+    point_app_at(tmp_path)  # empty data/ folder: only the loaded files count
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+    at.session_state._local_sources = tuple(
+        [(p.name, p.read_bytes()) for p in sorted((data_dir / kind).glob("*-2026-07-01-*.csv"))]
+        for kind in ("transactions", "items"))
+    at.run()
+    _no_exceptions(at)
+    assert not any("Welcome to Databased" in m.value for m in at.markdown)
+
+
+def test_data_page_shows_months_and_quality(point_app_at, tmp_path, data_dir):
+    from services.ingestion import load_dataset, local_sources
+    import services.ingestion as ingestion
+    point_app_at(data_dir)
+    ds = load_dataset(local_sources("transactions"), local_sources("items"))
+    point_app_at(tmp_path)
+    at = AppTest.from_function(_data_page_script, args=(str(ROOT),), default_timeout=TIMEOUT)
+    at.session_state._ds = ds
+    at.run()
+    _no_exceptions(at)
+    titles = " ".join(m.value for m in at.markdown)
+    assert "Months loaded" in titles and "Data quality" in titles and ingestion.DATA_DIR == tmp_path
+    assert len(at.dataframe) == 3  # months grid + one quality table per kind

@@ -158,7 +158,7 @@ def generate(rng: random.Random) -> tuple[list[dict], list[dict]]:
 
 
 def _write(path: Path, columns: list[str], rows: list[dict]) -> None:
-    with path.open("w", newline="") as f:
+    with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=columns)
         w.writeheader()
         w.writerows(rows)

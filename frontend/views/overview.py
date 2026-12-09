@@ -13,6 +13,7 @@ from frontend.views import analyst
 from services import overview as svc
 from services.ingestion import Ctx
 from utils.constants import WEEKDAYS
+from utils.dates import fmt_date
 
 
 def _calendar_html(daily: pd.DataFrame, year: int, month: int) -> str:
@@ -37,7 +38,7 @@ def _calendar_html(daily: pd.DataFrame, year: int, month: int) -> str:
                 cls += " closed"
             bar = (f'<div class="bar" style="opacity:{0.25 + 0.75 * v / vmax:.2f}"></div>'
                    if pd.notna(v) and v > 0 else "")
-            tip = f"{ts:%a %b %-d}: ${v:,.0f}" if pd.notna(v) else f"{ts:%a %b %-d}: no data"
+            tip = f"{fmt_date(ts, '%a %b %-d')}: ${v:,.0f}" if pd.notna(v) else f"{fmt_date(ts, '%a %b %-d')}: no data"
             cells.append(f'<td title="{tip}"><span class="{cls}">{d}</span>{bar}</td>')
         rows.append("<tr>" + "".join(cells) + "</tr>")
     head = "".join(f"<th>{d}</th>" for d in ["sun", "mon", "tue", "wed", "thu", "fri", "sat"])
@@ -98,22 +99,22 @@ def render(ctx: Ctx) -> None:
             fig = go.Figure()
             roll = svc.rolling(d["Net Sales"], ctx.window)
             fig.add_scatter(x=d.index, y=roll, name="This period", mode="lines",
-                            line=dict(color=T.INDIGO, width=2.6, shape="spline", smoothing=0.8),
-                            fill="tozeroy", fillcolor=T.rgba(T.INDIGO, 0.10))
-            if not last_year.empty:
+                            line=dict(color=T.INDIGO, width=2.5, shape="spline", smoothing=0.8),
+                            fill="tozeroy", fillcolor=T.rgba(T.INDIGO, 0.08), hovertemplate="%{y:$,.0f}")
+            if not last_year.empty and last_year["Net Sales"].notna().any():
                 ly = svc.last_year_trend(last_year, ctx.window)
                 fig.add_scatter(x=ly.index, y=ly.values, name="Same days last year", mode="lines",
-                                line=dict(color=T.ORANGE, width=2.2, shape="spline", smoothing=0.8))
+                                line=dict(color=T.ORANGE, width=2, shape="spline", smoothing=0.8), hovertemplate="%{y:$,.0f}")
             if exp_total > 0:
                 fig.add_scatter(x=exp.index, y=svc.rolling(exp.sum(axis=1), ctx.window),
                                 name="Expenses (allocated)", mode="lines",
-                                line=dict(color=T.LAVENDER, width=1.8, dash="dot"))
+                                line=dict(color=T.MUTED, width=1.5, dash="dot"), hovertemplate="%{y:$,.0f}")
             fig.add_scatter(x=[roll.index[-1]], y=[roll.iloc[-1]], mode="markers", showlegend=False,
                             marker=dict(size=10, color="#fff", line=dict(color=T.INDIGO, width=2.5)),
                             hovertemplate="%{y:$,.0f}<extra></extra>")
             fig.update_yaxes(tickprefix="$")
             fig.update_layout(hovermode="x unified")
-            T.chart(fig, 270, key="ov_trend")
+            T.chart(fig, 300, key="ov_trend")
 
         a, b = st.columns(2, gap="medium")
         with a, st.container(key="card_catmonth"):
@@ -127,10 +128,11 @@ def render(ctx: Ctx) -> None:
                         fig.add_bar(y=pv.index.strftime("%b").str.upper(), x=pv[c], name=c, orientation="h",
                                     marker=dict(color=cols[i % 5], cornerradius=4),
                                     hovertemplate=f"{c}: %{{x:$,.0f}}<extra></extra>")
-                fig.update_layout(barmode="stack", bargap=0.45, legend=dict(y=-0.08, font=dict(size=9)))
-                fig.update_xaxes(showticklabels=False, showgrid=False)
+                fig.update_traces(marker_line=dict(color="#fff", width=2))  # a surface gap between segments
+                fig.update_layout(barmode="stack", bargap=0.4, legend_traceorder="normal")
+                fig.update_xaxes(tickprefix="$", showgrid=True, gridcolor=T.GRID)
                 fig.update_yaxes(showgrid=False, autorange="reversed")
-                T.chart(fig, 250, key="ov_catm")
+                T.chart(fig, 280, key="ov_catm")
             else:
                 st.caption(t("Upload item exports to see category mix."))
         with b, st.container(key="card_weekday"):
@@ -141,9 +143,9 @@ def render(ctx: Ctx) -> None:
             if not prior.empty:
                 fig.add_bar(x=[w[:3] for w in WEEKDAYS], y=svc.weekday_average(prior), name="Prior period",
                             marker=dict(color=T.PEACH, cornerradius=3))
-            fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.12, legend=dict(y=-0.2))
+            fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.12)
             fig.update_yaxes(tickprefix="$")
-            T.chart(fig, 250, key="ov_wd")
+            T.chart(fig, 280, key="ov_wd")
 
     # ---------------- middle column ----------------
     with mid:
@@ -186,12 +188,15 @@ def render(ctx: Ctx) -> None:
             T.card_header(t("Busiest hours"), t("Net sales by hour of day"))
             hr = svc.hourly_sales(ctx.tx)
             fig = go.Figure()
-            colors = [T.ORANGE if v == hr.max() else (T.PEACH if i % 2 else T.INDIGO) for i, v in enumerate(hr.values)]
+            peak = hr.max()
             fig.add_bar(x=[f"{int(h) % 12 or 12}{'a' if h < 12 else 'p'}" for h in hr.index], y=hr.values,
-                        marker=dict(color=colors, cornerradius=3), hovertemplate="%{x}: %{y:$,.0f}<extra></extra>")
-            fig.update_yaxes(tickprefix="$", showgrid=True)
-            fig.update_layout(bargap=0.45)
-            T.chart(fig, 200, key="ov_hours")
+                        marker=dict(color=[T.ORANGE if v == peak else T.LAVENDER for v in hr.values]),
+                        text=[T.money(v) if v == peak else "" for v in hr.values], textposition="outside",
+                        textfont=dict(color=T.INK, size=12), cliponaxis=False,
+                        hovertemplate="%{x}: %{y:$,.0f}<extra></extra>")
+            fig.update_yaxes(tickprefix="$", showgrid=True, range=[0, peak * 1.18])
+            fig.update_layout(bargap=0.3)
+            T.chart(fig, 240, key="ov_hours")
 
     # ---------------- right column ----------------
     with right:
@@ -210,18 +215,19 @@ def render(ctx: Ctx) -> None:
             y1 = pd.Timestamp(ctx.end).year
             by_year = svc.monthly_by_year(ctx.daily_all, [y1, y1 - 1])
             fig = go.Figure()
-            for y, col, fillc in [(y1, T.INDIGO, T.rgba(T.INDIGO, .18)), (y1 - 1, T.ORANGE, T.rgba(T.ORANGE, .18))]:
+            for y, col, width in [(y1, T.INDIGO, 2.5), (y1 - 1, T.ORANGE, 2)]:
                 s = by_year[y]
+                s = s[s > 0]  # a month with no sales at all is a month that wasn't uploaded
                 if s.empty:
                     continue
-                fig.add_scatter(x=s.index.month, y=s.values, name=str(y), mode="lines",
-                                line=dict(color=col, width=2, shape="spline"), fill="tozeroy", fillcolor=fillc,
-                                hovertemplate=f"{y} %{{x}}: %{{y:$,.0f}}<extra></extra>")
-            fig.update_xaxes(tickvals=list(range(1, 13)), ticktext=[m[0] for m in calendar.month_abbr[1:]],
-                             range=[0.8, 12.2])
-            fig.update_yaxes(showticklabels=False, showgrid=False)
-            fig.update_layout(legend=dict(y=-0.25))
-            T.chart(fig, 200, key="ov_yoy")
+                fig.add_scatter(x=[calendar.month_abbr[m] for m in s.index.month], y=s.values, name=str(y),
+                                mode="lines+markers", marker=dict(size=7, line=dict(color="#fff", width=1.5)),
+                                line=dict(color=col, width=width, shape="spline"),
+                                hovertemplate="%{y:$,.0f}")
+            T.all_months(fig)
+            fig.update_yaxes(tickprefix="$", rangemode="tozero")
+            fig.update_layout(hovermode="x unified")
+            T.chart(fig, 250, key="ov_yoy")
 
         with st.container(key="card_dining"):
             T.card_header(t("Dining option"), t("Share of payments"))
@@ -237,5 +243,6 @@ def render(ctx: Ctx) -> None:
             if vals:
                 fig.add_annotation(text=f"<b>{vals[0][1] / tot * 100:.0f}%</b><br><span style='font-size:11px;color:{T.MUTED}'>{vals[0][0]}</span>",
                                    showarrow=False, font=dict(size=20, color=T.INK))
-            fig.update_layout(legend=dict(y=-0.08), margin=dict(l=10, r=10, t=4, b=4))
-            T.chart(fig, 230, key="ov_tender")
+            fig.update_layout(legend=dict(orientation="h", yanchor="top", y=-0.02, xanchor="center", x=0.5),
+                              margin=dict(l=10, r=10, t=4, b=4))
+            T.chart(fig, 250, key="ov_tender")

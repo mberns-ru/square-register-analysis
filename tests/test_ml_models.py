@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from services import forecast
-from services.ml.base import backtest
+from services.ml.base import backtest, mark_gaps
 from services.ml.registry import DETECTORS, FORECASTERS, get_detector, get_forecaster
 from tests.snapshot import assert_snapshot
 
@@ -110,3 +110,17 @@ def test_robust_detector_handles_flat_and_closed_days():
     flat[pd.Timestamp("2025-06-10")] = 0.0  # a closed day stands out
     out = get_detector().detect(flat, "2025-03-01", "2025-07-01")
     assert list(out["Day"]) == [pd.Timestamp("2025-06-10")] and out.iloc[0]["Change %"] == -100
+
+
+def test_months_never_uploaded_are_missing_not_zero_sales(sales):
+    """A long run of zero days (months never uploaded) mustn't drag a forecast down: every model forecasts about
+    the same as with the gap's history removed altogether."""
+    origin = sales.index.max()
+    gapped = sales.copy()
+    gapped[(gapped.index > origin - pd.Timedelta(days=400)) & (gapped.index <= origin - pd.Timedelta(days=60))] = 0
+    assert mark_gaps(gapped).isna().sum() == 340 and mark_gaps(sales).notna().all()
+    recent = sales[sales.index > origin - pd.Timedelta(days=60)]
+    for name in NAMES:
+        f = get_forecaster(name).forecast(gapped, origin, 28)
+        assert f.mean() == pytest.approx(get_forecaster(name).forecast(recent, origin, 28).mean(), rel=0.15), name
+        assert f.mean() > 0.5 * recent.mean(), name

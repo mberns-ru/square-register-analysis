@@ -19,7 +19,7 @@ def test_utils_import_nothing_from_the_app():
     """utils/ sits below every layer: it may not import services, models, endpoints, frontend or streamlit."""
     banned = {"services", "models", "endpoints", "frontend", "streamlit", "main", "config"}
     for f in UTILS.glob("*.py"):
-        for node in ast.walk(ast.parse(f.read_text())):
+        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
                 [node.module or ""] if isinstance(node, ast.ImportFrom) else []
             for n in names:

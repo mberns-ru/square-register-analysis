@@ -248,7 +248,7 @@
  ],
  "charts": [
   {
-   "sha": "074acfb9595956e3",
+   "sha": "175de24064e18041",
    "traces": [
     {
      "type": "bar",
@@ -258,7 +258,7 @@
    ]
   },
   {
-   "sha": "e9b217a9ddb6420f",
+   "sha": "9c4b18b7f206174f",
    "traces": [
     {
      "type": "pie",
@@ -268,7 +268,7 @@
    ]
   },
   {
-   "sha": "216ea0a717c5bf8f",
+   "sha": "e85da76c2826ea16",
    "traces": [
     {
      "type": "scatter",

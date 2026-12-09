@@ -19,8 +19,7 @@
   "",
   "<p class=\"card-title\">Monthly profit &amp; loss</p><p class=\"card-sub\">Net sales, costs and estimated profit</p>",
   "<p class=\"card-title\">Monthly P&amp;L table</p><div style=\"height:6px\"></div>",
-  "<p class=\"card-title\">Downloads</p><p class=\"card-sub\">Exports for your accountant or your records</p>",
-  "<p class=\"card-title\">Data quality</p><p class=\"card-sub\">Rejected rows are surfaced here, not silently dropped</p>"
+  "<p class=\"card-title\">Downloads</p><p class=\"card-sub\">Exports for your accountant or your records</p>"
  ],
  "captions": [
   "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls."
@@ -71,126 +70,11 @@
      -130.319579
     ]
    ]
-  },
-  {
-   "columns": [
-    "Transactions",
-    "Count"
-   ],
-   "index": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10
-   ],
-   "data": [
-    [
-     "Files",
-     25
-    ],
-    [
-     "Rows read",
-     26224
-    ],
-    [
-     "Rows kept",
-     26143
-    ],
-    [
-     "Unreadable files",
-     0
-    ],
-    [
-     "Rows with bad dates (rejected)",
-     1
-    ],
-    [
-     "Duplicate rows dropped",
-     1
-    ],
-    [
-     "Voided (excluded)",
-     79
-    ],
-    [
-     "Duplicate files skipped",
-     1
-    ],
-    [
-     "Payments without a customer",
-     20765
-    ],
-    [
-     "Cash sales (no deposit, expected)",
-     3914
-    ],
-    [
-     "Refund rows",
-     260
-    ]
-   ]
-  },
-  {
-   "columns": [
-    "Items",
-    "Count"
-   ],
-   "index": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7
-   ],
-   "data": [
-    [
-     "Files",
-     24
-    ],
-    [
-     "Rows read",
-     40655
-    ],
-    [
-     "Rows kept",
-     40655
-    ],
-    [
-     "Unreadable files",
-     0
-    ],
-    [
-     "Rows with bad dates (rejected)",
-     0
-    ],
-    [
-     "Duplicate rows dropped",
-     0
-    ],
-    [
-     "Voided (excluded)",
-     0
-    ],
-    [
-     "Items with no category",
-     1048
-    ]
-   ]
   }
  ],
  "charts": [
   {
-   "sha": "ba063db2cfe400fa",
+   "sha": "abe798eb7ce69920",
    "traces": [
     {
      "type": "bar",

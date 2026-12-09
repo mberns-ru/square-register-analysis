@@ -28,7 +28,7 @@ def test_services_import_without_streamlit():
 
 def test_no_streamlit_in_services_source():
     for f in (ROOT / "services").rglob("*.py"):
-        assert "streamlit" not in f.read_text(), f"{f.relative_to(ROOT)} mentions streamlit"
+        assert "streamlit" not in f.read_text(encoding="utf-8"), f"{f.relative_to(ROOT)} mentions streamlit"
 
 
 # auth ---------------------------------------------------------------------------------------

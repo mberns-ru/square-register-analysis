@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from services.ml.base import backtest
+from services.ml.base import backtest, mark_gaps
 from services.ml.registry import DEFAULT_FORECASTER, FORECASTERS, get_forecaster
 from services.ml.seasonal_blend import month_index
 from utils.constants import DAYPARTS, WEEKDAYS
@@ -39,7 +39,7 @@ def sales_forecast(daily_all: pd.DataFrame, horizon: int, model: str = DEFAULT_F
     return SalesForecast(
         model=model, origin=origin, sales=f,
         low=(f * (1 - BAND_Z * spread)).clip(lower=0), high=f * (1 + BAND_Z * spread),
-        last_year=pd.Series(s.reindex(f.index - pd.Timedelta(days=364)).values, index=f.index),
+        last_year=pd.Series(mark_gaps(s).reindex(f.index - pd.Timedelta(days=364)).values, index=f.index),
         transactions=fc.forecast(daily_all["Transactions"], origin, horizon),
         mape=bt.mape, rel_sd=bt.rel_sd,
     )

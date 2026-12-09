@@ -107,3 +107,21 @@ def test_from_settings_reads_keys_and_the_model_override():
     assert r.api_keys == {"anthropic": "a", "openai": "o"} and r.default == "openai:gpt-test"
     assert r.fallbacks == ["anthropic:claude-x"]  # only the default route's model is overridden
     assert R.from_settings({}.get, "anthropic:claude-x").default == "anthropic:claude-x"
+
+
+@pytest.mark.parametrize("provider, model, name", [
+    ("anthropic", "claude-sonnet-5-5", "Claude Sonnet 5.5"),
+    ("anthropic", "claude-opus-4-1-20250805", "Claude Opus 4.1"),
+    ("anthropic", "claude-sonnet-4-20250514", "Claude Sonnet 4"),
+    ("anthropic", "claude-3-5-sonnet-20241022", "Claude 3.5 Sonnet"),
+    ("openai", "gpt-4o-mini", "GPT-4o mini"),
+    ("openai", "gpt-4o-2024-08-06", "GPT-4o"),
+    ("openai", "o3-mini", "OpenAI · o3-mini"),  # not recognised: keeps its ID
+])
+def test_model_names_read_like_names(provider, model, name):
+    assert R.model_name(provider, model) == name
+
+
+def test_engine_names_for_display():
+    assert R.engine_name("Claude (claude-haiku-5-5)") == "Claude Haiku 5.5"
+    assert R.engine_name("rule-based") == "rule-based"

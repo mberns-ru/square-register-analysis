@@ -29,8 +29,9 @@ SHIM = Path(__file__).with_name("supabase_shim.sql")
 def _pg_bin() -> Path | None:
     candidates = [os.environ.get("PG_BIN"), "/Applications/Postgres.app/Contents/Versions/latest/bin",
                   str(Path(shutil.which("pg_ctl")).parent) if shutil.which("pg_ctl") else None]
+    exe = ".exe" if os.name == "nt" else ""
     for c in candidates:
-        if c and (Path(c) / "initdb").exists() and (Path(c) / "pg_ctl").exists():
+        if c and (Path(c) / f"initdb{exe}").exists() and (Path(c) / f"pg_ctl{exe}").exists():
             return Path(c)
     return None
 
@@ -54,8 +55,10 @@ def pg_server(tmp_path_factory):
                     f"--pwfile={d / 'pw'}", "--no-sync", "-E", "UTF8"], check=True, capture_output=True)
     (d / "pw").unlink()
     port = _free_port()
+    # Windows has no Unix sockets by default (and cmd.exe would pass the quotes through literally)
+    sockets = "" if os.name == "nt" else " -c unix_socket_directories=''"
     subprocess.run([bin_dir / "pg_ctl", "-D", d / "data", "-l", d / "log", "-w", "start", "-o",
-                    f"-p {port} -c listen_addresses=127.0.0.1 -c unix_socket_directories='' -c fsync=off"],
+                    f"-p {port} -c listen_addresses=127.0.0.1{sockets} -c fsync=off"],
                    check=True, capture_output=True)
     try:
         yield {"host": "127.0.0.1", "port": port, "user": "postgres", "password": password}
@@ -70,10 +73,10 @@ def db_url(pg_server) -> dict:
         c.execute("create database databased")
     info = {**pg_server, "dbname": "databased"}
     with psycopg.connect(**info, autocommit=True) as c:
-        c.execute(SHIM.read_text())
+        c.execute(SHIM.read_text(encoding="utf-8"))
         for m in MIGRATIONS:
             try:
-                c.execute(m.read_text())
+                c.execute(m.read_text(encoding="utf-8"))
             except psycopg.Error as e:
                 pytest.fail(f"migration {m.name} failed: {e}")
     return info
@@ -168,7 +171,7 @@ def postgrest_url(db_url, tmp_path_factory):
             except httpx.TransportError:
                 pass
             if proc.poll() is not None:
-                pytest.fail(f"PostgREST exited: {conf.with_suffix('.log').read_text()}")
+                pytest.fail(f"PostgREST exited: {conf.with_suffix('.log').read_text(encoding="utf-8")}")
             time.sleep(0.1)
         else:
             pytest.fail("PostgREST didn't start")

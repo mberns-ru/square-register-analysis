@@ -88,7 +88,8 @@ def render(ctx: Ctx) -> None:
             fig = go.Figure()
             for i, c in enumerate(tr.columns):
                 fig.add_scatter(x=tr.index, y=tr[c], name=c, mode="lines",
-                                line=dict(color=T.SERIES[i % len(T.SERIES)], width=2.3, shape="spline"))
+                                line=dict(color=T.SERIES[i % len(T.SERIES)], width=2, shape="spline"),
+                                hovertemplate="%{y:,.1f} units")
             fig.update_layout(hovermode="x unified")
             T.chart(fig, 300, key="it_trend")
 
