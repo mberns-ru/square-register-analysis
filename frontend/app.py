@@ -85,6 +85,9 @@ pages = {
     "Data": st.Page(data.render, title=t("Data"), icon=":material/upload:", url_path="data"),
     "Settings": st.Page(settings.render, title=t("Settings"), icon=":material/settings:", url_path="settings"),
 }
+if not session.can_view_pnl():  # expenses and profit & loss are behind the "See profit & loss" switch
+    for name in ("Expenses", "Reports"):
+        pages.pop(name, None)
 st.session_state._pages = pages
 st.session_state._legal_pages = {**LEGAL, "home": pages["Overview"]}
 nav = st.navigation({"": list(pages.values()), "About": list(LEGAL.values())}, position="sidebar")
@@ -140,5 +143,6 @@ with st.sidebar:
 
 st.session_state._ctx = make_ctx(ds, start, end, window)
 
-analyst.render_panel(st.session_state._ctx)  # full-width, collapsible, on every data page
+if session.can_use_analyst():
+    analyst.render_panel(st.session_state._ctx)  # full-width, collapsible, on every data page
 nav.run()

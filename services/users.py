@@ -17,7 +17,7 @@ class TeamError(Exception):
 def _friendly(e: Exception) -> TeamError:
     msg = str(getattr(e, "message", "") or e)
     if "row-level security" in msg or "permission denied" in msg:
-        return TeamError("Only owners can change the team.")
+        return TeamError("Only owners and people who manage the team can change it.")
     return TeamError(msg or "Something went wrong. Please try again.")
 
 
@@ -48,12 +48,12 @@ def change_role(client, business_id: str, user_id: str, role: str) -> None:
     if role not in BUSINESS_ROLES:
         raise TeamError(f"Role must be one of: {', '.join(BUSINESS_ROLES)}.")
     if not _call(repo.set_role, client, business_id, user_id, role):
-        raise TeamError("Only owners can change roles.")
+        raise TeamError("Only owners and people who manage the team can change roles.")
 
 
 def remove_member(client, business_id: str, user_id: str) -> None:
     if not _call(repo.remove, client, business_id, user_id):
-        raise TeamError("Only owners can remove people from the team.")
+        raise TeamError("Only owners and people who manage the team can remove people.")
 
 
 def list_users(client) -> list[dict]:

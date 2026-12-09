@@ -18,6 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 Role = Literal["owner", "manager", "viewer"]          # per-business membership
 AppRole = Literal["user", "admin"]
 ViewRole = Literal["owner", "manager", "viewer", "admin"]  # "admin": an app admin viewing any business
+OrgRole = Literal["owner", "admin", "member"]
+Permission = Literal["edit_expenses", "view_pnl", "use_analyst", "manage_team"]  # utils/security.py PERMISSIONS
 EventType = Literal["Payment", "Refund"]
 TxStatus = Literal["Complete", "Voided"]
 Frequency = Literal["One-time", "Weekly", "Monthly", "Yearly"]
@@ -170,6 +172,10 @@ class BusinessOut(BaseModel):
     business_id: str
     name: str
     role: ViewRole
+    permissions: list[Permission] = Field(default_factory=list)  # owners: all of them; everyone also uploads
+    org_id: str | None = None
+    org_name: str | None = None
+    org_role: OrgRole | None = None  # the caller's role in the organisation (None: not a member of it)
 
 
 class AccountOut(BaseModel):
@@ -190,7 +196,65 @@ class TeamMemberOut(BaseModel):
     full_name: str | None = None
     email: str
     role: Role
+    permissions: list[Permission] = Field(default_factory=list)
     joined_at: datetime
+
+
+class AccessRequest(BaseModel):
+    """Change someone's access at a location: a role (brings its preset switches) and/or the switches."""
+    role: Role | None = None
+    permissions: list[Permission] | None = None
+
+
+class LocationAccess(BaseModel):
+    business_id: str
+    role: Role = "viewer"
+    permissions: list[Permission] | None = None  # None: the role's preset
+
+
+class OrgOut(BaseModel):
+    org_id: str
+    name: str
+    my_role: OrgRole
+    locations: int
+
+
+class PersonLocation(BaseModel):
+    business_id: str
+    name: str
+    role: Role
+    permissions: list[Permission]
+
+
+class PersonOut(BaseModel):
+    user_id: str
+    email: str
+    full_name: str | None = None
+    org_role: OrgRole
+    locations: list[PersonLocation]
+    joined_at: datetime
+
+
+class AddPersonRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    org_role: OrgRole = "member"
+    locations: list[LocationAccess] = Field(default_factory=list)
+
+
+class CreateAccountRequest(AddPersonRequest):
+    full_name: str = Field("", max_length=200)
+
+
+class NewAccountOut(BaseModel):
+    user_id: str
+    email: str
+    temporary_password: str | None = Field(None, description="Share it with the person; shown only once. None when "
+                                                             "the email already had an account (it was added).")
+    existing: bool
+
+
+class OrgRoleRequest(BaseModel):
+    role: OrgRole
 
 
 class AddMemberRequest(BaseModel):

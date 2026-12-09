@@ -135,4 +135,22 @@ def test_email_and_password_rules():
     assert security.password_problem("short") == "Password must be at least 8 characters."
     assert security.password_problem("long-enough", "different") == "Passwords don't match."
     assert security.password_problem("long-enough", "long-enough") is None
-    assert set(security.EDITOR_ROLES) < set(security.BUSINESS_ROLES)
+
+
+
+def test_permission_rules():
+    assert security.role_preset("owner") == sorted(security.PERMISSIONS)
+    assert security.role_preset("manager") == ["edit_expenses", "use_analyst", "view_pnl"]
+    assert security.role_preset("viewer") == ["use_analyst", "view_pnl"]
+    viewer = {"role": "viewer", "permissions": ["use_analyst"]}
+    assert security.allowed(viewer, "upload") and security.allowed(viewer, "use_analyst")
+    assert not security.allowed(viewer, "view_pnl") and not security.allowed(viewer, "edit_expenses")
+    assert security.allowed({"role": "owner", "permissions": []}, "manage_team")  # owners always
+    assert not security.allowed({"role": "admin", "permissions": ["view_pnl"]}, "upload")  # admin view: read-only
+    assert security.allowed({"role": "manager"}, "edit_expenses")  # no permissions sent: the role's preset
+    assert not security.allowed(None, "upload")
+    assert security.clean_permissions(["view_pnl", "edit_expenses", "view_pnl"]) == ["edit_expenses", "view_pnl"]
+    with pytest.raises(ValueError, match="Unknown permission: fly"):
+        security.clean_permissions(["fly"])
+    pw = security.temporary_password()
+    assert len(pw) == 14 and pw.isalnum() and any(c.isdigit() for c in pw) and pw != security.temporary_password()

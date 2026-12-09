@@ -16,6 +16,8 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY  # optional: lets organisation owners create accounts
+        sync: false
       - key: CORS_ORIGINS
         value: https://squareanalysis.streamlit.app
       - key: LOG_LEVEL

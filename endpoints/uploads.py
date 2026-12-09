@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 
 import config
-from endpoints.deps import Access, business_access, business_data, editor, invalidate
+from endpoints.deps import Access, business_access, business_data, invalidate, uploader
 from models.repositories import uploads as upload_repo
 from models.schemas import UploadResultOut
 from services import dataset
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/businesses/{business_id}/uploads", tags=["uploads"])
 
 @router.post("", response_model=list[UploadResultOut])
 async def upload(transactions: list[UploadFile] = File(default=[]), items: list[UploadFile] = File(default=[]),
-                 access: Access = Depends(editor)):
+                 access: Access = Depends(uploader)):
     """Save transaction and item CSVs (transactions are saved first). Each file is all-or-nothing; the result
     says what was saved, rejected (with reasons in the upload history) or replaced."""
     if not transactions and not items:

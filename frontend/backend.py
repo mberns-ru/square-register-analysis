@@ -11,7 +11,7 @@ from datetime import date
 import httpx
 import pandas as pd
 
-from services import auth, dataset, users
+from services import auth, dataset, orgs, users
 from services import expenses as expense_svc
 from services.analyst.answer import Answer
 from services.analyst.llm.router import LLMRouter
@@ -98,6 +98,39 @@ class DirectBackend:
 
     def set_app_role(self, user_id, role):
         users.set_app_role(self.client, user_id, role)
+
+    def set_access(self, bid, user_id, role=None, permissions=None):
+        orgs.set_access(self.client, bid, user_id, role, permissions)
+
+    # organisations
+    def my_organisations(self):
+        return orgs.my_organisations(self.client)
+
+    def org_people(self, org_id):
+        return orgs.people(self.client, org_id)
+
+    def add_person(self, org_id, email, org_role="member", locations=()):
+        orgs.add_person(self.client, org_id, email, org_role, list(locations))
+
+    def create_account(self, acct, org_id, email, full_name="", org_role="member", locations=()) -> orgs.NewAccount:
+        from models import auth_admin
+        return orgs.create_account(self.client, auth_admin.from_settings(), org_id, email, full_name, org_role,
+                                   list(locations), is_app_admin=acct.is_admin)
+
+    def set_org_role(self, org_id, user_id, role):
+        orgs.set_org_role(self.client, org_id, user_id, role)
+
+    def remove_person(self, org_id, user_id):
+        orgs.remove_person(self.client, org_id, user_id)
+
+    def give_location(self, org_id, user_id, bid, role="viewer", permissions=None):
+        orgs.give_location(self.client, bid, user_id, role, permissions)
+
+    def create_location(self, acct, org_id, name):
+        auth.create_business(self.client, acct, name, org_id)
+
+    def rename_org(self, org_id, name):
+        orgs.rename(self.client, org_id, name)
 
 
 class ApiError(Exception):
@@ -277,3 +310,44 @@ class ApiBackend:
 
     def set_app_role(self, user_id, role):
         self._team("PUT", f"/admin/users/{user_id}/role", json={"role": role})
+
+    def set_access(self, bid, user_id, role=None, permissions=None):
+        self._team("PATCH", f"/businesses/{bid}/team/{user_id}", json={"role": role, "permissions": permissions})
+
+    # organisations
+    def _org(self, method, path, **kw):
+        try:
+            return self._send(method, f"/organisations{path}", **kw)
+        except ApiError as e:
+            raise orgs.OrgError(str(e)) from e
+
+    def my_organisations(self):
+        return self._org("GET", "").json()
+
+    def org_people(self, org_id):
+        return self._org("GET", f"/{org_id}/people").json()
+
+    def add_person(self, org_id, email, org_role="member", locations=()):
+        self._org("POST", f"/{org_id}/people", json={"email": email, "org_role": org_role,
+                                                      "locations": list(locations)})
+
+    def create_account(self, acct, org_id, email, full_name="", org_role="member", locations=()) -> orgs.NewAccount:
+        r = self._org("POST", f"/{org_id}/accounts", json={"email": email, "full_name": full_name,
+                                                            "org_role": org_role, "locations": list(locations)}).json()
+        return orgs.NewAccount(r["user_id"], r["email"], r["temporary_password"], r["existing"])
+
+    def set_org_role(self, org_id, user_id, role):
+        self._org("PUT", f"/{org_id}/people/{user_id}/role", json={"role": role})
+
+    def remove_person(self, org_id, user_id):
+        self._org("DELETE", f"/{org_id}/people/{user_id}")
+
+    def give_location(self, org_id, user_id, bid, role="viewer", permissions=None):
+        self._org("POST", f"/{org_id}/people/{user_id}/locations",
+                  json={"business_id": bid, "role": role, "permissions": permissions})
+
+    def create_location(self, acct, org_id, name):
+        acct.businesses = self._org("POST", f"/{org_id}/locations", json={"name": name}).json()
+
+    def rename_org(self, org_id, name):
+        self._org("PATCH", f"/{org_id}", json={"name": name})

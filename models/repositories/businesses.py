@@ -5,17 +5,17 @@ from __future__ import annotations
 from models import db
 
 
-def memberships(client, user_id: str) -> list[dict]:
-    """[{business_id, name, role}] for every business the user belongs to."""
-    rows = (db.table(client, "business_members").select("role, businesses(business_id, name)")
-            .eq("user_id", user_id).execute().data) or []
-    return [{"business_id": r["businesses"]["business_id"], "name": r["businesses"]["name"], "role": r["role"]}
-            for r in rows if r.get("businesses")]
+def access(client) -> list[dict]:
+    """What the caller may do at each location they can read (core.my_access): [{business_id, business_name,
+    org_id, org_name, org_role, role, permissions}]. role is null for an app admin's read-only view."""
+    return db.rpc(client, "core.my_access", {}) or []
 
 
-def create(client, name: str, created_by: str) -> None:
-    """A new business; a database trigger makes created_by its owner."""
-    db.table(client, "businesses").insert({"name": name, "created_by": created_by}).execute()
+def create(client, name: str, created_by: str, org_id: str | None = None) -> None:
+    """A new business (location); database triggers make created_by its owner and, without org_id, give it an
+    organisation of its own."""
+    row = {"name": name, "created_by": created_by} | ({"org_id": org_id} if org_id else {})
+    db.table(client, "businesses").insert(row).execute()
 
 
 def timezone(client, business_id: str) -> str:
@@ -23,8 +23,3 @@ def timezone(client, business_id: str) -> str:
     if not rows:
         raise LookupError("business not found")
     return rows[0]["timezone"]
-
-
-def all_businesses(client) -> list[dict]:
-    """Every business the caller can read ({business_id, name}); for an admin, all of them."""
-    return db.table(client, "businesses").select("business_id, name").order("name").execute().data or []

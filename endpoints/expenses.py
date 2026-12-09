@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 
-from endpoints.deps import Access, business_access, editor
+from endpoints.deps import Access, expense_editor, pnl_reader
 from models.schemas import DraftOut, DraftRequest, ExpenseIn, TableOut
 from services import expenses as svc
 from services import receipts
@@ -18,12 +18,12 @@ def _rows(book: pd.DataFrame) -> list[ExpenseIn]:
 
 
 @router.get("", response_model=list[ExpenseIn])
-def get_book(access: Access = Depends(business_access)):
+def get_book(access: Access = Depends(pnl_reader)):
     return _rows(svc.load_book(access.client, access.business_id))
 
 
 @router.put("", response_model=list[ExpenseIn])
-def replace_book(rows: list[ExpenseIn], access: Access = Depends(editor)):
+def replace_book(rows: list[ExpenseIn], access: Access = Depends(expense_editor)):
     """Replace the whole book (Document-backed rows are saved as Confirmed until receipt files are stored)."""
     book = pd.DataFrame([r.to_book_row() for r in rows], columns=svc.COLUMNS) if rows else svc.empty_book()
     svc.save_book(access.client, access.business_id, book)
@@ -31,7 +31,7 @@ def replace_book(rows: list[ExpenseIn], access: Access = Depends(editor)):
 
 
 @router.post("/draft", response_model=DraftOut)
-def draft(body: DraftRequest, access: Access = Depends(editor)):
+def draft(body: DraftRequest, access: Access = Depends(expense_editor)):
     """Turn a plain-language purchase into draft line items (built-in parser; reuses prices from the book).
     Nothing is saved: send the confirmed rows with PUT."""
     d = svc.draft_from_text(body.text, svc.load_book(access.client, access.business_id))
@@ -42,7 +42,7 @@ def draft(body: DraftRequest, access: Access = Depends(editor)):
 
 
 @router.post("/receipts")
-async def store_receipt(file: UploadFile = File(...), access: Access = Depends(editor)) -> dict:
+async def store_receipt(file: UploadFile = File(...), access: Access = Depends(expense_editor)) -> dict:
     """Store a receipt (PNG, JPEG, WebP or PDF, up to MAX_RECEIPT_MB). Returns its path: put it in an expense's
     "receipt" (with status Document-backed) and save the book with PUT."""
     data = await file.read()
@@ -55,7 +55,7 @@ async def store_receipt(file: UploadFile = File(...), access: Access = Depends(e
 
 
 @router.get("/receipts/url")
-def receipt_url(path: str = Query(...), access: Access = Depends(business_access)) -> dict:
+def receipt_url(path: str = Query(...), access: Access = Depends(pnl_reader)) -> dict:
     """A link that opens a stored receipt for a few minutes (members of the business)."""
     try:
         return {"url": receipts.view_url(access.client, access.business_id, path)}

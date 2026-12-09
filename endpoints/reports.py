@@ -8,7 +8,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import HTMLResponse, Response
 
-from endpoints.deps import Access, business_access, business_data, context
+from endpoints.deps import Access, business_access, business_data, context, pnl_reader
 from models.schemas import DateRange, LoadReportOut, PnlOut, QualityOut, TableOut
 from services import expenses
 from services import reports as svc
@@ -25,7 +25,7 @@ REPORT_COLORS = {"GOOD": "#3BA776", "BAD": "#E0644A", "MUTED": mix(_PRIMARY, "#8
 
 
 @router.get("/pnl", response_model=PnlOut)
-def pnl(ctx: Ctx = Depends(context), access: Access = Depends(business_access)):
+def pnl(ctx: Ctx = Depends(context), access: Access = Depends(pnl_reader)):
     pl = svc.profit_and_loss(ctx.daily, ctx.start, ctx.end, expenses.load_book(access.client, access.business_id))
     return PnlOut(range=DateRange(start=ctx.start, end=ctx.end), net_sales=pl["Net Sales"].sum(),
                   processing_fees=pl["Processing Fees"].sum(), operating_expenses=pl["Operating Expenses"].sum(),
@@ -40,7 +40,7 @@ def daily_csv(ctx: Ctx = Depends(context)):
 
 
 @router.get("/monthly/{month}.html", response_class=HTMLResponse)
-def monthly_report(month: str, ds: dict = Depends(business_data), access: Access = Depends(business_access)):
+def monthly_report(month: str, ds: dict = Depends(business_data), access: Access = Depends(pnl_reader)):
     if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):  # pandas would also accept e.g. "July"
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "month must look like 2026-07")
     period = pd.Period(month, "M")

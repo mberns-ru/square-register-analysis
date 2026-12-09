@@ -18,7 +18,6 @@ import config
 from models import db
 from services import auth, dataset
 from services.ingestion import Ctx, data_range, make_ctx
-from utils.security import EDITOR_ROLES
 
 
 def supabase_settings() -> tuple[str, str]:
@@ -86,13 +85,17 @@ class Access:
     account: auth.Account
     client: object
 
+    def can(self, perm: str) -> bool:
+        """"upload" or a utils.security.PERMISSIONS switch (the database enforces the same rules)."""
+        return self.account.can(perm, self.business_id)
+
     @property
-    def can_edit(self) -> bool:
-        return self.role in EDITOR_ROLES
+    def can_edit(self) -> bool:  # kept for callers that predate permissions: may edit expenses
+        return self.can("edit_expenses")
 
     @property
     def can_manage_team(self) -> bool:
-        return self.role == "owner" or self.account.is_admin
+        return self.can("manage_team")
 
 
 def business_access(business_id: str, account: auth.Account = Depends(current_account),
@@ -104,16 +107,21 @@ def business_access(business_id: str, account: auth.Account = Depends(current_ac
     return Access(business_id, b["role"], account, client)
 
 
-def editor(access: Access = Depends(business_access)) -> Access:
-    if not access.can_edit:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only owners and managers can change this business's data.")
-    return access
+def _needs(perm: str, refusal: str):
+    def dependency(access: Access = Depends(business_access)) -> Access:
+        if not access.can(perm):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, refusal)
+        return access
+    dependency.__name__ = f"needs_{perm}"
+    return dependency
 
 
-def team_manager(access: Access = Depends(business_access)) -> Access:
-    if not access.can_manage_team:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only owners can change the team.")
-    return access
+uploader = _needs("upload", "Only people at this business can upload its sales data.")
+expense_editor = _needs("edit_expenses", "You don't have permission to edit expenses here. Ask an owner.")
+pnl_reader = _needs("view_pnl", "You don't have permission to see expenses or profit & loss here. Ask an owner.")
+analyst_user = _needs("use_analyst", "You don't have permission to use the AI analyst here. Ask an owner.")
+team_manager = _needs("manage_team", "Only owners and people who manage the team can change it.")
+editor = expense_editor  # the name earlier code used
 
 
 # Business data, cached briefly per business ----------------------------------------------------------------

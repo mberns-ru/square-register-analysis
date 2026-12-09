@@ -132,6 +132,19 @@ class FakeClient:
     def schema(self, _name):
         return self
 
+    def rpc(self, name, params):
+        """core.my_access(): the signed-in user's locations, each in an organisation of its own (as the
+        organisations migration sets up), with the role's preset permissions."""
+        from utils.security import role_preset
+        if name != "my_access":
+            raise NotImplementedError(name)
+        uid = self.auth.user["id"] if self.auth.user else None
+        rows = [{"business_id": m["business_id"], "business_name": self.b.businesses[m["business_id"]],
+                 "org_id": f"org-{m['business_id']}", "org_name": self.b.businesses[m["business_id"]],
+                 "org_role": "owner" if m["role"] == "owner" else "member", "role": m["role"],
+                 "permissions": role_preset(m["role"])} for m in self.b.members if m["user_id"] == uid]
+        return SimpleNamespace(execute=lambda: SimpleNamespace(data=rows))
+
 
 class FakeStorage:
     """In-memory stand-in for supabase-py's Storage client (who may do what is enforced by Storage's row-level

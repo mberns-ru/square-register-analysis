@@ -33,16 +33,26 @@ before step 2.
    SUPABASE_ANON_KEY = "sb_publishable_..."
    ANTHROPIC_API_KEY = "sk-ant-..."   # Claude for the analyst and receipts
    OPENAI_API_KEY = "sk-..."          # OpenAI models in the analyst's model picker
+   SUPABASE_SERVICE_ROLE_KEY = "sb_secret_..."  # lets organisation owners create accounts (see below)
    # API_URL = "https://your-api.onrender.com"   # only to make the app work through the API (step 3)
    ```
 4. Open the app, sign in, upload one month and check Overview and Data → Data quality.
+
+**About `SUPABASE_SERVICE_ROLE_KEY`** (Supabase → Project Settings → API keys → secret key). It is optional:
+without it, owners add people who already have an account, by email. With it, organisation owners and admins can
+create an account for someone (email + temporary password). The key bypasses row-level security, so the app uses it
+in one place only, [`models/auth_admin.py`](models/auth_admin.py), which can do nothing but create a user, and only
+after the database has confirmed the caller is an owner or admin of the organisation. Keep it in server-side
+secrets only (Streamlit Secrets, the API host's environment), never in `SUPABASE_ANON_KEY` (the app refuses it
+there) or anything a browser loads. When the app runs through the API, set it on the API instead.
 
 ## 3. The API (optional; needed for other clients or to run the app through it)
 
 The [`Dockerfile`](Dockerfile) builds it; [`render.yaml`](render.yaml) describes it for [Render](https://render.com):
 
 1. Render → **New → Blueprint** → this repository (branch `main`).
-2. Enter the secrets it asks for (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, optional AI keys).
+2. Enter the secrets it asks for (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, optional AI keys and
+   `SUPABASE_SERVICE_ROLE_KEY`).
 3. Set `CORS_ORIGINS` to every browser origin that will call it (the Streamlit app's address is preset).
 4. Check `https://<service>.onrender.com/health` and `/docs`.
 5. To route the Streamlit app through it, add `API_URL` to the app's Secrets (step 2.3).

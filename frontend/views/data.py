@@ -98,7 +98,7 @@ def render() -> None:
     ds = st.session_state.get("_ds") or {}
     tx_all, items_all = ds.get("tx", pd.DataFrame()), ds.get("items", pd.DataFrame())
     tx_months, item_months = _months(tx_all), _months(items_all)
-    db, can_upload = session.using_database(), session.can_edit()
+    db, can_upload = session.using_database(), session.can_upload()
     tx_rep, it_rep = ds.get("tx_report"), ds.get("items_report")
 
     base = tx_all if not tx_all.empty else items_all
@@ -125,8 +125,7 @@ def render() -> None:
                                       disabled=not can_upload)
         if db:
             st.caption("Uploads are saved to your business. Re-uploading a month replaces it." if can_upload else
-                       f"Your role ({session.current_business()['role']}) can see the data but not upload. "
-                       "Ask an owner or manager.")
+                       "You're viewing this business as an app admin, so you can see its data but not upload.")
         else:
             st.caption(t("Select every file in the folder at once (Ctrl/Cmd+A). Re-uploading a month is safe: "
                          "duplicates are dropped."))

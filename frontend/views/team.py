@@ -58,7 +58,7 @@ def render_team() -> None:
     manage = session.can_manage_team()
     with st.container(key="card_team"):
         T.card_header(t("Team"), f"Who can see {biz['name']}"
-                      + ("" if manage else ". Only owners can change the team."),
+                      + ("" if manage else ". Only owners and people who manage the team can change it."),
                       pill=f"you: {biz['role']}")
         msg = st.session_state.pop("team_msg", None)
         if msg:

@@ -17,7 +17,7 @@ import os
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AliasChoices, Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import (BaseSettings, NoDecode, PydanticBaseSettingsSource, SettingsConfigDict,
                                TomlConfigSettingsSource)
 
@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     # Accounts and database (Supabase). Without both, the app runs in local mode and the API answers 503.
     supabase_url: str | None = None
     supabase_anon_key: str | None = Field(None, validation_alias=AliasChoices("supabase_anon_key", "supabase_key"))
+    # Secret (service_role) key: used ONLY by models/auth_admin.py to create accounts that an organisation owner or
+    # admin asks for, after the database has confirmed their role. Never for reading or writing data. Optional:
+    # without it, owners can only add people who already have an account.
+    supabase_service_role_key: SecretStr | None = Field(
+        None, validation_alias=AliasChoices("supabase_service_role_key", "supabase_secret_key"))
 
     # AI analyst: routes are "<provider>:<model>". The default is tried first, then each fallback; LLM_CHOICES may
     # also be picked per question. A route is skipped when its provider has no key.

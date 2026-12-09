@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from models import db
 from models.repositories import businesses, users
 
-from utils.security import MIN_PASSWORD, normalize_email, password_problem  # noqa: F401  (MIN_PASSWORD: login page)
+from utils.security import MIN_PASSWORD, allowed, normalize_email, password_problem  # noqa: F401  (MIN_PASSWORD: login page)
 
 
 def make_client(url: str, key: str):
@@ -27,13 +27,28 @@ class Account:
     user_id: str
     email: str
     full_name: str = ""
-    businesses: list[dict] = field(default_factory=list)  # [{business_id, name, role}]; role "admin" = read-only view
+    businesses: list[dict] = field(default_factory=list)  # see refresh_businesses; role "admin" = read-only view
     app_role: str = "user"  # "admin": sees every business and manages teams
     tokens: dict | None = field(default=None, repr=False)  # {access_token, refresh_token, expires_in} after sign-in
 
     @property
     def is_admin(self) -> bool:
         return self.app_role == "admin"
+
+    def can(self, perm: str, business_id: str | None = None) -> bool:
+        """May they do `perm` ("upload" or a utils.security.PERMISSIONS switch) at this business? App admins
+        manage every team."""
+        if perm == "manage_team" and self.is_admin:
+            return True
+        return allowed(self.business(business_id), perm)
+
+    def organisations(self) -> list[dict]:
+        """[{org_id, name, role}] the account works in, from its locations (role None: member of a location only)."""
+        seen = {}
+        for b in self.businesses:
+            if b.get("org_id") and b["org_id"] not in seen:
+                seen[b["org_id"]] = {"org_id": b["org_id"], "name": b.get("org_name") or "", "role": b.get("org_role")}
+        return sorted(seen.values(), key=lambda o: o["name"].lower())
 
     def business(self, business_id: str | None = None) -> dict | None:
         """The business with this id, else the first one the user belongs to."""
@@ -143,25 +158,28 @@ def sign_out(client) -> None:
         pass
 
 
-def create_business(client, acct: Account, name: str) -> None:
-    """Create a business owned by acct (a database trigger adds the owner membership), then reload memberships."""
+def create_business(client, acct: Account, name: str, org_id: str | None = None) -> None:
+    """Create a business owned by acct (a database trigger adds the owner membership) in organisation org_id (or
+    a new one of its own), then reload memberships."""
     if not name.strip():
         raise AuthError("Please enter your business name.")
     try:
-        businesses.create(client, name.strip(), acct.user_id)
+        businesses.create(client, name.strip(), acct.user_id, org_id)
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
     refresh_businesses(client, acct)
 
 
 def refresh_businesses(client, acct: Account) -> None:
-    """Reload acct.businesses: [{business_id, name, role}] sorted by name."""
+    """Reload acct.businesses, sorted by name: [{business_id, name, role, permissions, org_id, org_name,
+    org_role}]. Locations run through an organisation (as its owner or admin) count as owned; an app admin's
+    other locations appear with role "admin" (read-only)."""
     try:
-        rows = businesses.memberships(client, acct.user_id)
         acct.app_role = users.app_role(client, acct.user_id)
-        if acct.is_admin:  # every other business, as a read-only "admin" view
-            mine = {r["business_id"] for r in rows}
-            rows += [{**b, "role": "admin"} for b in businesses.all_businesses(client) if b["business_id"] not in mine]
+        rows = [{"business_id": str(r["business_id"]), "name": r["business_name"], "role": r["role"] or "admin",
+                 "permissions": list(r["permissions"] or []), "org_id": str(r["org_id"]) if r["org_id"] else None,
+                 "org_name": r["org_name"], "org_role": r["org_role"]}
+                for r in businesses.access(client)]
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
     acct.businesses = sorted(rows, key=lambda b: b["name"].lower())

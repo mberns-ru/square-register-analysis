@@ -166,11 +166,30 @@ def using_database() -> bool:
     return business_id() is not None
 
 
-def can_edit() -> bool:
-    """Owners and managers can upload and edit; viewers only read. Always true in local mode."""
+def can(perm: str) -> bool:
+    """May the signed-in person do `perm` ("upload" or a utils.security.PERMISSIONS switch) at the selected
+    business? Everything is allowed in local mode (no accounts)."""
     if not using_database():
         return True
-    return current_business()["role"] in ("owner", "manager")
+    return current_account().can(perm, business_id())
+
+
+def can_upload() -> bool:
+    """Everyone at a business uploads its sales data (an app admin's read-only view doesn't)."""
+    return can("upload")
+
+
+def can_edit() -> bool:
+    """May edit expenses and receipts."""
+    return can("edit_expenses")
+
+
+def can_view_pnl() -> bool:
+    return can("view_pnl")
+
+
+def can_use_analyst() -> bool:
+    return can("use_analyst")
 
 
 def is_admin() -> bool:
@@ -179,9 +198,8 @@ def is_admin() -> bool:
 
 
 def can_manage_team() -> bool:
-    """Owners of the selected business, and app admins."""
-    b = current_business()
-    return using_database() and (b["role"] == "owner" or is_admin())
+    """People with the manage_team switch (owners always), organisation owners/admins, and app admins."""
+    return using_database() and can("manage_team")
 
 
 def refresh_account() -> None:
@@ -323,7 +341,7 @@ def set_expense_book(book: pd.DataFrame) -> str | None:
         backend().save_book(business_id(), normalize_book(book.copy()))
     except Exception as e:  # noqa: BLE001
         msg = str(getattr(e, "message", "") or e)
-        if "row-level security" in msg or "permission denied" in msg or "Only owners and managers" in msg:
-            return "Your role can't change expenses. Ask an owner or manager."
+        if "row-level security" in msg or "permission denied" in msg or "permission to edit expenses" in msg:
+            return "You don't have permission to change expenses. Ask an owner."
         return f"Couldn't save expenses: {msg}"
     return None

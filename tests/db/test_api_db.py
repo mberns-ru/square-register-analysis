@@ -126,7 +126,7 @@ def test_businesses_the_caller_cant_see_are_404(api, people):
 
 
 @pytest.mark.parametrize("role, read, upload, edit_expenses, team", [
-    ("owner", 200, 422, 200, 201), ("manager", 200, 422, 200, 403), ("viewer", 200, 403, 403, 403),
+    ("owner", 200, 422, 200, 201), ("manager", 200, 422, 200, 403), ("viewer", 200, 422, 403, 403),
     ("admin", 200, 403, 403, 201), ("outsider", 404, 404, 404, 404),
 ])
 def test_role_matrix_over_http(api, people, committed, role, read, upload, edit_expenses, team):

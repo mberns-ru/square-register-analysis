@@ -57,9 +57,9 @@ def test_non_owners_get_clear_refusals(team, who):
     assert len(users.list_team(c, team["bid"])) == 3  # members can see the team
     with pytest.raises(users.TeamError, match="Only people who manage the team can add"):
         users.add_member(c, team["bid"], f"newbie-{team['tag']}@example.com", "viewer")
-    with pytest.raises(users.TeamError, match="Only owners can change roles"):
+    with pytest.raises(users.TeamError, match="manage the team can change roles"):
         users.change_role(c, team["bid"], team["viewer"], "manager")
-    with pytest.raises(users.TeamError, match="Only owners can remove"):
+    with pytest.raises(users.TeamError, match="manage the team can remove"):
         users.remove_member(c, team["bid"], team["viewer"])
 
 
@@ -167,7 +167,7 @@ def test_settings_team_section_for_an_owner(team, accounts_env):
 def test_settings_team_section_is_read_only_for_a_viewer(team, accounts_env):
     at = settings_page(team, "viewer")
     assert not any(b.label == "Add to team" for b in at.button) and not any(b.label == "Remove" for b in at.button)
-    assert any("Only owners can change the team" in m.value for m in at.markdown)
+    assert any("manage the team can change it" in m.value for m in at.markdown)
     assert not any("Admin: all accounts" in m.value for m in at.markdown)
 
 

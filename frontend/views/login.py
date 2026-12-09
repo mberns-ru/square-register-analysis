@@ -266,6 +266,6 @@ def upload_summary(results) -> None:
                    icon=":material/cloud_done:")
     for r in results:
         if r.error:
-            msg = ("Your role can't upload. Ask an owner or manager." if "row-level security" in r.error
+            msg = ("You can't upload to this business." if "row-level security" in r.error
                    else r.error)
             st.error(f"{r.file_name}: {msg}", icon=":material/error:")

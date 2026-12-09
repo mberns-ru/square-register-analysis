@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 import config
 from endpoints import api_router
 from services.auth import AuthError, NotSignedIn
+from services.orgs import OrgError
 from services.users import TeamError
 from utils.logging import configure as configure_logging
 from utils.logging import get_logger
@@ -27,11 +28,14 @@ log = get_logger("api")
 
 
 def _team_status(msg: str) -> int:
-    if msg.startswith(("Only owners", "Only members", "Admins only", "You can't change your own")):
+    """HTTP status for a team or organisation refusal (the messages come from services/ and the database)."""
+    if msg.startswith(("Only ", "Admins only", "You can't", "You can only", "You don't")):
         return status.HTTP_403_FORBIDDEN
-    if "already on the team" in msg:
+    if "isn't set up on this server" in msg:
+        return status.HTTP_503_SERVICE_UNAVAILABLE
+    if "already" in msg:
         return status.HTTP_409_CONFLICT
-    if msg.startswith("No account uses") or msg.startswith("No such user"):
+    if msg.startswith(("No account uses", "No such")):
         return status.HTTP_404_NOT_FOUND
     return status.HTTP_400_BAD_REQUEST
 
@@ -57,7 +61,8 @@ def create_app() -> FastAPI:
         return JSONResponse({"detail": str(e)}, code)
 
     @app.exception_handler(TeamError)
-    async def _team_error(_: Request, e: TeamError):
+    @app.exception_handler(OrgError)
+    async def _team_error(_: Request, e: Exception):
         return JSONResponse({"detail": str(e)}, _team_status(str(e)))
 
     @app.get("/health", tags=["meta"])

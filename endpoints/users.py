@@ -5,8 +5,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Response, status
 
 from endpoints.deps import Access, business_access, current_account, require_admin, team_manager, user_client
-from models.schemas import AccountOut, AddMemberRequest, BusinessOut, NameRequest, RoleRequest, TeamMemberOut
-from services import auth, users
+from models.schemas import AccessRequest, AccountOut, AddMemberRequest, BusinessOut, NameRequest, RoleRequest, TeamMemberOut
+from services import auth, orgs, users
 
 router = APIRouter(tags=["account and team"])
 
@@ -39,8 +39,9 @@ def add_member(body: AddMemberRequest, access: Access = Depends(team_manager)):
 
 
 @router.patch("/businesses/{business_id}/team/{user_id}", response_model=list[TeamMemberOut])
-def change_role(user_id: str, body: RoleRequest, access: Access = Depends(team_manager)):
-    users.change_role(access.client, access.business_id, user_id, body.role)
+def change_access(user_id: str, body: AccessRequest, access: Access = Depends(team_manager)):
+    """Change someone's role (which brings its preset switches) and/or their permission switches."""
+    orgs.set_access(access.client, access.business_id, user_id, body.role, body.permissions)
     return users.list_team(access.client, access.business_id)
 
 

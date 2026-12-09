@@ -7,7 +7,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 
 import config
-from endpoints.deps import Access, business_access, business_data, current_account
+from endpoints.deps import Access, analyst_user, business_access, business_data, current_account
 from services.auth import Account
 from models.repositories import analyst_log
 from models.schemas import AnswerOut, AskRequest
@@ -28,7 +28,7 @@ def llm_router() -> LLMRouter:
 
 
 @router.post("/ask", response_model=AnswerOut)
-def ask_question(body: AskRequest, ds: dict = Depends(business_data), access: Access = Depends(business_access),
+def ask_question(body: AskRequest, ds: dict = Depends(business_data), access: Access = Depends(analyst_user),
                  llms: LLMRouter = Depends(llm_router)):
     if body.provider and not llms.allowed(body.provider):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
