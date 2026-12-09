@@ -360,6 +360,15 @@ parsed, voided transactions are excluded and duplicate payments are dropped. Rej
   | `holt_winters` | exponential smoothing with a damped trend and a weekly pattern (statsmodels) |
   | `sarima` | seasonal ARIMA with a 7-day cycle (statsmodels) |
   | `seasonal_naive` | the same weekday last week: the baseline every model should beat |
+  | `calendar_aware` | gradient-boosted trees on the academic calendar (term, finals, breaks, summer, move-in), public holidays and the business's events file |
+  | `ensemble` | the middle of seasonal_blend, gradient_boosting and calendar_aware each day |
+
+  A campus café's year follows the academic calendar more than the month, so `calendar_aware` knows approximate
+  Rutgers–New Brunswick term dates and US holidays (`utils/academic_calendar.py`), plus anything listed in the CSV
+  named by `EVENTS_FILE` (football games, closures, exact term dates). On a synthetic campus café
+  (`tests/fixtures/campus_cafe.py`), forecasting every two weeks across a year, `ensemble` cut weekly error from 17.3%
+  (seasonal_blend) to 13.5%; Holt-Winters and SARIMA, which only learn the weekly pattern, were about 31%. Compare on
+  your own exports with `python scripts/evaluate_forecasts.py --data data`.
 
   The error band comes from the chosen model's backtest. Holt-Winters and SARIMA learn only the weekly pattern, so
   they can't anticipate a seasonal jump (e.g. the start of a busy month) the way the year-over-year models can.

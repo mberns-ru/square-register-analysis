@@ -84,3 +84,35 @@ def backtest(model: Forecaster, s: pd.Series, horizon: int, windows: int = 4,
     mape = (abs(e["f"] - e["a"]) / e["a"]).mean() * 100
     rel_sd = ((e["a"] - e["f"]) / e["f"].replace(0, np.nan)).std()
     return Backtest(mape, rel_sd, e)
+
+
+def rolling_evaluation(models: dict[str, "Forecaster"], s: pd.Series, horizon: int = 28, step: int = 14,
+                       span_days: int = 364, transition_days: pd.DatetimeIndex | None = None) -> pd.DataFrame:
+    """Score forecasters across a whole year instead of only the latest weeks: forecast `horizon` days from an
+    origin every `step` days over the last `span_days`, and compare with what actually sold.
+
+    Returns one row per model: daily MAPE (days with sales), weekly MAPE (error of 7-day totals, what staffing and
+    ordering use), bias (+ = forecasts too high), and daily MAPE on windows containing any `transition_days`
+    (e.g. the first days of a term or a break), where calendar effects matter most."""
+    end = s.index.max() - pd.Timedelta(days=horizon)
+    origins = pd.date_range(end - pd.Timedelta(days=span_days), end, freq=f"{step}D")
+    rows = []
+    for name, model in models.items():
+        errs = []
+        for o in origins:
+            f = model.forecast(s, o, horizon)
+            a = s.reindex(f.index)
+            trans = bool(transition_days is not None and transition_days.isin(f.index).any())
+            errs.append(pd.DataFrame({"f": f, "a": a, "origin": o, "transition": trans}))
+        e = pd.concat(errs)
+        day = e[e["a"] > 0]
+        ape = (day["f"] - day["a"]).abs() / day["a"]
+        wk = e.assign(week=(e.index - e["origin"]).dt.days // 7).groupby(["origin", "week"])[["f", "a"]].sum()
+        wk = wk[wk["a"] > 0]
+        rows.append({"model": name,
+                     "daily MAPE %": ape.mean() * 100,
+                     "weekly MAPE %": ((wk["f"] - wk["a"]).abs() / wk["a"]).mean() * 100,
+                     "bias %": ((day["f"] - day["a"]) / day["a"]).mean() * 100,
+                     "transition daily MAPE %": ape[day["transition"]].mean() * 100,
+                     "windows": len(origins)})
+    return pd.DataFrame(rows).sort_values("weekly MAPE %").reset_index(drop=True)

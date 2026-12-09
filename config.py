@@ -51,6 +51,7 @@ class Settings(BaseSettings):
 
     # Forecasting
     forecast_default: str = "seasonal_blend"  # one of services/ml/registry.py FORECASTERS
+    events_file: str | None = None  # CSV of local events, closures and exact term dates (utils/academic_calendar.py)
 
     # API
     api_url: str | None = None  # set to make the Streamlit app work through the API (e.g. http://127.0.0.1:8000)

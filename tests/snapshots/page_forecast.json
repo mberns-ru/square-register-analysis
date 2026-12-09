@@ -42,7 +42,9 @@
     1,
     2,
     3,
-    4
+    4,
+    5,
+    6
    ],
    "data": [
     [
@@ -50,6 +52,18 @@
      20.13257,
      112,
      "Half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from the same weekday last year scaled by recent year-over-year growth."
+    ],
+    [
+     "ensemble",
+     20.15852,
+     112,
+     "The middle of three models' forecasts each day (seasonal blend, gradient boosting, calendar-aware), which cancels much of each one's error."
+    ],
+    [
+     "calendar_aware",
+     23.261083,
+     112,
+     "Gradient-boosted trees on the academic calendar (term, finals, breaks, summer, move-in), public holidays and the business's own events, plus weekday and growth; learned from the business's history on a log scale."
     ],
     [
      "gradient_boosting",
