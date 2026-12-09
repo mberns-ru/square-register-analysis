@@ -91,6 +91,42 @@ def test_sales_forecast_band(dataset):
     assert fc.last_year.index.equals(fc.sales.index) and len(fc.transactions) == 30
 
 
+def test_forecast_from_an_earlier_day_with_a_training_window(dataset):
+    daily = dataset["daily"]
+    start = daily.index.max() - pd.Timedelta(days=20)
+    fc = forecast.sales_forecast(daily, 30, "seasonal_blend", origin=start, train_days=182)
+    assert fc.origin == start and fc.train_start == start - pd.Timedelta(days=181)
+    assert fc.sales.index[0] == start + pd.Timedelta(days=1) and len(fc.sales) == 30
+    # the first 20 days already sold are returned for comparison, the rest aren't known yet
+    assert fc.actual.iloc[:20].notna().all() and fc.actual.iloc[20:].isna().all()
+    known = fc.actual.iloc[:20]
+    assert fc.actual_mape == pytest.approx(((fc.sales.iloc[:20] - known).abs() / known)[known > 0].mean() * 100)
+    # the model only ever sees the window: changing data before it doesn't change the forecast
+    older = daily.copy()
+    older.loc[older.index < fc.train_start, "Net Sales"] *= 3
+    again = forecast.sales_forecast(older, 30, "seasonal_blend", origin=start, train_days=182)
+    pd.testing.assert_series_equal(fc.sales, again.sales)
+
+
+def test_training_window_is_picked_automatically(dataset):
+    daily = dataset["daily"]
+    fc = forecast.sales_forecast(daily, 30, "seasonal_blend")
+    w, bt = forecast.choose_window("seasonal_blend", daily["Net Sales"], 28)
+    assert fc.train_days == w and fc.mape == pytest.approx(bt.mape)
+    for other in forecast.TRAIN_CHOICES:  # no other choice forecast the recent stretches better
+        if other is None or other < len(daily):
+            assert backtest(SeasonalBlend(), daily["Net Sales"], 28, train_days=other).mape >= bt.mape - 1e-9
+    assert fc.actual.isna().all() and np.isnan(fc.actual_mape)  # nothing has sold yet after the last day
+
+
+def test_recent_check_compares_with_what_sold(dataset):
+    daily = dataset["daily"]
+    chk = forecast.recent_check(daily, 30, "seasonal_blend", None)
+    assert chk.origin == daily.index.max() - pd.Timedelta(days=30) and chk.sales.index[-1] == daily.index.max()
+    assert chk.actual.notna().all() and chk.actual_mape > 0
+    assert forecast.recent_check(daily.iloc[-60:], 30, "seasonal_blend", None) is None  # too little history
+
+
 def test_staffing_and_prep(dataset):
     origin = dataset["daily"].index.max()
     grid = forecast.staffing_grid(dataset["tx"], dataset["daily"]["Transactions"], origin)

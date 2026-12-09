@@ -27,9 +27,12 @@ def _model(name: str) -> str:
 
 @router.get("", response_model=ForecastOut)
 def forecast(ds: dict = Depends(business_data), horizon: int = Query(30, ge=1, le=120),
-             model: str | None = Query(None, description="Any name from GET /api/models (default: FORECAST_DEFAULT)")):
+             model: str | None = Query(None, description="Any name from GET /api/models (default: FORECAST_DEFAULT)"),
+             learn_days: int | None = Query(None, ge=28, le=3660, description="Days of history to learn from "
+                                            "(default: picked automatically, whichever forecast best recently)")):
     model = model or config.get_settings().forecast_default
-    return ForecastOut.from_forecast(svc.sales_forecast(_daily(ds), horizon, _model(model)))
+    return ForecastOut.from_forecast(svc.sales_forecast(_daily(ds), horizon, _model(model),
+                                                        train_days=learn_days or svc.AUTO))
 
 
 @router.get("/staffing", response_model=TableOut)

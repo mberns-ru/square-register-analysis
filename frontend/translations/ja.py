@@ -141,6 +141,7 @@ STRINGS: dict[str, str] = {
     "Expected transactions": "予想取引数",
     "Busiest expected day": "最も混雑が予想される日",
     "Backtest error (MAPE)": "バックテスト誤差（MAPE）",
+    "Last stretch: forecast vs sold": "直近期間：予測と実売上",
     "Daily net sales forecast": "日別純売上の予測",
     "Next week: expected transactions": "来週の予想取引数",
     "By weekday and daypart, for staffing and prep": "曜日と時間帯別（シフトと仕込み用）",

@@ -264,19 +264,26 @@ class ForecastPoint(BaseModel):
     high: float
     last_year: float | None
     transactions: float
+    actual: float | None = None  # what really sold, when the forecast starts in the past
 
 
 class ForecastOut(BaseModel):
     model: str
     origin: date
+    train_start: date | None = None
     mape: float | None
+    actual_mape: float | None = None
     points: list[ForecastPoint]
 
     @classmethod
     def from_forecast(cls, fc) -> "ForecastOut":
+        actual = fc.actual if fc.actual is not None else fc.sales * float("nan")
         return cls(model=fc.model, origin=fc.origin.date(), mape=_clean(float(fc.mape)),
+                   train_start=fc.train_start.date() if fc.train_start is not None else None,
+                   actual_mape=_clean(float(fc.actual_mape)),
                    points=[ForecastPoint(day=d.date(), sales=fc.sales[d], low=fc.low[d], high=fc.high[d],
-                                         last_year=_clean(float(fc.last_year[d])), transactions=fc.transactions[d])
+                                         last_year=_clean(float(fc.last_year[d])), transactions=fc.transactions[d],
+                                         actual=_clean(float(actual[d])))
                            for d in fc.sales.index])
 
 

@@ -21,7 +21,7 @@ def render(ctx: Ctx) -> None:
         return
 
     s = ctx.daily_all["Net Sales"]
-    origin = s.index.max()
+    last = s.index.max()
     c1, c2 = st.columns([2.2, 1.5], vertical_alignment="bottom")
     names = list(FORECASTERS)
     model = c1.selectbox(t("Model"), names, index=names.index(config.get_settings().forecast_default), key="fc_model",
@@ -30,8 +30,10 @@ def render(ctx: Ctx) -> None:
     horizon = c2.segmented_control(t("Horizon"), [14, 30, 60, 90], default=30, format_func=lambda x: f"{x} days",
                                    key="fc_h") or 30
     with st.spinner("Forecasting…"):
-        fc = svc.sales_forecast(ctx.daily_all, horizon, model)
+        fc = _forecast(ctx.daily_all, horizon, model)
+        check = _check(ctx.daily_all, horizon, model, fc.train_days)
     f, lo, hi, ly, ft, mape = fc.sales, fc.low, fc.high, fc.last_year, fc.transactions, fc.mape
+    origin = fc.origin
 
     T.tiles([
         T.tile(f"Forecast net sales, next {horizon} days", T.money(f.sum()),
@@ -39,6 +41,8 @@ def render(ctx: Ctx) -> None:
                bool(f.sum() >= ly.sum()) if ly.sum() else None),
         T.tile(t("Expected transactions"), f"{ft.sum():,.0f}", f"~{ft.mean():,.0f} per day"),
         T.tile(t("Busiest expected day"), f"{fmt_date(f.idxmax(), '%a %b %-d')}", T.money(f.max())),
+        T.tile(t("Last stretch: forecast vs sold"), f"{check.actual_mape:.0f}%",
+               f"avg daily miss, forecast made {horizon} days ago") if check is not None and pd.notna(check.actual_mape) else
         T.tile(t("Backtest error (MAPE)"), f"{mape:.0f}%" if pd.notna(mape) else "–",
                "avg daily miss over the last 4 windows"),
     ])
@@ -46,9 +50,11 @@ def render(ctx: Ctx) -> None:
 
     with st.container(key="card_fc"):
         T.card_header(t("Daily net sales forecast"),
-                      f"From {fmt_date(origin + pd.Timedelta(days=1), '%b %-d, %Y')}. Band shows the typical miss (80%).",
+                      f"From {fmt_date(origin + pd.Timedelta(days=1), '%b %-d, %Y')}. Learns from "
+                      f"{_window_label(fc.train_days)} (picked automatically: what forecast best recently). "
+                      "Band shows the typical miss (80%).",
                       pill=model.replace("_", " "))
-        hist = mark_gaps(s)[s.index > origin - pd.Timedelta(days=90)]  # months never uploaded show as a gap, not $0
+        hist = mark_gaps(s)[s.index > origin - pd.Timedelta(days=max(90, horizon + 14))]  # months never uploaded show as a gap, not $0
         hist = hist[hist.first_valid_index():]  # don't open on empty space
         fig = go.Figure()
         fig.add_bar(x=hist.index, y=hist, name="Actual daily", marker=dict(color=T.rgba(T.INDIGO, .22)),
@@ -58,6 +64,10 @@ def render(ctx: Ctx) -> None:
                         line=dict(color=T.INDIGO, width=2.5, shape="spline", smoothing=0.6), hovertemplate="%{y:$,.0f}")
         fig.add_scatter(x=list(f.index) + list(f.index[::-1]), y=list(hi) + list(lo[::-1]), fill="toself",
                         fillcolor=T.rgba(T.ORANGE, .12), line=dict(width=0), name="Likely range", hoverinfo="skip")
+        if check is not None:
+            fig.add_scatter(x=check.sales.index, y=check.sales, name=f"Forecast made {horizon} days ago",
+                            mode="lines", line=dict(color=T.ORANGE, width=1.8, dash="dash"),
+                            hovertemplate="%{y:$,.0f}")
         if ly.notna().any():
             fig.add_scatter(x=f.index, y=ly.values, name="Same days last year", mode="lines",
                             line=dict(color=T.MUTED, width=1.5, dash="dot"), hovertemplate="%{y:$,.0f}")
@@ -76,7 +86,7 @@ def render(ctx: Ctx) -> None:
     a, b = st.columns([1.35, 1], gap="medium")
     with a, st.container(key="card_staff"):
         T.card_header(t("Next week: expected transactions"), t("By weekday and daypart, for staffing and prep"))
-        grid = svc.staffing_grid(ctx.tx_all, ctx.daily_all["Transactions"], origin)
+        grid = svc.staffing_grid(ctx.tx_all, ctx.daily_all["Transactions"], last)
         fig = go.Figure(go.Heatmap(z=grid.values, x=grid.columns, y=[w[:3] for w in grid.index],
                                    colorscale=[[0, T.TINT], [0.5, T.LAVENDER], [1, T.INDIGO]],
                                    text=grid.round(0).astype(int).values, texttemplate="%{text}",
@@ -87,7 +97,7 @@ def render(ctx: Ctx) -> None:
     with b, st.container(key="card_prep"):
         T.card_header(t("Prep list: expected units next 7 days"), f"Top items, {model.replace('_', ' ')} model")
         if ctx.has_items:
-            rows = svc.prep_list(ctx.items_all, origin, model)
+            rows = svc.prep_list(ctx.items_all, last, model)
             mx = max(v for _, v in rows) or 1
             st.markdown(T.progress_bars([(n, v / mx, f"~{v:,.0f}") for n, v in rows],
                                         colors=[T.ORANGE, T.PEACH, T.INDIGO, T.LAVENDER]), unsafe_allow_html=True)
@@ -103,7 +113,25 @@ def render(ctx: Ctx) -> None:
         st.caption("Seasonal naive (same weekday last week) is the baseline: a model that can't beat it isn't adding "
                    "anything. Models that only learn the weekly pattern (Holt-Winters, SARIMA) can't anticipate a "
                    "seasonal change they haven't seen in their window, such as the start of a busy month.")
-    st.caption(f"Model: {get_forecaster(model).description} It doesn't know about holidays, events or weather yet.")
+    knows = model in ("calendar_aware", "ensemble")
+    st.caption(f"Model: {get_forecaster(model).description}" +
+               ("" if knows else " It doesn't know about terms, holidays or events; Calendar aware does.") +
+               " None of the models know about weather yet.")
+
+
+def _window_label(days: int | None) -> str:
+    return {None: "all history", 730: "the last 2 years", 365: "the last year", 182: "the last 6 months"}.get(
+        days, f"the last {days} days")
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _forecast(daily_all: pd.DataFrame, horizon: int, model: str) -> svc.SalesForecast:
+    return svc.sales_forecast(daily_all, horizon, model)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _check(daily_all: pd.DataFrame, horizon: int, model: str, train_days: int | None) -> svc.SalesForecast | None:
+    return svc.recent_check(daily_all, horizon, model, train_days)
 
 
 @st.cache_data(show_spinner="Comparing models…", max_entries=8)

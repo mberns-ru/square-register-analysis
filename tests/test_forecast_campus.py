@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -43,3 +44,17 @@ def test_features_and_events(tmp_path):
     assert "Thanksgiving Day" in public_holidays(date(2025, 1, 1), date(2025, 12, 31)).values()
     assert any("Homecoming" in line for line in describe(date(2025, 10, 1), date(2025, 10, 31), ev))
     assert load_events(None).empty and load_events(tmp_path / "missing.csv").empty
+
+
+def test_calendar_aware_carries_growth_past_the_data():
+    """Trees can't extend a trend, so growth is measured year over year and added back: a 90-day forecast from the
+    start of a fall term must land near what sold (it used to be ~20% low, pulled down by the summer before)."""
+    from services.ml.calendar_aware import CalendarAware, yearly_growth
+
+    s = daily_sales()
+    origin = pd.Timestamp("2025-08-31")
+    hist = s[:origin]
+    assert 0.03 < np.exp(yearly_growth(np.log1p(hist.clip(lower=0)))) - 1 < 0.15  # the fixture grows 8%/yr
+    f = CalendarAware(events=known_events(through=origin.date())).forecast(hist, origin, 90)
+    actual = s.reindex(f.index)
+    assert abs(f.sum() / actual.sum() - 1) < 0.12

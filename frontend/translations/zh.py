@@ -136,6 +136,7 @@ STRINGS: dict[str, str] = {
     "Expected transactions": "预计交易数",
     "Busiest expected day": "预计最繁忙的一天",
     "Backtest error (MAPE)": "回测误差（MAPE）",
+    "Last stretch: forecast vs sold": "最近一段：预测与实际销售",
     "Daily net sales forecast": "每日净销售额预测",
     "Next week: expected transactions": "下周：预计交易数",
     "By weekday and daypart, for staffing and prep": "按星期和时段，用于排班和备货",

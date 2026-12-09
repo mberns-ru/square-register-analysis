@@ -140,6 +140,7 @@ STRINGS: dict[str, str] = {
     "Expected transactions": "예상 거래 수",
     "Busiest expected day": "가장 바쁠 것으로 예상되는 날",
     "Backtest error (MAPE)": "백테스트 오차(MAPE)",
+    "Last stretch: forecast vs sold": "최근 기간: 예측 대비 판매",
     "Daily net sales forecast": "일별 순매출 예측",
     "Next week: expected transactions": "다음 주 예상 거래 수",
     "By weekday and daypart, for staffing and prep": "요일 및 시간대별, 인력 배치와 준비용",

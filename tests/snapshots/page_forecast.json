@@ -15,9 +15,9 @@
   "<div class=\"tile\"><div class=\"lbl\">Forecast net sales, next 30 days</div><div class=\"num\">$10,635</div><div class=\"dlt pos\">+4.7% vs same days last year</div></div>",
   "<div class=\"tile\"><div class=\"lbl\">Expected transactions</div><div class=\"num\">1,325</div><div class=\"dlt \">~44 per day</div></div>",
   "<div class=\"tile\"><div class=\"lbl\">Busiest expected day</div><div class=\"num\">Sat Sep 19</div><div class=\"dlt \">$546</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Backtest error (MAPE)</div><div class=\"num\">20%</div><div class=\"dlt \">avg daily miss over the last 4 windows</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\">Last stretch: forecast vs sold</div><div class=\"num\">21%</div><div class=\"dlt \">avg daily miss, forecast made 30 days ago</div></div>",
   "",
-  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">seasonal blend</span></p><p class=\"card-sub\">From Sep 1, 2026. Band shows the typical miss (80%).</p>",
+  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">seasonal blend</span></p><p class=\"card-sub\">From Sep 1, 2026. Learns from all history (picked automatically: what forecast best recently). Band shows the typical miss (80%).</p>",
   "<p class=\"card-title\">Next week: expected transactions</p><p class=\"card-sub\">By weekday and daypart, for staffing and prep</p>",
   "<p class=\"card-title\">Prep list: expected units next 7 days</p><p class=\"card-sub\">Top items, seasonal blend model</p>",
   "<div class=\"pbar\"><div class=\"row\"><span>Latte</span><span>~54</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Drip Coffee</span><span>~42</span></div><div class=\"track\"><div class=\"fill\" style=\"width:79.4%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Americano</span><span>~37</span></div><div class=\"track\"><div class=\"fill\" style=\"width:69.2%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Croissant</span><span>~34</span></div><div class=\"track\"><div class=\"fill\" style=\"width:62.6%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Cold Brew</span><span>~26</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.5%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Chai Latte</span><span>~23</span></div><div class=\"track\"><div class=\"fill\" style=\"width:43.0%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Breakfast Sandwich</span><span>~24</span></div><div class=\"track\"><div class=\"fill\" style=\"width:44.9%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Blueberry Muffin</span><span>~22</span></div><div class=\"track\"><div class=\"fill\" style=\"width:40.2%;background:#ADADEA\"></div></div></div>",
@@ -26,7 +26,7 @@
  "captions": [
   "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.",
   "Seasonal naive (same weekday last week) is the baseline: a model that can't beat it isn't adding anything. Models that only learn the weekly pattern (Holt-Winters, SARIMA) can't anticipate a seasonal change they haven't seen in their window, such as the start of a busy month.",
-  "Model: Half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from the same weekday last year scaled by recent year-over-year growth. It doesn't know about holidays, events or weather yet."
+  "Model: Half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from the same weekday last year scaled by recent year-over-year growth. It doesn't know about terms, holidays or events; Calendar aware does. None of the models know about weather yet."
  ],
  "info": [],
  "dataframes": [
@@ -55,15 +55,9 @@
     ],
     [
      "ensemble",
-     20.15852,
+     21.01215,
      112,
      "The middle of three models' forecasts each day (seasonal blend, gradient boosting, calendar-aware), which cancels much of each one's error."
-    ],
-    [
-     "calendar_aware",
-     23.261083,
-     112,
-     "Gradient-boosted trees on the academic calendar (term, finals, breaks, summer, move-in), public holidays and the business's own events, plus weekday and growth; learned from the business's history on a log scale."
     ],
     [
      "gradient_boosting",
@@ -76,6 +70,12 @@
      24.487426,
      112,
      "Exponential smoothing: a level, a damped trend and an additive day-of-week pattern, fitted to the last year of data (statsmodels)."
+    ],
+    [
+     "calendar_aware",
+     24.768198,
+     112,
+     "Gradient-boosted trees on the academic calendar (term, finals, breaks, summer, move-in), public holidays and the business's own events, plus weekday, with year-over-year growth on top; learned from the business's history on a log scale."
     ],
     [
      "sarima",
@@ -94,7 +94,7 @@
  ],
  "charts": [
   {
-   "sha": "0fec9709e1fda8cf",
+   "sha": "3f187d0c14f1204d",
    "traces": [
     {
      "type": "bar",
@@ -110,6 +110,11 @@
      "type": "scatter",
      "name": "Likely range",
      "n": 60
+    },
+    {
+     "type": "scatter",
+     "name": "Forecast made 30 days ago",
+     "n": 30
     },
     {
      "type": "scatter",

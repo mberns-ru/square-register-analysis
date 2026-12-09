@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from services.ml.base import backtest, mark_gaps
+from services.ml.base import Backtest, backtest, mark_gaps
 from services.ml.registry import DEFAULT_FORECASTER, FORECASTERS, get_forecaster
 from services.ml.seasonal_blend import month_index
 from utils.constants import DAYPARTS, WEEKDAYS
@@ -16,10 +16,14 @@ FALLBACK_REL_SD = 0.15  # band width when there isn't enough history to backtest
 MAX_BACKTEST_HORIZON = 28
 
 
+AUTO = "auto"
+TRAIN_CHOICES = (None, 730, 365, 182)  # all history, 2 years, 1 year, 6 months (longest first: ties keep more)
+
+
 @dataclass
 class SalesForecast:
     model: str
-    origin: pd.Timestamp     # last day of data; the forecast starts the day after
+    origin: pd.Timestamp     # last day the model learns from; the forecast starts the day after
     sales: pd.Series         # forecast net sales per day
     low: pd.Series           # likely range
     high: pd.Series
@@ -27,22 +31,69 @@ class SalesForecast:
     transactions: pd.Series  # forecast transactions per day
     mape: float              # backtest error, % (nan without enough history)
     rel_sd: float
+    train_days: int | None = None            # days of history learned from (None: all of it)
+    train_start: pd.Timestamp | None = None  # first day learned from
+    actual: pd.Series | None = None          # what really sold on the forecast days (NaN where not known yet)
+    actual_mape: float = float("nan")        # forecast vs actual, % over days with sales (nan if none known)
 
 
-def sales_forecast(daily_all: pd.DataFrame, horizon: int, model: str = DEFAULT_FORECASTER) -> SalesForecast:
-    s = daily_all["Net Sales"]
+def training_window(s: pd.Series, origin: pd.Timestamp | None = None, train_days: int | None = None) -> pd.Series:
+    """The part of `s` a forecast from `origin` learns from: the `train_days` days up to and including `origin`
+    (everything up to `origin` when None)."""
+    origin = s.index.max() if origin is None else min(pd.Timestamp(origin), s.index.max())
+    out = s[s.index <= origin]
+    return out[out.index > origin - pd.Timedelta(days=train_days)] if train_days else out
+
+
+def choose_window(model: str, s: pd.Series, horizon: int) -> tuple[int | None, Backtest]:
+    """How much history `model` should learn from: each choice in TRAIN_CHOICES that is shorter than the history
+    is backtested on the same recent stretches, and the one that forecast them best wins (ties keep more history).
+    Recent shifts (a new menu, a move) favour a short window; terms and holidays need a year or more."""
+    fc, span = get_forecaster(model), (s.index.max() - s.index.min()).days + 1
+    best = None
+    for w in (c for c in TRAIN_CHOICES if c is None or c < span):
+        bt = backtest(fc, s, horizon, train_days=w)
+        if best is None or (pd.notna(bt.mape) and (pd.isna(best[1].mape) or bt.mape < best[1].mape)):
+            best = (w, bt)
+    return best
+
+
+def sales_forecast(daily_all: pd.DataFrame, horizon: int, model: str = DEFAULT_FORECASTER,
+                   origin: pd.Timestamp | None = None, train_days: int | str | None = AUTO) -> SalesForecast:
+    """Forecast `horizon` days after `origin` (default: the last day of data). The model learns from the last
+    `train_days` days before it: AUTO picks the amount that forecast best recently (choose_window), None uses
+    all history. With an earlier origin, the days already sold come back as `actual` for comparison."""
+    full = daily_all["Net Sales"]
+    upto = training_window(full, origin)
+    bt_h = min(horizon, MAX_BACKTEST_HORIZON)
+    if train_days == AUTO:
+        train_days, bt = choose_window(model, upto, bt_h)
+    else:
+        bt = backtest(get_forecaster(model), upto, bt_h, train_days=train_days)
+    s = training_window(upto, None, train_days)
     origin = s.index.max()
     fc = get_forecaster(model)
     f = fc.forecast(s, origin, horizon)
-    bt = backtest(fc, s, min(horizon, MAX_BACKTEST_HORIZON))
     spread = bt.rel_sd if pd.notna(bt.rel_sd) else FALLBACK_REL_SD
+    actual = mark_gaps(full).reindex(f.index)
+    known = actual > 0
     return SalesForecast(
         model=model, origin=origin, sales=f,
         low=(f * (1 - BAND_Z * spread)).clip(lower=0), high=f * (1 + BAND_Z * spread),
-        last_year=pd.Series(mark_gaps(s).reindex(f.index - pd.Timedelta(days=364)).values, index=f.index),
-        transactions=fc.forecast(daily_all["Transactions"], origin, horizon),
-        mape=bt.mape, rel_sd=bt.rel_sd,
+        last_year=pd.Series(mark_gaps(full).reindex(f.index - pd.Timedelta(days=364)).values, index=f.index),
+        transactions=fc.forecast(training_window(daily_all["Transactions"], origin, train_days), origin, horizon),
+        mape=bt.mape, rel_sd=bt.rel_sd, train_days=train_days, train_start=s.index.min(), actual=actual,
+        actual_mape=float((abs(f[known] - actual[known]) / actual[known]).mean() * 100) if known.any() else float("nan"),
     )
+
+
+def recent_check(daily_all: pd.DataFrame, horizon: int, model: str, train_days: int | None) -> SalesForecast | None:
+    """The same forecast made `horizon` days ago, next to what actually sold since: a check anyone can read off
+    the chart. None when there isn't enough history before then."""
+    last = daily_all.index.max()
+    if (last - daily_all.index.min()).days < horizon + 56:
+        return None
+    return sales_forecast(daily_all, horizon, model, origin=last - pd.Timedelta(days=horizon), train_days=train_days)
 
 
 def staffing_grid(tx_all: pd.DataFrame, daily_transactions: pd.Series, origin: pd.Timestamp,

@@ -67,14 +67,15 @@ class Backtest:
 
 
 def backtest(model: Forecaster, s: pd.Series, horizon: int, windows: int = 4,
-             min_history_days: int = 90) -> Backtest:
-    """Forecast the last `windows` stretches of `horizon` days from just before each, and compare with actuals."""
+             min_history_days: int = 90, train_days: int | None = None) -> Backtest:
+    """Forecast the last `windows` stretches of `horizon` days from just before each, and compare with actuals.
+    With `train_days`, each forecast learns only from that many days before its start."""
     errs = []
     for k in range(windows):
         origin = s.index.max() - pd.Timedelta(days=horizon * (k + 1))
         if origin - s.index.min() < pd.Timedelta(days=min_history_days):
             break
-        f = model.forecast(s, origin, horizon)
+        f = model.forecast(s[s.index > origin - pd.Timedelta(days=train_days)] if train_days else s, origin, horizon)
         a = s.reindex(f.index)
         errs.append(pd.DataFrame({"f": f, "a": a, "origin": origin}))
     if not errs:

@@ -144,6 +144,7 @@ STRINGS: dict[str, str] = {
     "Expected transactions": "Transações esperadas",
     "Busiest expected day": "Dia de maior movimento esperado",
     "Backtest error (MAPE)": "Erro de backtest (MAPE)",
+    "Last stretch: forecast vs sold": "Último período: previsão vs vendas",
     "Daily net sales forecast": "Previsão de vendas líquidas diárias",
     "Next week: expected transactions": "Próxima semana: transações esperadas",
     "By weekday and daypart, for staffing and prep": "Por dia da semana e período do dia, para equipe e preparo",
