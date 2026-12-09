@@ -150,8 +150,7 @@ div[class*="st-key-card"] {{
   box-shadow: 0 6px 22px {SHADOW};
 }}
 div[class*="st-key-card"] [data-testid="stPlotlyChart"] {{ margin-bottom: -6px; }}
-div[class*="st-key-ans_"] {{ background: {TINT}; border-radius: 16px; padding: 14px 18px; }}
-div[class*="st-key-ans_"] .stPlotlyChart .main-svg {{ background: transparent !important; }}
+div.st-key-analyst_thread .stPlotlyChart .main-svg {{ background: transparent !important; }}
 section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{
   background: rgba(255,255,255,.14) !important; border: 1px solid {SB_LINE} !important; }}
 section[data-testid="stSidebar"] .stButton > button[kind="secondary"] * {{ color: {SB_TEXT} !important; }}
@@ -215,6 +214,17 @@ table.cal td .d.closed {{ color: {LINE}; }}
 table.cal td .bar {{ position: absolute; left: 22%; right: 22%; bottom: -2px; height: 3px; border-radius: 2px; background: {LAVENDER}; }}
 
 /* Chat (AI analyst / expense capture) */
+table.exp-review {{ width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 10px; }}
+table.exp-review th {{ text-align: left; color: {MUTED}; font-weight: 500; border-bottom: 1px solid {LINE}; padding: 4px 6px; }}
+table.exp-review th:nth-child(2), table.exp-review th:nth-child(3), table.exp-review th:nth-child(4) {{ text-align: right; }}
+table.exp-review td {{ border-bottom: 1px solid {LINE}; padding: 6px; }}
+.chat-you {{ display: flex; justify-content: flex-end; margin: 6px 0 2px 0; }}
+div.st-key-analyst_thread [data-testid="stChatMessage"] {{ background: {TINT}; border-radius: 16px; padding: 12px 16px; }}
+/* "See the data" / "Open <page>": white pills that stand out on the tinted reply (any tooltip wrapper included) */
+div.st-key-analyst_thread .stButton button {{ background: #fff !important; color: {INDIGO} !important; border: 1px solid {LINE} !important;
+                                             border-radius: 999px; font-weight: 500; }}
+div.st-key-analyst_thread .stButton button:hover {{ border-color: {INDIGO} !important; }}
+div.st-key-analyst_thread .stButton button * {{ color: {INDIGO} !important; }}
 .bubble-q {{ background: {INDIGO}; color: #fff; padding: 10px 14px; border-radius: 16px 16px 4px 16px; display: inline-block; max-width: 85%; font-size: .9rem; }}
 .bubble-a {{ background: {TINT}; color: {INK}; padding: 12px 16px; border-radius: 16px 16px 16px 4px; font-size: .9rem; }}
 .trace {{ font-size: .72rem; color: {MUTED}; border-top: 1px dashed {LINE}; margin-top: 10px; padding-top: 8px; font-family: ui-monospace, Menlo, monospace !important; }}

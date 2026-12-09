@@ -108,9 +108,10 @@ with st.sidebar:
 
 uploaded_tx = [(f.name, f.getvalue()) for f in tx_files] if tx_files else []
 uploaded_it = [(f.name, f.getvalue()) for f in item_files] if item_files else []
-if session.using_database():  # signed in: the business's saved data (new uploads are saved first)
+if session.using_database():  # signed in: the business's saved data (new uploads are saved in the background)
     ds = session.business_dataset(uploaded_tx, uploaded_it)
     with upload_status:
+        login.upload_progress()
         login.upload_summary(st.session_state.get("upload_results"))
 else:  # local mode: uploads, else the data/ folder, kept in this session only
     tx_src = uploaded_tx or local_sources("transactions")
@@ -139,8 +140,9 @@ with st.sidebar:
     presets = {"Last 30 days": 30, "Last 90 days": 90, "Last 12 months": 365, "All time": None, "Custom": -1}
     choice = st.selectbox(t("Period"), list(presets), index=1, key="preset")
     if presets[choice] == -1:
-        rng = st.date_input(t("Date range"), value=(max(min_d, max_d - pd.Timedelta(days=89)), max_d),
-                            min_value=min_d, max_value=max_d)
+        # keyed so the analyst's "Open <page>" buttons can set it (frontend/views/analyst.py)
+        st.session_state.setdefault("custom_range", (max(min_d, max_d - pd.Timedelta(days=89)), max_d))
+        rng = st.date_input(t("Date range"), min_value=min_d, max_value=max_d, key="custom_range")
         start, end = (rng if isinstance(rng, tuple) and len(rng) == 2 else (min_d, max_d))
     elif presets[choice] is None:
         start, end = min_d, max_d

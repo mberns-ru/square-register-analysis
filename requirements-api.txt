@@ -10,5 +10,5 @@ httpx>=0.27
 fastapi>=0.115
 uvicorn[standard]>=0.30
 python-multipart>=0.0.9
-anthropic>=0.40
+anthropic>=2.17  # structured outputs (output_config)
 openai>=1.40

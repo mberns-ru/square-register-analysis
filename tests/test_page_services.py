@@ -167,23 +167,54 @@ def test_period_allocation():
     assert expenses.period_allocation(expenses.empty_book(), *LAST_90)[1] == 0.0
 
 
-def test_extract_with_claude_request_and_parsing(monkeypatch):
-    """No network: a fake `anthropic` module records the request and returns a canned reply."""
+def test_read_purchases_request_and_parsing(monkeypatch):
+    """No network: a fake `anthropic` module records the request and returns a canned structured reply."""
     sent = {}
 
     class Messages:
         def create(self, **kw):
             sent.update(kw)
-            reply = {"vendor": "Costco", "date": "2026-08-01", "stated_total": 30,
-                     "lines": [{"Item": "Milk", "Qty": 6, "Unit price": 4.5, "Category": "Ingredients"},
-                               {"Item": "Lids", "Qty": 1, "Unit price": None, "Category": "Supplies"}]}
-            text = "Here you go:\n" + json.dumps(reply) + "\nThanks"
-            return types.SimpleNamespace(content=[types.SimpleNamespace(type="text", text=text)])
+            reply = {"purchases": [
+                {"vendor": "Costco", "date": "2026-08-01", "stated_total": 30,
+                 "lines": [{"item": "Milk", "qty": 6, "unit_price": 4.5, "category": "Ingredients"},
+                           {"item": "Lids", "qty": 1, "unit_price": None, "category": "Supplies"}]},
+                {"vendor": "Target", "date": None, "stated_total": None,
+                 "lines": [{"item": "Soap", "qty": 0, "unit_price": 3, "category": "Made up"}]}]}
+            return types.SimpleNamespace(stop_reason="end_turn",
+                                         content=[types.SimpleNamespace(type="text", text=json.dumps(reply))])
 
     fake = types.SimpleNamespace(Anthropic=lambda api_key: types.SimpleNamespace(messages=Messages(), key=api_key))
     monkeypatch.setitem(sys.modules, "anthropic", fake)
-    out = expenses.extract_with_claude("6 milk", b"%PDF-1.4", "application/pdf", "sk-test", model="m-1")
+    found = expenses.read_purchases("6 milk", b"%PDF-1.4", "application/pdf", "sk-test", model="m-1",
+                                    today=date(2026, 8, 5))
     assert sent["model"] == "m-1" and sent["messages"][0]["content"][0]["type"] == "document"
-    assert out["vendor"] == "Costco" and [ln["Source"] for ln in out["lines"]] == ["receipt", "receipt"]
+    assert sent["output_config"]["format"]["schema"] == expenses.PURCHASES_SCHEMA and "2026-08-05" in sent["system"]
+    assert [p["vendor"] for p in found] == ["Costco", "Target"]
+    assert [ln["Source"] for ln in found[0]["lines"]] == ["receipt", "receipt"]
+    assert found[1]["lines"][0] == {"Item": "Soap", "Qty": 1, "Unit price": 3, "Category": "Other", "Source": "receipt"}
     out = expenses.extract_with_claude("6 milk", None, None, "sk-test")
-    assert [ln["Source"] for ln in out["lines"]] == ["stated", "needs price"]
+    assert out["vendor"] == "Costco" and [ln["Source"] for ln in out["lines"]] == ["stated", "needs price"]
+
+
+def test_big_photos_are_shrunk_to_fit():
+    import io
+
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.effect_noise((3000, 4000), 80).convert("RGB").save(buf, "PNG")  # noise doesn't compress: a big file
+    assert buf.tell() > expenses.MAX_IMAGE_BYTES
+    data, kind = expenses.fit_image(buf.getvalue(), "image/png")
+    assert kind == "image/jpeg" and len(data) <= expenses.MAX_IMAGE_BYTES
+    assert max(Image.open(io.BytesIO(data)).size) <= expenses.MAX_EDGE
+    small = b"\x89PNG small"
+    assert expenses.fit_image(small, "image/png") == (small, "image/png")
+
+
+def test_discounts_and_unpriced_items_when_booking():
+    lines = expenses.draft_lines([{"Item": "Cups", "Qty": 1, "Unit price": 54.5, "Category": "Supplies"},
+                                  {"Item": "Member discount", "Qty": 1, "Unit price": -3, "Category": "Other"},
+                                  {"Item": "Towels", "Qty": 1, "Unit price": None, "Category": "Supplies"}])
+    rows = expenses.post_draft(lines, "Depot", date(2026, 8, 1), "Confirmed", gap=10.0, estimated=True)
+    assert [(r["Description"], r["Amount"], r["Category"]) for r in rows] == [
+        ("Cups ×1 @ $54.50, less $3.00 member discount", 51.5, "Supplies"),
+        ("Towels (not itemized)", 10.0, "Supplies")]

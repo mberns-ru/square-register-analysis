@@ -11,11 +11,16 @@ import streamlit as st
 from frontend import session
 from frontend import theme as T
 from frontend.i18n import t
-from services.analyst.service import N_FUNCTIONS, Answer
+from services.analyst.routes import Route, routes
+from services.analyst.service import HISTORY_TURNS, N_FUNCTIONS, Answer
 from services.ingestion import Ctx
 from services.metrics import REGISTRY, Metrics
+from utils.constants import METRIC_LABEL
 from utils.dates import Period
 from utils.export import to_csv_bytes
+
+
+MEMORY = HISTORY_TURNS // 2  # earlier exchanges sent with each new message, so follow-ups make sense
 
 
 @st.cache_resource(show_spinner=False)
@@ -30,30 +35,76 @@ def ask_from_anywhere(question: str) -> None:
     st.rerun()
 
 
-def _render_answer(q: str, a: Answer, i: int) -> None:
-    with st.container(key=f"ans_{i}"):
-        st.markdown(f'<div style="margin:0 0 8px 0"><span class="bubble-q">{T.esc(q)}</span></div>',
-                    unsafe_allow_html=True)
-        left, right = st.columns([1.5, 1], gap="large") if a.bars else (st.container(), None)
-        with left:
-            st.markdown(a.text.replace("$", "\\$"))
-            for title, df in a.tables:
-                with st.expander(title, expanded=not a.bars and len(a.tables) == 1):
-                    st.dataframe(df.round(2), hide_index=True, width="stretch")
-        if right is not None:
-            with right:
-                fig = go.Figure(go.Bar(x=[k for k, _ in a.bars], y=[v for _, v in a.bars],
-                                       marker=dict(color=[T.INDIGO if v >= 0 else T.ORANGE for _, v in a.bars],
-                                                   cornerradius=5),
-                                       text=[f"{v:+.1f}%" for _, v in a.bars], textposition="outside",
-                                       hovertemplate="%{x}: %{y:+.1f}%<extra></extra>"))
-                ymax = max(abs(v) for _, v in a.bars) * 1.3 or 1
-                fig.update_yaxes(ticksuffix="%", zeroline=True, zerolinecolor=T.LINE, range=[-ymax, ymax])
-                T.chart(fig, 220, key=f"ans_bars_{i}", bg=T.TINT)
-        trace = "<br>".join(T.esc(c) for c in a.calls) or "(no metric calls)"
-        rng = f"Range: {T.esc(a.range_note)}<br>" if a.range_note else ""
-        st.markdown(f'<div class="trace">{rng}Calculated with:<br>{trace}<br>Voided transactions excluded; '
-                    f'refunds netted against payments. Engine: {T.esc(a.engine)}.</div>', unsafe_allow_html=True)
+def _for_display(df: pd.DataFrame) -> pd.DataFrame:
+    """Rounded numbers, dates without a midnight time, and "Net sales" rather than "net_sales" as a header."""
+    out = df.copy()
+    nums = out.select_dtypes("number").columns
+    out[nums] = out[nums].round(2)
+    for c in out.columns:
+        if pd.api.types.is_datetime64_any_dtype(out[c]) and (out[c].dropna().dt.normalize() == out[c].dropna()).all():
+            out[c] = out[c].dt.date
+    names = {c: (METRIC_LABEL.get(c) or c.replace("_", " ")).capitalize() for c in out.columns
+             if isinstance(c, str) and c == c.lower()}
+    return out.rename(columns=names)
+
+
+def _numbers(a: Answer) -> None:
+    """Every table behind a reply, in full, plus the metric calls and how the numbers were counted."""
+    for title, df in a.tables:
+        st.markdown(f"**{T.esc(title)}**")
+        st.dataframe(_for_display(df), hide_index=True, width="stretch")
+    trace = "<br>".join(T.esc(c) for c in a.calls) or "(no metric calls)"
+    rng = f"Range: {T.esc(a.range_note)}<br>" if a.range_note else ""
+    st.markdown(f'<div class="trace">{rng}Calculated with:<br>{trace}<br>Voided transactions excluded; '
+                f'refunds netted against payments. Engine: {T.esc(a.engine)}.</div>', unsafe_allow_html=True)
+
+
+def _toggle_data(i: int) -> None:
+    st.session_state.analyst_data_open ^= {i}
+
+
+def _open_page(r: Route, dmin, dmax) -> None:
+    """Show the page on the answer's dates: set the sidebar period, then switch once the script reruns."""
+    start, end = max(r.start, dmin), min(r.end, dmax)
+    st.session_state.preset = "Custom"
+    st.session_state.custom_range = (start, min(max(end, start), dmax))
+    st.session_state.analyst_goto = r.page
+    st.session_state.analyst_open = False  # fold the chat away so the page's charts are in view (Expand brings it back)
+
+
+def _next_steps(a: Answer, i: int, dmin, dmax) -> None:
+    """Under a reply: open its full data here, or the dashboard page that charts it, on the same dates."""
+    shown = i in st.session_state.analyst_data_open
+    goto = routes(a.calls)
+    if not (a.tables or a.calls or goto):
+        return
+    cols = st.columns([1] * (1 + len(goto)) + [max(0.5, 3 - len(goto))], gap="small")
+    cols[0].button(t("Hide the data") if shown else t("See the data") + (f" ({len(a.tables)})" if a.tables else ""),
+                   key=f"chat_data_{i}", type="secondary", width="stretch",
+                   icon=":material/expand_less:" if shown else ":material/table:", on_click=_toggle_data, args=(i,))
+    for col, r in zip(cols[1:], goto):
+        col.button(f"{t('Open')} {t(r.page)}", key=f"chat_go_{i}_{r.page}", type="secondary", width="stretch",
+                   icon=":material/insert_chart:", on_click=_open_page, args=(r, dmin, dmax),
+                   help=f"{r.start:%b %-d, %Y} – {r.end:%b %-d, %Y} (sets the period in the sidebar)")
+    if shown:
+        _numbers(a)
+
+
+def _render_exchange(q: str, a: Answer, i: int, dmin, dmax) -> None:
+    """One turn of the conversation: the owner's message on the right, the analyst's reply on the left."""
+    st.markdown(f'<div class="chat-you"><span class="bubble-q">{T.esc(q)}</span></div>', unsafe_allow_html=True)
+    with st.chat_message("assistant", avatar=":material/auto_awesome:"):
+        st.markdown(a.text.replace("$", "\\$"))
+        if a.bars:
+            fig = go.Figure(go.Bar(x=[k for k, _ in a.bars], y=[v for _, v in a.bars],
+                                   marker=dict(color=[T.INDIGO if v >= 0 else T.ORANGE for _, v in a.bars],
+                                               cornerradius=5),
+                                   text=[f"{v:+.1f}%" for _, v in a.bars], textposition="outside",
+                                   hovertemplate="%{x}: %{y:+.1f}%<extra></extra>"))
+            ymax = max(abs(v) for _, v in a.bars) * 1.3 or 1
+            fig.update_yaxes(ticksuffix="%", zeroline=True, zerolinecolor=T.LINE, range=[-ymax, ymax])
+            T.chart(fig, 220, key=f"ans_bars_{i}", bg=T.TINT)
+        _next_steps(a, i, dmin, dmax)
 
 
 def _guardrails() -> None:
@@ -64,7 +115,7 @@ def _guardrails() -> None:
         ("Logged", 1, f"{len(st.session_state.analyst_log)} questions"),
     ], colors=[T.INDIGO, T.LAVENDER, T.ORANGE, T.PEACH]), unsafe_allow_html=True)
     llms = session.llm_options()
-    st.caption(f"{llms[0][1].split(' · ')[0]} picks the metric calls." if llms
+    st.caption(f"{llms[0][1].split(' · ')[0]} answers, using only these functions for its numbers." if llms
                else "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.")
     st.markdown(t("**Approved functions**"))
     for f in REGISTRY.values():
@@ -79,6 +130,10 @@ def render_panel(ctx: Ctx) -> None:
         return
     st.session_state.setdefault("analyst_log", [])
     st.session_state.setdefault("analyst_open", True)
+    st.session_state.setdefault("analyst_data_open", set())  # replies whose full data is showing
+    goto = st.session_state.pop("analyst_goto", None)
+    if goto in st.session_state.get("_pages", {}):  # an "Open <page>" button was pressed
+        st.switch_page(st.session_state._pages[goto])
     log = st.session_state.analyst_log
     is_open = st.session_state.analyst_open
 
@@ -93,7 +148,7 @@ def render_panel(ctx: Ctx) -> None:
     with st.container(key="card_analyst"):
         h1, h2, h3 = st.columns([6, 1.3, 1.1], vertical_alignment="center")
         with h1:
-            sub = ("Ask about your sales in plain language. Answers use only approved metrics and show their dates."
+            sub = ("Chat about your sales in plain language and ask follow-ups. Every number comes from your data."
                    if is_open else
                    (f"Last asked: “{log[-1][1]}”" if log else "Collapsed. Expand to ask a question about your sales."))
             st.markdown(f'<p class="card-title"><span style="color:{T.INDIGO}">✦</span> AI analyst</p>'
@@ -124,12 +179,9 @@ def render_panel(ctx: Ctx) -> None:
                 if cols[i % 3].button(s, key=f"sug_{i}", type="secondary", width="stretch"):
                     ask_from_anywhere(s)
         else:
-            i = len(log) - 1
-            _render_answer(log[i][1], log[i][2], i)
-            if len(log) > 1:
-                with st.expander(f"Earlier questions ({len(log) - 1})"):
-                    for j in range(len(log) - 2, -1, -1):
-                        _render_answer(log[j][1], log[j][2], j)
+            with st.container(key="analyst_thread"):
+                for i, (_, q_, a_) in enumerate(log):
+                    _render_exchange(q_, a_, i, dmin, dmax)
 
         options = session.llm_options()
         if len(options) > 1:  # let people pick among the configured models that can run now
@@ -138,10 +190,12 @@ def render_panel(ctx: Ctx) -> None:
                          help=t("Which AI model plans the metric calls for your next question"))
         c1, c2, c3 = st.columns([6, 1.1, 1.1], vertical_alignment="center")
         with c1:
-            q = st.chat_input(f"Ask a question, e.g. why was {last_month} slow?", key="analyst_input")
+            q = st.chat_input("Ask a follow-up…" if log else f"Ask anything, e.g. why was {last_month} slow?",
+                              key="analyst_input")
         if log:
-            if c2.button(t("Clear"), key="analyst_clear", type="secondary", width="stretch"):
+            if c2.button(t("New chat"), key="analyst_clear", type="secondary", width="stretch"):
                 st.session_state.analyst_log = []
+                st.session_state.analyst_data_open = set()
                 st.rerun()
             c3.download_button(t("Log"), to_csv_bytes(pd.DataFrame([{"Asked": t, "Question": qq, "Calls": len(a.calls)}
                                                                 for t, qq, a in log])),
@@ -155,9 +209,9 @@ def render_panel(ctx: Ctx) -> None:
 def _answer(q: str, m: Metrics, ctx: Ctx, dmin, dmax) -> None:
     log = st.session_state.analyst_log
     hist = []
-    for _, pq, pa in log[-3:]:
+    for _, pq, pa in log[-MEMORY:]:
         hist += [{"role": "user", "content": pq}, {"role": "assistant", "content": pa.text}]
-    with st.spinner("Running approved metrics…"):
+    with st.spinner("Thinking…"):
         try:
             ans = session.answer(q, m, Period(ctx.start, ctx.end, ctx.range_label()), dmin, dmax, ctx.window, hist,
                                  st.session_state.get("analyst_model"))

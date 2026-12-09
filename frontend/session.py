@@ -85,7 +85,7 @@ def load_dataset(signature: tuple, _tx_sources: list, _item_sources: list) -> di
 # Accounts -----------------------------------------------------------------------------------
 # Cleared on sign-out, so the next person using this browser starts clean (incl. cached business data).
 _SESSION_KEYS = ("_sb", "_backend", "account", "business_id", "auth_mode", "analyst_log", "_db_ds", "_saved_sig",
-                 "upload_results", "_exp_bid", "expenses", "draft", "exp_chat", "analyst_model")
+                 "upload_results", "_upload_job", "_upload_pending", "_exp_bid", "expenses", "exp_queue", "exp_chat", "analyst_model")
 
 
 def db():
@@ -192,21 +192,66 @@ def refresh_account() -> None:
         _start(acct)
 
 
+def upload_job():
+    """The background save in progress (or just finished) for this session, if any."""
+    return st.session_state.get("_upload_job")
+
+
+def _start_upload(bid: str, tx_sources: list, item_sources: list, sig: tuple) -> None:
+    from frontend.upload_jobs import new_job
+    st.session_state._upload_job = new_job(bid, tx_sources, item_sources, sig).start(backend())
+    st.session_state._saved_sig = sig
+
+
+def upload_progress() -> bool:
+    """Called on a timer while a save runs. When the job is done: keep its results, drop the cached data so the
+    next run reloads it with the new rows, start any files added meanwhile, and return True (time to rerun)."""
+    job = upload_job()
+    if job is None or not job.finished:
+        return False
+    st.session_state.upload_results = job.results
+    st.session_state.pop("_upload_job", None)
+    st.session_state.pop("_db_ds", None)
+    pending = st.session_state.pop("_upload_pending", None)
+    if pending is not None:
+        _start_upload(*pending)
+    return True
+
+
+def _load(bid: str) -> dict:
+    """The business's saved data. A timeout is retried once (a busy moment on the database); if it fails again
+    the page says so instead of showing a traceback."""
+    import httpx
+    for attempt in (1, 2):
+        try:
+            return backend().load_dataset(bid)
+        except (httpx.TimeoutException, httpx.NetworkError) as e:
+            if attempt == 2:
+                get_logger(__name__).warning("loading business data failed: %s", e)
+                st.error("Your data is taking too long to load. The database may be busy or waking up; "
+                         "refresh the page in a moment.", icon=":material/hourglass_empty:")
+                st.stop()
+    raise AssertionError("unreachable")
+
+
 def business_dataset(tx_sources: list, item_sources: list) -> dict:
-    """Save any newly uploaded files (once per set of files), then return the business's saved data, cached for
-    this session until the next save or a change of business."""
+    """The business's saved data, cached for this session until a save finishes or the business changes.
+    Newly uploaded files are saved in the background (frontend/upload_jobs.py): the app keeps working with the
+    data saved so far and reloads when the save is done."""
     bid = business_id()
     if tx_sources or item_sources:
         sig = (bid, ingestion.signature(tx_sources), ingestion.signature(item_sources))
         if st.session_state.get("_saved_sig") != sig:
-            with st.spinner("Saving your exports…"):
-                st.session_state.upload_results = backend().save_uploads(bid, tx_sources, item_sources)
-            st.session_state._saved_sig = sig
-            st.session_state.pop("_db_ds", None)
+            job = upload_job()
+            if job is not None and not job.finished:  # one save at a time: these files go next
+                if st.session_state.get("_upload_pending", (None,) * 4)[3] != sig:
+                    st.session_state._upload_pending = (bid, tx_sources, item_sources, sig)
+            else:
+                _start_upload(bid, tx_sources, item_sources, sig)
     cached = st.session_state.get("_db_ds")
     if cached is None or cached[0] != bid:
         with st.spinner("Loading your data…"):
-            cached = (bid, backend().load_dataset(bid))
+            cached = (bid, _load(bid))
         st.session_state._db_ds = cached
     return cached[1]
 

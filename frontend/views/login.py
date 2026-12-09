@@ -233,6 +233,25 @@ def sidebar_account() -> None:
                 st.rerun()
 
 
+def upload_progress() -> None:
+    """While exports are saving in the background: a progress bar that updates itself, then a reload of the
+    app's data once the save is done. Everything else keeps working meanwhile."""
+    if session.upload_job() is None:
+        return
+
+    @st.fragment(run_every=1.5)
+    def _bar():
+        job = session.upload_job()
+        if job is None:
+            return
+        if session.upload_progress():
+            st.rerun()  # the whole app, now with the new rows
+        st.progress(job.done / max(job.total, 1),
+                    text=f"Saving {job.done + 1 if job.current else job.done} of {job.total}: {job.current or ''}")
+        st.caption(t("You can keep using the app while this saves."))
+    _bar()
+
+
 def upload_summary(results) -> None:
     """What the last upload saved, under the Data panel's uploaders (signed in only)."""
     if not results:

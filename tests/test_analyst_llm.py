@@ -20,7 +20,7 @@ MODEL = "claude-test-model"
 KEY = "sk-test"
 DEFAULT = Period(LAST_90[0], LAST_90[1], "the last 90 days")
 HISTORY = [{"role": "user", "content": f"q{i}"} if i % 2 == 0 else {"role": "assistant", "content": f"a{i}"}
-           for i in range(8)]  # only the last 6 may be sent
+           for i in range(16)]  # only the last 12 may be sent
 
 
 def _block_dict(b):
@@ -98,7 +98,7 @@ def test_two_rounds_of_tool_calls(fake, metrics):
     ])
     a = _ask("How was July?", metrics, HISTORY)
     assert a.text == "July net sales were up on last year." and len(a.calls) == 3
-    assert [m["role"] for m in f.requests[0]["messages"]] == ["user", "assistant"] * 3 + ["user"]  # last 6 + q
+    assert [m["role"] for m in f.requests[0]["messages"]] == ["user", "assistant"] * 6 + ["user"]  # last 12 + q
     assert_snapshot("llm_two_rounds", _record(f, a))
 
 
@@ -127,3 +127,29 @@ def test_api_failure_falls_back_to_rule_based(fake, metrics):
     a = _ask("net sales by weekday", metrics)
     assert a.engine == "rule-based" and len(f.requests) == 1
     assert_snapshot("llm_fallback", _record(f, a))
+
+
+def test_an_empty_final_reply_still_says_something(fake, metrics):
+    # A thinking model can spend its whole token budget thinking and stop with no text: don't show a blank answer.
+    fake([("tool_use", [tool(1, "metric_total", metric="net_sales", start="2026-07-01", end="2026-07-31")]),
+          ("max_tokens", [])])
+    a = _ask("How was July?", metrics)
+    assert "stopped before writing an answer" in a.text and len(a.calls) == 1 and a.engine.startswith("Claude")
+
+
+def test_tables_get_readable_titles(fake, metrics):
+    fake([("tool_use", [tool(1, "metric_by", metric="net_sales", start="2026-07-01", end="2026-07-31", by="week"),
+                        tool(2, "metric_by", metric="avg_ticket", start="2026-07-01", end="2026-07-31", by="daypart"),
+                        tool(3, "metric_by", metric="net_sales", start="2025-07-01", end="2025-07-31", by="week"),
+                        tool(4, "refunds_by_reason", start="2026-07-01", end="2026-07-31")]),
+          ("end_turn", [text("Done.")])])
+    a = _ask("How was July?", metrics)
+    assert [t for t, _ in a.tables] == ["Net sales by week", "Average ticket by daypart",
+                                        "Net sales by week (2025-07-01 to 2025-07-31)", "Refunds by reason"]
+
+
+def test_answer_tables_display_tidily(metrics):
+    from frontend.views.analyst import _for_display
+    shown = _for_display(metrics.metric_by("net_sales", "2026-07-01", "2026-07-31", "week"))
+    assert list(shown.columns) == ["Week", "Net sales"]
+    assert str(shown["Week"].iloc[0]) == "2026-06-29"  # a date, not "2026-06-29 00:00:00"

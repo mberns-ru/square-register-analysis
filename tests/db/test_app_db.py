@@ -144,6 +144,10 @@ def _signed_in_page(page: str, pg_url: str, user_id: str, email: str, business_i
         d = Path(upload_dir)
         files = {k: [(p.name, p.read_bytes()) for p in sorted((d / k).glob("*.csv"))] for k in ("transactions", "items")}
     ds = session.business_dataset(files.get("transactions", []), files.get("items", []))
+    if session.upload_job() is not None:  # uploads save in the background: wait, then reload as the app does
+        session.upload_job().wait(60)
+        session.upload_progress()
+        ds = session.business_dataset(files.get("transactions", []), files.get("items", []))
     T.inject()
     if page == "upload_only":
         return

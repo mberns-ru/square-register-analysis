@@ -2,8 +2,8 @@
  "requests": [
   {
    "model": "claude-test-model",
-   "max_tokens": 900,
-   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "max_tokens": 4000,
+   "system": "You are the analyst inside a cafe's sales dashboard, chatting with the owner. Talk like a sharp, friendly colleague who knows their numbers: plain words, no jargon, no filler. Explain why things happened, not just what, and when it helps, end with one practical takeaway or a suggestion of what to look at next. This is a conversation: use what was said earlier to understand follow-ups (\"what about weekends?\", \"and last year?\"), and if a question is genuinely ambiguous, ask one short clarifying question instead of guessing. Greetings and questions about what you can do need no tools. Match the length to the question: a sentence or two for a simple fact, a few short paragraphs at most for a 'why'. Light markdown (bold, short bullet lists) is fine.\n\nNumbers: use ONLY figures returned by the provided tools in this conversation; never estimate, invent or do outside research. If the tools can't answer something, say so plainly and suggest what they can show. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Say which dates you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
    "tools": [
     "metric_total",
     "metric_by",
@@ -15,14 +15,6 @@
     "best_worst_days"
    ],
    "messages": [
-    {
-     "role": "user",
-     "content": "q2"
-    },
-    {
-     "role": "assistant",
-     "content": "a3"
-    },
     {
      "role": "user",
      "content": "q4"
@@ -38,6 +30,38 @@
     {
      "role": "assistant",
      "content": "a7"
+    },
+    {
+     "role": "user",
+     "content": "q8"
+    },
+    {
+     "role": "assistant",
+     "content": "a9"
+    },
+    {
+     "role": "user",
+     "content": "q10"
+    },
+    {
+     "role": "assistant",
+     "content": "a11"
+    },
+    {
+     "role": "user",
+     "content": "q12"
+    },
+    {
+     "role": "assistant",
+     "content": "a13"
+    },
+    {
+     "role": "user",
+     "content": "q14"
+    },
+    {
+     "role": "assistant",
+     "content": "a15"
     },
     {
      "role": "user",
@@ -47,8 +71,8 @@
   },
   {
    "model": "claude-test-model",
-   "max_tokens": 900,
-   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "max_tokens": 4000,
+   "system": "You are the analyst inside a cafe's sales dashboard, chatting with the owner. Talk like a sharp, friendly colleague who knows their numbers: plain words, no jargon, no filler. Explain why things happened, not just what, and when it helps, end with one practical takeaway or a suggestion of what to look at next. This is a conversation: use what was said earlier to understand follow-ups (\"what about weekends?\", \"and last year?\"), and if a question is genuinely ambiguous, ask one short clarifying question instead of guessing. Greetings and questions about what you can do need no tools. Match the length to the question: a sentence or two for a simple fact, a few short paragraphs at most for a 'why'. Light markdown (bold, short bullet lists) is fine.\n\nNumbers: use ONLY figures returned by the provided tools in this conversation; never estimate, invent or do outside research. If the tools can't answer something, say so plainly and suggest what they can show. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Say which dates you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
    "tools": [
     "metric_total",
     "metric_by",
@@ -60,14 +84,6 @@
     "best_worst_days"
    ],
    "messages": [
-    {
-     "role": "user",
-     "content": "q2"
-    },
-    {
-     "role": "assistant",
-     "content": "a3"
-    },
     {
      "role": "user",
      "content": "q4"
@@ -83,6 +99,38 @@
     {
      "role": "assistant",
      "content": "a7"
+    },
+    {
+     "role": "user",
+     "content": "q8"
+    },
+    {
+     "role": "assistant",
+     "content": "a9"
+    },
+    {
+     "role": "user",
+     "content": "q10"
+    },
+    {
+     "role": "assistant",
+     "content": "a11"
+    },
+    {
+     "role": "user",
+     "content": "q12"
+    },
+    {
+     "role": "assistant",
+     "content": "a13"
+    },
+    {
+     "role": "user",
+     "content": "q14"
+    },
+    {
+     "role": "assistant",
+     "content": "a15"
     },
     {
      "role": "user",
@@ -136,8 +184,8 @@
   },
   {
    "model": "claude-test-model",
-   "max_tokens": 900,
-   "system": "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, 2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Mention the date range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
+   "max_tokens": 4000,
+   "system": "You are the analyst inside a cafe's sales dashboard, chatting with the owner. Talk like a sharp, friendly colleague who knows their numbers: plain words, no jargon, no filler. Explain why things happened, not just what, and when it helps, end with one practical takeaway or a suggestion of what to look at next. This is a conversation: use what was said earlier to understand follow-ups (\"what about weekends?\", \"and last year?\"), and if a question is genuinely ambiguous, ask one short clarifying question instead of guessing. Greetings and questions about what you can do need no tools. Match the length to the question: a sentence or two for a simple fact, a few short paragraphs at most for a 'why'. Light markdown (bold, short bullet lists) is fine.\n\nNumbers: use ONLY figures returned by the provided tools in this conversation; never estimate, invent or do outside research. If the tools can't answer something, say so plainly and suggest what they can show. Data covers 2024-09-01 to 2026-08-31. If no dates are given, use the selected range 2026-06-03 to 2026-08-31. Month names without a year mean the most recent such month in the data. Say which dates you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.",
    "tools": [
     "metric_total",
     "metric_by",
@@ -149,14 +197,6 @@
     "best_worst_days"
    ],
    "messages": [
-    {
-     "role": "user",
-     "content": "q2"
-    },
-    {
-     "role": "assistant",
-     "content": "a3"
-    },
     {
      "role": "user",
      "content": "q4"
@@ -172,6 +212,38 @@
     {
      "role": "assistant",
      "content": "a7"
+    },
+    {
+     "role": "user",
+     "content": "q8"
+    },
+    {
+     "role": "assistant",
+     "content": "a9"
+    },
+    {
+     "role": "user",
+     "content": "q10"
+    },
+    {
+     "role": "assistant",
+     "content": "a11"
+    },
+    {
+     "role": "user",
+     "content": "q12"
+    },
+    {
+     "role": "assistant",
+     "content": "a13"
+    },
+    {
+     "role": "user",
+     "content": "q14"
+    },
+    {
+     "role": "assistant",
+     "content": "a15"
     },
     {
      "role": "user",

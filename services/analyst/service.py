@@ -17,11 +17,12 @@ from services.analyst.llm.base import LLMProvider, ToolResult
 from services.analyst.llm.router import LLMRouter, LLMUnavailable
 from services.analyst.rule_based import answer_rule_based
 from services.metrics import REGISTRY, Metrics, call, fmt_call, tool_specs
+from utils.constants import METRIC_LABEL
 from utils.dates import Period
 
 MAX_TOOL_ROUNDS = 6
-MAX_TOKENS = 900
-HISTORY_TURNS = 6
+MAX_TOKENS = 4000  # newer models think before answering, and the thinking counts against this
+HISTORY_TURNS = 12  # earlier messages (6 exchanges) sent with each question, so follow-ups make sense
 N_FUNCTIONS = len(REGISTRY)
 
 __all__ = ["Answer", "LLMRouter", "N_FUNCTIONS", "answer_with_llm", "ask", "build_router"]
@@ -42,13 +43,34 @@ def _jsonable(x):
     return x
 
 
+def _table_title(name: str, args: dict, taken: list[str]) -> str:
+    """A readable title for a metric call's table, e.g. "Net sales by week" rather than "Metric by"."""
+    metric = METRIC_LABEL.get(args.get("metric", ""), str(args.get("metric", "")).replace("_", " "))
+    if name == "metric_by" and metric:
+        title = f"{metric} by {str(args.get('by', '')).replace('_', ' ')}"
+    else:
+        title = name.replace("_", " ")
+    title = title[:1].upper() + title[1:]
+    if title in taken and args.get("start"):  # the same breakdown for another period: say which
+        title += f" ({args['start']} to {args.get('end', '')})"
+    return title
+
+
 def _system_prompt(default: Period, data_min: date, data_max: date) -> str:
     return (
-        "You are the analyst inside a cafe's sales dashboard. Answer the owner's question in plain, friendly language, "
-        "2-4 sentences. You may ONLY use numbers returned by the provided tools; never estimate or invent figures. "
+        "You are the analyst inside a cafe's sales dashboard, chatting with the owner. Talk like a sharp, friendly "
+        "colleague who knows their numbers: plain words, no jargon, no filler. Explain why things happened, not just "
+        "what, and when it helps, end with one practical takeaway or a suggestion of what to look at next. This is a "
+        "conversation: use what was said earlier to understand follow-ups (\"what about weekends?\", \"and last "
+        "year?\"), and if a question is genuinely ambiguous, ask one short clarifying question instead of guessing. "
+        "Greetings and questions about what you can do need no tools. Match the length to the question: a sentence "
+        "or two for a simple fact, a few short paragraphs at most for a 'why'. Light markdown (bold, short bullet "
+        "lists) is fine.\n\n"
+        "Numbers: use ONLY figures returned by the provided tools in this conversation; never estimate, invent or "
+        "do outside research. If the tools can't answer something, say so plainly and suggest what they can show. "
         f"Data covers {data_min} to {data_max}. If no dates are given, use the selected range {default.start} to "
-        f"{default.end}. Month names without a year mean the most recent such month in the data. Mention the date "
-        "range you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on."
+        f"{default.end}. Month names without a year mean the most recent such month in the data. Say which dates "
+        "you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on."
     )
 
 
@@ -62,7 +84,9 @@ def answer_with_llm(provider: LLMProvider, q: str, m: Metrics, default: Period, 
     for _ in range(MAX_TOOL_ROUNDS):
         reply = provider.chat(system, msgs, tool_specs(), MAX_TOKENS)
         if not reply.wants_tools:
-            return Answer(reply.text, calls, tables, engine=engine)
+            text = reply.text.strip() or ("The metrics are below, but the model stopped before writing an answer. "
+                                          "Try asking again.")
+            return Answer(text, calls, tables, engine=engine)
         msgs.append({"role": "assistant", "parts": reply.parts})
         results = []
         for tc in reply.tool_calls:
@@ -73,7 +97,7 @@ def answer_with_llm(provider: LLMProvider, q: str, m: Metrics, default: Period, 
                 out = call(m, tc.name, **tc.input)
                 calls.append(fmt_call(tc.name, **tc.input))
                 if isinstance(out, pd.DataFrame) and not out.empty:
-                    tables.append((tc.name.replace("_", " ").capitalize(), out))
+                    tables.append((_table_title(tc.name, tc.input, [t for t, _ in tables]), out))
                 content = json.dumps(_jsonable(out), default=str)
             except Exception as e:  # noqa: BLE001
                 content = f"error: {e}"

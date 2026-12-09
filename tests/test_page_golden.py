@@ -81,20 +81,83 @@ def test_page_output_unchanged(page, data_dir):
 
 
 def test_expense_draft_and_post(data_dir):
-    """Describe a purchase, let the built-in parser draft it, post it, and check what lands in the book."""
+    """Describe a purchase, let the built-in parser draft it, change its date, add it as an estimate (the items
+    don't add up to the stated total) and check what lands in the book."""
     at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
     at.session_state["expenses"] = None  # start from an empty book (the page script would load the sample book)
     at.run()
     at.text_area[0].input("Went to Costco and bought 3 cases of cups for $24 each and a dozen eggs, "
                           "spent about $95")
-    next(b for b in at.button if b.label == "Draft it").click().run()
+    next(b for b in at.button if b.label == "Read it").click().run()
     assert not at.exception, [e.value for e in at.exception]
-    draft = at.session_state["draft"]
+    draft = at.session_state["exp_queue"][0]
     chat_after_draft = list(at.session_state["exp_chat"])
-    at.date_input(key="dr_date").set_value(date(2026, 8, 15))  # otherwise defaults to today
-    next(b for b in at.button if b.label == "Post anyway").click().run()
+    k = draft["id"]
+    at.button(key=f"dr_change_{k}").click().run()
+    at.date_input(key=f"dr_date_{k}").set_value(date(2026, 8, 15))  # otherwise defaults to today
+    at.button(key=f"dr_done_{k}").click().run()
+    at.button(key=f"dr_yes_{k}").click().run()  # "Add as estimate": the eggs have no price
     assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["exp_queue"] == []
     assert_snapshot("expense_post", {"draft_lines": draft["lines"], "vendor": draft["vendor"],
                                      "stated_total": draft["stated_total"], "chat": chat_after_draft,
                                      "book": at.session_state["expenses"],
                                      "chat_after_post": list(at.session_state["exp_chat"])})
+
+
+def test_receipts_queue_for_yes_or_no(data_dir, monkeypatch):
+    """Claude finds two purchases: each waits for a yes or no, and only the yes reaches the book."""
+    from frontend import session
+    from services import expenses
+    monkeypatch.setattr(session, "anthropic_ready", lambda: True)
+    monkeypatch.setattr(session, "anthropic_key", lambda: "sk-test")
+    monkeypatch.setattr(expenses, "read_purchases", lambda *a, **k: [
+        {"vendor": "Target", "date": "2026-08-02", "stated_total": None,
+         "lines": [{"Item": "Paper towels", "Qty": 2, "Unit price": 6.5, "Category": "Supplies", "Source": "stated"}]},
+        {"vendor": "Counter Culture", "date": "2026-08-03", "stated_total": 43.5,
+         "lines": [{"Item": "Espresso beans", "Qty": 3, "Unit price": 14.5, "Category": "Ingredients",
+                    "Source": "stated"}]}])
+    at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
+    at.session_state["expenses"] = None
+    at.run()
+    at.text_area[0].input("towels at Target, beans from Counter Culture")
+    next(b for b in at.button if b.label == "Read it").click().run()
+    first, second = at.session_state["exp_queue"]
+    assert at.button(key="dr_all").label == "Add all 2"
+    at.button(key=f"dr_no_{first['id']}").click().run()
+    at.button(key=f"dr_yes_{second['id']}").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    book = at.session_state["expenses"]
+    assert at.session_state["exp_queue"] == [] and list(book["Vendor"]) == ["Counter Culture"]
+    assert list(book["Amount"]) == [43.5] and list(book["Status"]) == ["Confirmed"]
+
+
+def test_changes_survive_a_second_change(data_dir):
+    at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
+    at.session_state["expenses"] = None
+    at.run()
+    at.text_area[0].input("bought 2 bags of flour for $18 each")
+    next(b for b in at.button if b.label == "Read it").click().run()
+    k = at.session_state["exp_queue"][0]["id"]
+    at.button(key=f"dr_change_{k}").click().run()
+    at.text_input(key=f"dr_vendor_{k}").input("Restaurant Depot")
+    at.button(key=f"dr_done_{k}").click().run()
+    at.button(key=f"dr_change_{k}").click().run()  # open it again: the earlier edit is still there
+    assert at.text_input(key=f"dr_vendor_{k}").value == "Restaurant Depot"
+    at.button(key=f"dr_done_{k}").click().run()
+    at.button(key=f"dr_yes_{k}").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    book = at.session_state["expenses"]
+    assert list(book["Vendor"]) == ["Restaurant Depot"] and list(book["Amount"]) == [36.0]
+
+
+def test_camera_starts_only_when_asked(data_dir):
+    """The camera widget asks the browser for the camera when drawn, so it's drawn only after "Take a photo"."""
+    at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
+    at.session_state["expenses"] = None
+    at.run()
+    assert not at.get("camera_input")
+    at.button(key="exp_camera_open").click().run()
+    assert len(at.get("camera_input")) == 1
+    at.button(key="exp_camera_close").click().run()
+    assert not at.get("camera_input") and not at.exception

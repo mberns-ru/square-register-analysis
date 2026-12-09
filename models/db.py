@@ -75,7 +75,7 @@ def table(client, name: str):
 
 
 PAGE_SIZE = 1000   # Supabase's default max rows per request
-PARALLEL_PAGES = 6  # pages requested at once
+PARALLEL_PAGES = 4  # pages requested at once (Supabase serves only a few queries at a time)
 
 
 def fetch_all(query, order: list[str], page_size: int = PAGE_SIZE, parallel: int = PARALLEL_PAGES) -> list[dict]:

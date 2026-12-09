@@ -22,20 +22,47 @@ def _set_book(book: pd.DataFrame) -> None:
         st.session_state.exp_save_error = err
 
 
-def _start_draft(d: dict, doc_name: str | None = None, doc_bytes: bytes | None = None,
-                 doc_type: str | None = None) -> None:
-    lines = svc.draft_lines(d.get("lines"))
-    st.session_state.draft = {
-        "vendor": d.get("vendor") or "", "date": pd.to_datetime(d.get("date"), errors="coerce"),
-        "stated_total": d.get("stated_total"), "lines": lines, "doc": doc_name, "text": d.get("text", ""),
-        "doc_bytes": doc_bytes, "doc_type": doc_type,
-    }
+def _queue() -> list[dict]:
+    """Purchases read but not yet checked, oldest first. Nothing in here is in the books."""
+    return st.session_state.setdefault("exp_queue", [])
+
+
+def _make_draft(d: dict, doc_name: str | None = None, doc_bytes: bytes | None = None,
+                doc_type: str | None = None) -> dict:
+    st.session_state.exp_draft_seq = st.session_state.get("exp_draft_seq", 0) + 1
+    return {"id": st.session_state.exp_draft_seq, "editing": False,
+            "vendor": d.get("vendor") or "", "date": pd.to_datetime(d.get("date"), errors="coerce"),
+            "stated_total": d.get("stated_total"), "lines": svc.draft_lines(d.get("lines")), "doc": doc_name,
+            "text": d.get("text", ""), "doc_bytes": doc_bytes, "doc_type": doc_type}
+
+
+def _read(text: str, files: list) -> tuple[list[dict], list[str]]:
+    """Every purchase in the typed note and the attached receipts, as drafts (plus any problems to report).
+    With an API key Claude reads them; without one the note goes through the built-in parser and receipts are
+    attached to empty drafts to fill in by hand."""
+    drafts, problems = [], []
+    note_with_file = text if len(files) == 1 else ""  # one receipt: the note describes it
+    jobs = [(f.name, f.getvalue(), f.type, note_with_file) for f in files]
+    if text.strip() and not note_with_file:
+        jobs.append((None, None, None, text))
+    for name, data, kind, note in jobs:
+        found = None
+        if session.anthropic_ready():
+            try:
+                found = svc.read_purchases(note, data, kind, session.anthropic_key(), session.anthropic_model())
+            except Exception as e:  # noqa: BLE001
+                problems.append(f"Couldn't read {name or 'your note'} ({e}).")
+        if found is None:
+            found = [draft_from_text(note, session.expense_book())] if note.strip() else [{}]
+        if not found:
+            problems.append(f"No purchase found in {name or 'your note'}.")
+        drafts += [_make_draft(d, name, data, kind) for d in found]
+    return drafts, problems
 
 
 def _capture_panel(ctx: Ctx) -> None:
-    T.card_header(t("Add expense"), t("Describe the purchase in plain language, or attach a receipt"))
-    if "exp_chat" not in st.session_state:
-        st.session_state.exp_chat = []
+    T.card_header(t("Add expenses"), t("Snap or upload receipts, or describe what you bought"))
+    st.session_state.setdefault("exp_chat", [])
     for role, msg in st.session_state.exp_chat[-4:]:
         cls = "bubble-q" if role == "user" else "bubble-a"
         align = "right" if role == "user" else "left"
@@ -44,94 +71,168 @@ def _capture_panel(ctx: Ctx) -> None:
 
     with st.form("exp_capture", clear_on_submit=True, border=False):
         text = st.text_area(t("Describe it"), height=90, label_visibility="collapsed",
-                            placeholder="e.g. Went to the wholesale club. 6 gallons of whole milk, two 25 lb bags of "
-                                        "flour, and a sleeve of 12 oz cups. Spent about $140.")
-        receipt = st.file_uploader(t("Receipt"), type=["png", "jpg", "jpeg", "webp", "pdf"],
-                                   label_visibility="collapsed")
-        go_ = st.form_submit_button(t("Draft it"), width="stretch")
-    if go_ and (text.strip() or receipt is not None):
-        st.session_state.exp_chat.append(("user", text.strip() or f"(receipt: {receipt.name})"))
-        d = None
-        if session.anthropic_ready():
-            try:
-                d = svc.extract_with_claude(text, receipt.getvalue() if receipt is not None else None,
-                                            receipt.type if receipt is not None else None, session.anthropic_key(),
-                                            session.anthropic_model())
-                d["text"] = text
-            except Exception as e:  # noqa: BLE001
-                st.session_state.exp_chat.append(("assistant", f"Claude couldn't read that ({e}); using the built-in parser."))
-        if d is None:
-            d = draft_from_text(text, session.expense_book()) if text.strip() else {"lines": [], "vendor": "", "stated_total": None}
-        _start_draft(d, receipt.name if receipt is not None else None,
-                     receipt.getvalue() if receipt is not None else None, receipt.type if receipt is not None else None)
-        lines = st.session_state.draft["lines"]
-        need = lines["Unit price"].isna().sum()
-        hist = (lines["Source"] == "last invoice").sum()
-        msg = f"I drafted {len(lines)} line item{'s' if len(lines) != 1 else ''}."
-        if hist:
-            msg += f" {hist} price{'s' if hist > 1 else ''} came from your last invoice."
+                            placeholder="e.g. Yesterday: 3 bags of espresso beans at $14.50 from Counter Culture, "
+                                        "and paper towels and dish soap at Target, $22 total.")
+        files = st.file_uploader(t("Receipts"), type=["png", "jpg", "jpeg", "webp", "gif", "pdf"],
+                                 accept_multiple_files=True, label_visibility="collapsed")
+        go_ = st.form_submit_button(t("Read it"), width="stretch", icon=":material/auto_awesome:")
+    # The camera widget asks the browser for the camera as soon as it's drawn, so draw it only after a click.
+    if not st.session_state.get("exp_camera_on"):
+        if st.button(t("Take a photo"), key="exp_camera_open", type="secondary", width="stretch",
+                     icon=":material/photo_camera:"):
+            st.session_state.exp_camera_on = True
+            st.rerun()
+    else:
+        photo = st.camera_input(t("Receipt photo"), label_visibility="collapsed", key="exp_camera")
+        if st.button(t("Close camera"), key="exp_camera_close", type="tertiary", icon=":material/close:"):
+            st.session_state.exp_camera_on = False
+            st.rerun()
+        if photo is not None:
+            st.session_state.exp_camera_on = False  # one photo per click; the camera turns off after reading
+            files, text, go_ = [photo], "", True
+    files = list(files or [])
+    if go_ and (text.strip() or files):
+        said = text.strip() or ", ".join(f.name for f in files)
+        st.session_state.exp_chat.append(("user", said if not (text.strip() and files)
+                                          else f"{text.strip()} (+{len(files)} receipt{'s' if len(files) > 1 else ''})"))
+        with st.spinner(t("Reading…")):
+            drafts, problems = _read(text, files)
+        _queue().extend(drafts)
+        n = len(drafts)
+        msg = (f"Found {n} purchase{'s' if n != 1 else ''} to check on the right." if n else "I didn't find a purchase.")
+        need = sum(int(d["lines"]["Unit price"].isna().sum()) for d in drafts)
         if need:
-            msg += f" {need} still need{'s' if need == 1 else ''} a price — fill {'it' if need == 1 else 'them'} in on the draft."
-        if receipt is not None and not session.anthropic_ready():
-            msg += " I attached the receipt; add an API key to have it read automatically."
-        st.session_state.exp_chat.append(("assistant", msg))
+            msg += f" {need} item{'s' if need != 1 else ''} had no price shown."
+        if files and not session.anthropic_ready():
+            msg += " Add an Anthropic API key to have receipts read automatically."
+        st.session_state.exp_chat += [("assistant", m) for m in [*problems, msg]]
         st.rerun()
-    st.caption(t("Nothing reaches the books until you confirm the draft."))
+    st.caption(t("Nothing reaches the books until you say yes."))
 
 
-def _draft_panel() -> None:
-    d = st.session_state.get("draft")
-    T.card_header(t("Draft purchase"), t("Edit anything, then confirm"))
-    if not d:
-        st.markdown(f'<p class="card-sub" style="padding:40px 0;text-align:center">No draft yet. Describe a purchase '
-                    f'or drop a receipt on the left.</p>', unsafe_allow_html=True)
+def _post(d: dict, estimated: bool) -> None:
+    """Add a checked purchase to the books (keeping its receipt file when it can be stored)."""
+    lines = d["lines"]
+    _, gap, _ = draft_summary(lines, d["stated_total"])
+    receipt_path = None
+    if d.get("doc_bytes") and session.can_store_receipts():
+        try:
+            receipt_path = session.store_receipt(d["doc"], d["doc_bytes"], d.get("doc_type") or "")
+        except Exception as e:  # noqa: BLE001
+            st.session_state.exp_save_error = f"The expense was added, but its receipt wasn't stored: {e}"
+    when = (d["date"] if pd.notna(d["date"]) else pd.Timestamp(date.today())).date()
+    rows = svc.post_draft(lines, d["vendor"], when, "Document-backed" if d.get("doc") else "Confirmed", gap,
+                          estimated=estimated, document=d.get("doc"), receipt_path=receipt_path)
+    if rows:
+        _set_book(pd.concat([session.expense_book(), pd.DataFrame(rows)], ignore_index=True))
+        st.session_state.exp_chat.append(("assistant", f"Added {d['vendor'] or 'the purchase'}: {len(rows)} line"
+                                                       f"{'s' if len(rows) != 1 else ''}, "
+                                                       f"{T.money(sum(r['Amount'] for r in rows), 2)}."))
+
+
+def _answer(d: dict, choice: str) -> None:
+    """Yes / No / Change on the purchase at the front of the queue (a button callback)."""
+    q = _queue()
+    if choice == "change":
+        d["editing"] = True
         return
-    c1, c2 = st.columns(2)
-    d["vendor"] = c1.text_input(t("Vendor"), d["vendor"], key="dr_vendor")
-    dt = d["date"] if pd.notna(d["date"]) else pd.Timestamp(date.today())
-    d["date"] = pd.Timestamp(c2.date_input(t("Date"), dt.date(), key="dr_date"))
-    lines = st.data_editor(d["lines"], num_rows="dynamic", hide_index=True, width="stretch",
-                           key="dr_lines", column_config={
-                               "Qty": st.column_config.NumberColumn(min_value=0.0, step=1.0, format="%g"),
-                               "Unit price": st.column_config.NumberColumn(format="$%.2f", min_value=0.0),
-                               "Category": st.column_config.SelectboxColumn(options=EXPENSE_CATEGORIES),
-                               "Source": st.column_config.TextColumn(disabled=True)})
-    d["lines"] = lines
-    stated = st.number_input(t("Receipt total stated"), value=float(d["stated_total"] or 0.0), min_value=0.0,
-                             step=1.0, format="%.2f", key="dr_total")
-    d["stated_total"] = stated or None
-    priced, gap, issues = draft_summary(lines, d["stated_total"])
+    if choice in ("yes", "estimate"):
+        _post(d, estimated=choice == "estimate")
+    elif choice == "no":
+        st.session_state.exp_chat.append(("assistant", f"Skipped {d['vendor'] or 'that purchase'}."))
+    q.remove(d)
+
+
+def _add_all() -> None:
+    for d in list(_queue()):
+        _answer(d, "yes")
+
+
+def _ready(d: dict) -> bool:
+    return not draft_summary(d["lines"], d["stated_total"])[2]
+
+
+def _summary(d: dict) -> None:
+    """The purchase as it would be booked: who, when, each line and the total."""
+    lines = d["lines"].copy()
+    lines["Total"] = lines["Qty"].astype(float) * pd.to_numeric(lines["Unit price"], errors="coerce")
+    when = f"{d['date']:%a %b %-d, %Y}" if pd.notna(d["date"]) else t("today (no date shown)")
+    doc = f' · <span class="card-sub">📎 {T.esc(d["doc"])}</span>' if d.get("doc") else ""
+    st.markdown(f'<div style="font-size:1.05rem;font-weight:600">{T.esc(d["vendor"] or t("Unknown vendor"))}</div>'
+                f'<div class="card-sub">{when}{doc}</div>', unsafe_allow_html=True)
+    rows = "".join(
+        f'<tr><td>{T.esc(str(r["Item"]))}</td><td style="text-align:right">{r["Qty"]:g}</td>'
+        f'<td style="text-align:right">{T.money(r["Unit price"], 2) if pd.notna(r["Unit price"]) else "<b style=\'color:' + T.BAD + '\'>?</b>"}</td>'
+        f'<td style="text-align:right">{T.money(r["Total"], 2) if pd.notna(r["Total"]) else "–"}</td>'
+        f'<td class="card-sub">{T.esc(str(r["Category"]))}</td></tr>'
+        for _, r in lines.iterrows() if str(r["Item"]).strip())
+    st.markdown(f'<table class="exp-review"><thead><tr><th>Item</th><th>Qty</th><th>Each</th><th>Total</th>'
+                f'<th>Category</th></tr></thead><tbody>{rows}</tbody></table>', unsafe_allow_html=True)
+    priced, gap, issues = draft_summary(d["lines"], d["stated_total"])
     st.markdown(
-        f'<div class="legend" style="font-size:.82rem;margin:4px 0 8px 0">'
-        f'<span>Lines priced: <b>{T.money(priced, 2)}</b></span>'
-        + (f'<span>Stated: <b>{T.money(d["stated_total"], 2)}</b></span>' if d["stated_total"] else "")
-        + (f'<span style="color:{T.BAD}">Unaccounted: <b>{T.money(gap, 2)}</b></span>' if gap else "")
+        f'<div class="legend" style="font-size:.85rem;margin:8px 0">'
+        f'<span>Items: <b>{T.money(priced, 2)}</b></span>'
+        + (f'<span>Receipt total: <b>{T.money(d["stated_total"], 2)}</b></span>' if d["stated_total"] else "")
+        + (f'<span style="color:{T.BAD}">Not itemized: <b>{T.money(gap, 2)}</b></span>' if gap else "")
         + "</div>", unsafe_allow_html=True)
-    status = "Document-backed" if d.get("doc") else "Confirmed"
     if issues:
-        st.warning("Not ready to post. " + " · ".join(issues))
-    b1, b2, b3 = st.columns(3)
-    post_anyway = b2.button(t("Post anyway"), type="secondary", width="stretch",
-                            disabled=not issues or not session.can_edit(),
-                            help=t("Posts as Estimated, using the stated total for any gap"))
-    if b1.button(t("Confirm and post"), width="stretch", disabled=bool(issues) or not session.can_edit()) or post_anyway:
-        receipt_path = None
-        if d.get("doc_bytes") and session.can_store_receipts():  # keep the file itself with the expense
-            try:
-                receipt_path = session.store_receipt(d["doc"], d["doc_bytes"], d.get("doc_type") or "")
-            except Exception as e:  # noqa: BLE001
-                st.session_state.exp_save_error = f"The expense was posted, but its receipt wasn't stored: {e}"
-        rows = svc.post_draft(lines, d["vendor"], d["date"].date(), status, gap, estimated=post_anyway,
-                              document=d.get("doc"), receipt_path=receipt_path)
-        if rows:
-            _set_book(pd.concat([session.expense_book(), pd.DataFrame(rows)], ignore_index=True))
-            st.session_state.exp_chat.append(("assistant", f"Posted {len(rows)} line(s) to the books, "
-                                                           f"{T.money(sum(r['Amount'] for r in rows), 2)} total."))
-        st.session_state.draft = None
-        st.rerun()
-    if b3.button(t("Discard"), type="secondary", width="stretch"):
-        st.session_state.draft = None
-        st.rerun()
+        st.warning(" · ".join(issues) + ". " + t("Change it to fix, or add it as an estimate: it's marked Estimated "
+                                                 "and anything not itemized goes in as one line."),
+                   icon=":material/info:")
+
+
+def _editor(d: dict) -> None:
+    """Everything about the purchase, editable (the "Change" view)."""
+    k = d["id"]
+    c1, c2 = st.columns(2)
+    d["vendor"] = c1.text_input(t("Vendor"), d["vendor"], key=f"dr_vendor_{k}")
+    dt = d["date"] if pd.notna(d["date"]) else pd.Timestamp(date.today())
+    d["date"] = pd.Timestamp(c2.date_input(t("Date"), dt.date(), key=f"dr_date_{k}"))
+    d.setdefault("base", d["lines"])  # the editor's input stays fixed; its edits come back as d["lines"]
+    d["lines"] = st.data_editor(d["base"], num_rows="dynamic", hide_index=True, width="stretch",
+                                key=f"dr_lines_{k}_{d.get('v', 0)}", column_config={
+                                    "Qty": st.column_config.NumberColumn(min_value=0.0, step=1.0, format="%g"),
+                                    "Unit price": st.column_config.NumberColumn(format="$%.2f"),
+                                    "Category": st.column_config.SelectboxColumn(options=EXPENSE_CATEGORIES),
+                                    "Source": st.column_config.TextColumn(disabled=True)})
+    stated = st.number_input(t("Receipt total"), value=float(d["stated_total"] or 0.0), min_value=0.0,
+                             step=1.0, format="%.2f", key=f"dr_total_{k}")
+    d["stated_total"] = stated or None
+
+
+def _review_panel() -> None:
+    q = _queue()
+    T.card_header(t("Check before adding"),
+                  (f"Purchase 1 of {len(q)}" if len(q) > 1 else t("Is this right?")) if q else t("Is this right?"))
+    if not q:
+        st.markdown('<p class="card-sub" style="padding:40px 0;text-align:center">Nothing to check. Describe a '
+                    'purchase or add receipts on the left, and each one shows up here for a quick yes or no.</p>',
+                    unsafe_allow_html=True)
+        return
+    d = q[0]
+    can = session.can_edit()
+    if d["editing"]:
+        _editor(d)  # drawn first, so a change made just before clicking Done is already in `d`
+        if st.button(t("Done"), key=f"dr_done_{d['id']}", width="stretch", icon=":material/check:"):
+            d["editing"] = False
+            d["base"], d["v"] = d["lines"], d.get("v", 0) + 1  # a later Change starts from these edits
+            st.rerun()
+        return
+    _summary(d)
+    ready = _ready(d)
+    total = draft_summary(d["lines"], d["stated_total"])[0] + (draft_summary(d["lines"], d["stated_total"])[1] or 0)
+    b1, b2, b3 = st.columns([1.4, 1, 1])
+    b1.button(f"{t('Yes, add')} {T.money(total, 2)}" if ready else t("Add as estimate"), key=f"dr_yes_{d['id']}",
+              type="primary", width="stretch", icon=":material/check:", disabled=not can,
+              on_click=_answer, args=(d, "yes" if ready else "estimate"))
+    b2.button(t("Change"), key=f"dr_change_{d['id']}", type="secondary", width="stretch", icon=":material/edit:",
+              on_click=_answer, args=(d, "change"))
+    b3.button(t("No"), key=f"dr_no_{d['id']}", type="secondary", width="stretch", icon=":material/close:",
+              on_click=_answer, args=(d, "no"))
+    if len(q) > 1 and all(_ready(x) for x in q):
+        st.button(f"{t('Add all')} {len(q)}", key="dr_all", type="tertiary", disabled=not can, on_click=_add_all)
+    if not can:
+        st.caption(t("Your role can't add expenses."))
 
 
 def render(ctx: Ctx) -> None:
@@ -140,7 +241,7 @@ def render(ctx: Ctx) -> None:
     with left, st.container(key="card_capture"):
         _capture_panel(ctx)
     with right, st.container(key="card_draft"):
-        _draft_panel()
+        _review_panel()
 
     exp = session.expense_book()
     alloc, total = svc.period_allocation(exp, ctx.start, ctx.end)

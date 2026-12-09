@@ -193,22 +193,38 @@ def draft_lines(lines: list[dict] | None) -> pd.DataFrame:
 def post_draft(lines: pd.DataFrame, vendor: str, when: date, status: str, gap: float | None,
                estimated: bool, document: str | None = None, receipt_path: str | None = None) -> list[dict]:
     """Book rows (one-time expenses) for every named, priced line. `estimated` ("post anyway") marks them
-    Estimated and books any gap to the stated total as an unitemized remainder. `document` (a receipt's file
-    name) is noted in each description, so it's kept even where the file itself isn't stored."""
+    Estimated and books any gap to the stated total as one remainder line, named after the items that had no
+    price. A negative line (a discount on the whole receipt) is taken off the largest line, since the books hold
+    no negative amounts. `document` (a receipt's file name) is noted in each description, so it's kept even
+    where the file itself isn't stored."""
     note = f" (receipt: {document})" if document else ""
     totals = lines["Qty"].astype(float) * pd.to_numeric(lines["Unit price"], errors="coerce")
-    rows = []
+    rows, credits = [], []
     for (_, r), tot in zip(lines.iterrows(), totals):
         if not str(r["Item"]).strip() or pd.isna(tot):
+            continue
+        if tot < 0:
+            credits.append((str(r["Item"]), -float(tot)))
             continue
         rows.append({"Category": r["Category"] or "Other",
                      "Description": f"{r['Item']} ×{r['Qty']:g} @ ${r['Unit price']:.2f}{note}",
                      "Vendor": vendor, "Amount": round(float(tot), 2), "Frequency": "One-time",
                      "Start Date": when, "End Date": None, "Status": "Estimated" if estimated else status,
                      "Receipt": receipt_path})
+    for name, amount in credits:
+        if not rows:
+            break
+        big = max(rows, key=lambda x: x["Amount"])
+        big["Amount"] = round(max(0.0, big["Amount"] - amount), 2)
+        big["Description"] += f", less ${amount:.2f} {name.lower()}"
     if estimated and gap:
-        rows.append({"Category": "Other", "Description": "Unitemized remainder of receipt", "Vendor": vendor,
-                     "Amount": round(float(gap), 2), "Frequency": "One-time", "Start Date": when,
+        unpriced = [str(r["Item"]) for (_, r), tot in zip(lines.iterrows(), totals)
+                    if str(r["Item"]).strip() and pd.isna(tot)]
+        cats = {r["Category"] for (_, r), tot in zip(lines.iterrows(), totals) if str(r["Item"]).strip() and pd.isna(tot)}
+        rows.append({"Category": cats.pop() if len(cats) == 1 and None not in cats else "Other",
+                     "Description": (", ".join(unpriced) + " (not itemized)" if unpriced
+                                     else "Unitemized remainder of receipt") + note,
+                     "Vendor": vendor, "Amount": round(float(gap), 2), "Frequency": "One-time", "Start Date": when,
                      "End Date": None, "Status": "Estimated", "Receipt": receipt_path})
     return rows
 
@@ -231,32 +247,113 @@ def period_allocation(book: pd.DataFrame, start: date, end: date) -> tuple[pd.Da
 
 
 # Reading purchases with Claude ------------------------------------------------------------------
-def extract_with_claude(text: str | None, file_bytes: bytes | None, media_type: str | None, api_key: str,
-                        model: str = "claude-sonnet-5-5") -> dict:
-    """Ask Claude to read a purchase description and/or a receipt (image or PDF) into a draft:
-    {vendor, date, stated_total, lines: [{Item, Qty, Unit price, Category, Source}]}. Prices are never guessed."""
+IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif")
+MAX_IMAGE_BYTES = 3_700_000  # the API takes images up to 5 MB once base64-encoded (~3.75 MB raw)
+MAX_EDGE = 2000              # long edge for shrunk photos: plenty for reading a receipt
+
+_NUM_OR_NULL = {"anyOf": [{"type": "number"}, {"type": "null"}]}
+PURCHASES_SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["purchases"],
+    "properties": {"purchases": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False,
+        "required": ["vendor", "date", "stated_total", "lines"],
+        "properties": {
+            "vendor": {"type": "string"},
+            "date": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+            "stated_total": _NUM_OR_NULL,
+            "lines": {"type": "array", "items": {
+                "type": "object", "additionalProperties": False,
+                "required": ["item", "qty", "unit_price", "category"],
+                "properties": {"item": {"type": "string"}, "qty": {"type": "number"}, "unit_price": _NUM_OR_NULL,
+                               "category": {"type": "string", "enum": EXPENSE_CATEGORIES}}}},
+        }}}},
+}
+
+
+def _instructions(today: date) -> str:
+    return (
+        "You turn a small cafe's receipts and purchase notes into expense entries for its books. "
+        f"Today is {today.isoformat()}.\n"
+        "- One entry per purchase: a photo with two receipts, or a note about two shops, gives two entries.\n"
+        "- vendor: the store or supplier name. date: the purchase date (YYYY-MM-DD); work out relative dates like "
+        "'yesterday' from today; null if not given.\n"
+        "- stated_total: the total actually paid, as printed or said; null if none.\n"
+        "- lines: each thing bought, with a short plain name (expand receipt abbreviations, e.g. 'WHL MLK GAL' -> "
+        "'Whole milk, gallon'), the quantity, and the price of ONE unit. If only a line total is printed, unit_price "
+        "is that total divided by qty. Put sales tax, delivery and other fees on their own lines (tax -> Taxes). "
+        "Fold a discount into its item's price when it applies to one item; otherwise add a 'Discount' line with a "
+        "negative unit_price.\n"
+        "- category: the best fit from the list; Ingredients for food and drink stock, Supplies for cups, packaging "
+        "and cleaning.\n"
+        "- Never guess a price: use null when it isn't shown or said. If there is no purchase at all, return an "
+        "empty purchases list."
+    )
+
+
+def fit_image(data: bytes, media_type: str) -> tuple[bytes, str]:
+    """A photo the API will take: JPEG, PNG, WebP or GIF under the size limit (others are converted, big ones shrunk)."""
+    if media_type in IMAGE_TYPES and len(data) <= MAX_IMAGE_BYTES:
+        return data, media_type
+    import io
+
+    from PIL import Image, ImageOps
+
+    img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    img.thumbnail((MAX_EDGE, MAX_EDGE))
+    for quality in (85, 70, 55):
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=quality)
+        if buf.tell() <= MAX_IMAGE_BYTES:
+            break
+    return buf.getvalue(), "image/jpeg"
+
+
+def read_purchases(text: str | None, file_bytes: bytes | None, media_type: str | None, api_key: str,
+                   model: str = "claude-sonnet-5-5", today: date | None = None) -> list[dict]:
+    """Ask Claude to read a receipt (photo or PDF) and/or a typed note into draft purchases, each
+    {vendor, date, stated_total, lines: [{Item, Qty, Unit price, Category, Source}]}. The reply is constrained to
+    PURCHASES_SCHEMA (structured outputs), so it always parses; prices that weren't shown come back empty."""
     import anthropic
 
     client = anthropic.Anthropic(api_key=api_key)
     content = []
     if file_bytes is not None:
-        data = base64.standard_b64encode(file_bytes).decode()
         if media_type == "application/pdf":
-            content.append({"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": data}})
+            source = {"type": "base64", "media_type": "application/pdf",
+                      "data": base64.standard_b64encode(file_bytes).decode()}
+            content.append({"type": "document", "source": source})
         else:
-            content.append({"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}})
-    content.append({"type": "text", "text": (
-        "Extract this cafe purchase as JSON only, no prose: {\"vendor\": str, \"date\": \"YYYY-MM-DD\" or null, "
-        "\"stated_total\": number or null, \"lines\": [{\"Item\": str, \"Qty\": number, \"Unit price\": number or null, "
-        f"\"Category\": one of {EXPENSE_CATEGORIES}}}]}}. Use null for anything not stated; never guess prices.\n\n"
-        + (text or ""))})
-    resp = client.messages.create(model=model, max_tokens=1200, messages=[{"role": "user", "content": content}])
+            data, kind = fit_image(file_bytes, media_type or "")
+            content.append({"type": "image", "source": {"type": "base64", "media_type": kind,
+                                                         "data": base64.standard_b64encode(data).decode()}})
+    note = (text or "").strip()
+    content.append({"type": "text", "text": ("Read the attached receipt." if file_bytes is not None else "")
+                    + (f"\n\nThe owner's note:\n{note}" if note else "")})
+    resp = client.messages.create(
+        model=model, max_tokens=16000, system=_instructions(today or date.today()),
+        messages=[{"role": "user", "content": content}],
+        output_config={"format": {"type": "json_schema", "schema": PURCHASES_SCHEMA}})
+    if resp.stop_reason == "refusal":
+        raise ValueError("Claude declined to read that")
+    if resp.stop_reason == "max_tokens":
+        raise ValueError("the receipt was too long to read in one go; try one page at a time")
     raw = "".join(b.text for b in resp.content if b.type == "text")
-    raw = raw[raw.find("{"): raw.rfind("}") + 1]
-    out = json.loads(raw)
-    for ln in out.get("lines", []):
-        ln["Source"] = "receipt" if file_bytes is not None else ("stated" if ln.get("Unit price") is not None else "needs price")
+    source = "receipt" if file_bytes is not None else None
+    out = []
+    for p in json.loads(raw)["purchases"]:
+        lines = [{"Item": ln["item"], "Qty": ln["qty"] or 1, "Unit price": ln["unit_price"],
+                  "Category": ln["category"] if ln["category"] in EXPENSE_CATEGORIES else "Other",
+                  "Source": source or ("stated" if ln["unit_price"] is not None else "needs price")}
+                 for ln in p["lines"]]
+        out.append({"vendor": p["vendor"], "date": p["date"], "stated_total": p["stated_total"], "lines": lines})
     return out
+
+
+def extract_with_claude(text: str | None, file_bytes: bytes | None, media_type: str | None, api_key: str,
+                        model: str = "claude-sonnet-5-5") -> dict:
+    """The first purchase read_purchases finds (an empty draft if none), for callers that handle one at a time."""
+    found = read_purchases(text, file_bytes, media_type, api_key, model)
+    return found[0] if found else {"vendor": "", "date": None, "stated_total": None, "lines": []}
 
 
 # Saving the book ------------------------------------------------------------------------------------

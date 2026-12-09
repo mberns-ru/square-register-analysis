@@ -37,7 +37,7 @@
   ],
   [
    "assistant",
-   "I drafted 2 line items. 1 still needs a price — fill it in on the draft."
+   "Found 1 purchase to check on the right. 1 item had no price shown."
   ]
  ],
  "book": {
@@ -69,8 +69,8 @@
     null
    ],
    [
-    "Other",
-    "Unitemized remainder of receipt",
+    "Ingredients",
+    "Eggs (not itemized)",
     "Costco",
     23.0,
     "One-time",
@@ -88,11 +88,11 @@
   ],
   [
    "assistant",
-   "I drafted 2 line items. 1 still needs a price — fill it in on the draft."
+   "Found 1 purchase to check on the right. 1 item had no price shown."
   ],
   [
    "assistant",
-   "Posted 2 line(s) to the books, $95.00 total."
+   "Added Costco: 2 lines, $95.00."
   ]
  ]
 }

@@ -101,13 +101,14 @@ def test_posting_a_receipt_draft_in_the_app(api_mode, committed):
     uid = new_user(committed, "Rae", f"Draft Cafe {email[3:9]}", email=email)
     register(api_mode.backend, uid, email, "Rae")
     at = AppTest.from_function(_api_page, args=("expenses", email, PASSWORD, str(ROOT)), default_timeout=120)
-    at.session_state["draft"] = {
+    at.session_state["exp_queue"] = [{
+        "id": 1, "editing": False,
         "vendor": "Costco", "date": pd.Timestamp("2026-08-15"), "stated_total": 72.0, "text": "",
         "lines": expenses.draft_lines([{"Item": "Cups", "Qty": 3, "Unit price": 24, "Category": "Supplies"}]),
-        "doc": "costco.pdf", "doc_bytes": PDF, "doc_type": "application/pdf"}
+        "doc": "costco.pdf", "doc_bytes": PDF, "doc_type": "application/pdf"}]
     at.session_state["exp_chat"] = []
     _ok(at.run())
-    next(b for b in at.button if b.label == "Confirm and post").click().run()
+    at.button(key="dr_yes_1").click().run()  # "Yes, add $72.00"
     _ok(at)
     book = at.session_state["expenses"]
     row = book[book["Receipt"].notna()].iloc[0]
