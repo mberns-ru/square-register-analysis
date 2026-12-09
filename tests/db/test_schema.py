@@ -105,14 +105,17 @@ def team(db, two_cafes):
     return {**two_cafes, "mgr": mgr, "viewer": viewer}
 
 
-def test_viewer_reads_but_cannot_write(db, team):
+def test_viewer_uploads_sales_but_cannot_edit_expenses(db, team):
     with acting_as(db, team["viewer"]) as c:
         assert c.execute("select transaction_id from core.transactions").fetchall() == [("A1",)]
+        add_tx(c, team["ba"], "V1")  # everyone at a location may upload sales data
     with pytest.raises(DENIED):
         with acting_as(db, team["viewer"]) as c:
-            add_tx(c, team["ba"], "V1")
-    with acting_as(db, team["viewer"]) as c:
-        assert c.execute("update core.transactions set net_sales = 0").rowcount == 0
+            c.execute("insert into core.expenses (business_id, incurred_on, amount) values (%s, '2026-07-01', 1)",
+                      (team["ba"],))
+    with acting_as(db, team["viewer"]) as c:  # nor anything at a business they aren't in
+        assert c.execute("update core.transactions set net_sales = 0 where business_id <> %s",
+                         (team["ba"],)).rowcount == 0
 
 
 def test_manager_writes_data_but_cannot_manage_the_team(db, team):

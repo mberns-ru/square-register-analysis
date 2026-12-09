@@ -21,8 +21,9 @@ create table auth.users (
 );
 
 create function auth.uid() returns uuid language sql stable as $$
-    select nullif(coalesce(current_setting('request.jwt.claim.sub', true),
-                           current_setting('request.jwt.claims', true)::jsonb ->> 'sub'), '')::uuid
+    -- as Supabase defines it: an empty setting (after a request ends) means nobody
+    select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
+                    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
 $$;
 
 create function auth.role() returns text language sql stable as $$

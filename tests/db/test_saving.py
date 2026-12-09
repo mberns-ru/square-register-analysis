@@ -28,13 +28,13 @@ def _month(data_dir, kind, month="2026-07"):
     return next((n, p) for n, p in sources(data_dir, kind) if f"-{month}-01-" in n)
 
 
-def test_viewer_cannot_upload_and_outsider_cannot_read(cafe, committed, data_dir):
-    viewer = new_user(committed, "Vi", None)
+def test_viewer_can_upload_and_outsider_cannot_read(cafe, committed, data_dir):
+    viewer = new_user(committed, "Vi", None)  # everyone at a location may upload sales data
     committed.execute("insert into public.business_members (business_id, user_id, role) values (%s, %s, 'viewer')",
                       (cafe["bid"], viewer))
     res = dataset.save_upload(api_client(cafe["url"], viewer), cafe["bid"], *_month(data_dir, "transactions"),
                               "transactions")
-    assert res.error and "row-level security" in res.error and res.saved == 0
+    assert res.error is None and res.saved > 0
     outsider = new_user(committed, "Out", "Other Cafe")
     with pytest.raises(LookupError):
         dataset.load_business_dataset(api_client(cafe["url"], outsider), cafe["bid"])

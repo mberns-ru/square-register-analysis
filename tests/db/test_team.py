@@ -55,7 +55,7 @@ def test_owner_manages_the_team(team):
 def test_non_owners_get_clear_refusals(team, who):
     c = as_(team, who)
     assert len(users.list_team(c, team["bid"])) == 3  # members can see the team
-    with pytest.raises(users.TeamError, match="Only owners can add"):
+    with pytest.raises(users.TeamError, match="Only people who manage the team can add"):
         users.add_member(c, team["bid"], f"newbie-{team['tag']}@example.com", "viewer")
     with pytest.raises(users.TeamError, match="Only owners can change roles"):
         users.change_role(c, team["bid"], team["viewer"], "manager")

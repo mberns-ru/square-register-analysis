@@ -49,7 +49,7 @@ ACTIONS = {
     #                 who may (in the matrix order: owner, manager, viewer, admin, outsider)
     "read sales":       ((1, 1, 1, 1, 0), lambda c, x: c.execute("select count(*) from core.transactions where business_id = %s", (x["bid"],)).fetchone()[0] > 0),
     "read daily view":  ((1, 1, 1, 1, 0), lambda c, x: c.execute("select count(*) from analytics.daily_sales where business_id = %s", (x["bid"],)).fetchone()[0] > 0),
-    "upload sales":     ((1, 1, 0, 0, 0), lambda c, x: rowcount(c.execute("insert into core.transactions (business_id, transaction_id, event_type, sold_at) values (%s, %s, 'Payment', now())", (x["bid"], uuid.uuid4().hex)))),
+    "upload sales":     ((1, 1, 1, 0, 0), lambda c, x: rowcount(c.execute("insert into core.transactions (business_id, transaction_id, event_type, sold_at) values (%s, %s, 'Payment', now())", (x["bid"], uuid.uuid4().hex)))),
     "edit expenses":    ((1, 1, 0, 0, 0), lambda c, x: rowcount(c.execute("insert into core.expenses (business_id, incurred_on, amount) values (%s, current_date, 5)", (x["bid"],)))),
     "log a question":   ((1, 1, 1, 1, 0), lambda c, x: rowcount(c.execute("insert into core.analyst_questions (business_id, question) values (%s, 'q')", (x["bid"],)))),
     "see the team":     ((1, 1, 1, 1, 0), lambda c, x: len(c.execute("select * from core.team(%s)", (x["bid"],)).fetchall()) == 3),
