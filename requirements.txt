@@ -4,7 +4,7 @@ plotly>=5.18
 # Number and currency formats for French and Chinese
 Babel>=2.14
 numpy>=1.24
-# Forecasting models (Holt-Winters, SARIMA; gradient boosting)
+# Forecasting models (gradient boosting; Ridge and Lasso for the ensemble)
 scikit-learn>=1.5
 # Accounts and database (optional: without Supabase keys the app runs in local mode)
 supabase>=2.10
