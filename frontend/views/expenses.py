@@ -384,10 +384,12 @@ def render(ctx: Ctx) -> None:
                            width="stretch")
         up = d2.file_uploader(t("Load expenses CSV"), type="csv", key="exp_up", label_visibility="collapsed",
                               disabled=not session.can_edit())
-        if up is not None and st.session_state.get("_exp_loaded") != up.name:
+        # Keyed on the upload's id, not its name: a second file called expenses.csv (the download's name) must load too
+        if up is not None and st.session_state.get("_exp_loaded") != up.file_id:
             try:
                 _set_book(svc.book_from_csv(pd.read_csv(up)))
-                st.session_state._exp_loaded = up.name
+                st.session_state._exp_loaded = up.file_id
+                st.session_state.pop("exp_editor", None)  # old table edits must not be replayed onto the new book
                 st.rerun()
             except Exception as e:  # noqa: BLE001
                 st.error(f"Could not load expenses: {e}")
