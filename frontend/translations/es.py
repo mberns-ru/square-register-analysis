@@ -52,6 +52,10 @@ STRINGS: dict[str, str] = {
     # overview
     "Net sales trend": "Tendencia de ventas netas",
     "Top categories": "Categorías principales",
+    "Delete": "Eliminar",
+    "expense": "gasto",
+    "expenses": "gastos",
+    "Tick expenses, then press Delete below": "Marca los gastos y pulsa Eliminar abajo",
     "Share of item net sales": "Participación en las ventas netas de artículos",
     "Upload transaction exports in the sidebar to see the overview.":
         "Sube las exportaciones de transacciones en la barra lateral para ver el resumen.",
@@ -337,8 +341,9 @@ STRINGS: dict[str, str] = {
     "This forecast reaches {days} days past your latest data ({date}), more than a year. Your sales from the same days last year aren't in your data either, so treat it as a rough guide and upload your newer Square exports.": 'Este pronóstico llega {days} días más allá de tus datos más recientes ({date}), más de un año. Tus ventas de los mismos días del año pasado tampoco están en tus datos, así que tómalo como una guía aproximada y sube tus exportaciones de Square más recientes.',
     'This forecast reaches {days} days past your latest data ({date}). Forecasts get less reliable the further they go past your data: upload your newer Square exports for a better one.': 'Este pronóstico llega {days} días más allá de tus datos más recientes ({date}). Los pronósticos son menos fiables cuanto más se alejan de tus datos: sube tus exportaciones de Square más recientes para obtener uno mejor.',
     "The likely range couldn't be tested this far past your data, so it is probably too narrow.": 'El rango probable no se pudo comprobar tan lejos de tus datos, así que probablemente es demasiado estrecho.',
-    'No uploaded sales in this period yet. Upload newer Square exports on the Data page.': 'Aún no hay ventas subidas en este periodo. Sube exportaciones de Square más recientes en la página Datos.',
-    'No uploaded item sales in this period yet.': 'Aún no hay ventas de artículos subidas en este periodo.',
+    "None available for this period.": "No disponible para este período.",
+    "Your latest real data is from": "Tus datos reales más recientes son del",
+    "Upload newer sales on the Data page": "Sube ventas más recientes en la página Datos",
     'View': 'Vista',
     'Week at a glance': 'La semana de un vistazo',
     'Last 45 days and next 45 days': 'Últimos 45 días y próximos 45 días',

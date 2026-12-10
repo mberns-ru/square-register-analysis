@@ -50,6 +50,10 @@ STRINGS: dict[str, str] = {
     # overview
     "Net sales trend": "순매출 추이",
     "Top categories": "상위 카테고리",
+    "Delete": "삭제",
+    "expense": "개 지출",
+    "expenses": "개 지출",
+    "Tick expenses, then press Delete below": "지출을 선택한 다음 아래의 삭제를 누르세요",
     "Share of item net sales": "상품 순매출 비중",
     "Upload transaction exports in the sidebar to see the overview.": "개요를 보려면 사이드바에서 거래 내보내기 파일을 업로드하세요.",
     # items
@@ -327,8 +331,9 @@ STRINGS: dict[str, str] = {
     "This forecast reaches {days} days past your latest data ({date}), more than a year. Your sales from the same days last year aren't in your data either, so treat it as a rough guide and upload your newer Square exports.": '이 예측은 최신 데이터({date})보다 {days}일 뒤까지, 1년 넘게 이어집니다. 작년 같은 날의 매출도 데이터에 없으므로 대략적인 참고로만 보고, 최신 Square 내보내기 파일을 업로드하세요.',
     'This forecast reaches {days} days past your latest data ({date}). Forecasts get less reliable the further they go past your data: upload your newer Square exports for a better one.': '이 예측은 최신 데이터({date})보다 {days}일 뒤까지 이어집니다. 예측은 데이터에서 멀어질수록 덜 정확해집니다. 더 나은 예측을 위해 최신 Square 내보내기 파일을 업로드하세요.',
     "The likely range couldn't be tested this far past your data, so it is probably too narrow.": '데이터에서 이렇게 먼 기간의 예상 범위는 검증할 수 없어 실제보다 좁을 수 있습니다.',
-    'No uploaded sales in this period yet. Upload newer Square exports on the Data page.': '이 기간에 업로드된 매출이 아직 없습니다. 데이터 페이지에서 최신 Square 내보내기를 업로드하세요.',
-    'No uploaded item sales in this period yet.': '이 기간에 업로드된 품목 매출이 아직 없습니다.',
+    "None available for this period.": "이 기간에는 데이터가 없습니다.",
+    "Your latest real data is from": "최신 실제 데이터 날짜:",
+    "Upload newer sales on the Data page": "데이터 페이지에서 최신 매출 업로드",
     'View': '보기',
     'Week at a glance': '한눈에 보는 이번 주',
     'Last 45 days and next 45 days': '지난 45일과 다음 45일',

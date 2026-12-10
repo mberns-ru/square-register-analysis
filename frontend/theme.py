@@ -318,9 +318,14 @@ div[class*="st-key-answer_actions_"] button:hover {{ border-color: {INDIGO} !imp
   border-radius: 999px; border: none; background: {INDIGO}; color: #fff; font-weight: 500; padding: .35rem 1.2rem;
 }}
 .stButton > button:hover, .stDownloadButton > button:hover {{ background: {INDIGO_DARK}; color: #fff; }}
-.stButton > button[kind="secondary"] {{ background: {TINT}; color: {INDIGO}; }}
+/* Secondary buttons (download buttons are secondary by default): indigo text on the light tint, hover included;
+   an indigo background here would hide the indigo text */
+.stButton > button[kind="secondary"], .stDownloadButton > button[kind="secondary"] {{ background: {TINT}; color: {INDIGO}; }}
+.stButton > button[kind="secondary"]:hover, .stDownloadButton > button[kind="secondary"]:hover {{
+  background: {TINT}; color: {INDIGO}; box-shadow: inset 0 0 0 1px {INDIGO}; }}
 .stButton > button[kind="secondary"] *, .stDownloadButton > button[kind="secondary"] * {{ color: {INDIGO}; }}
-.stButton > button[kind="primary"] *, .stFormSubmitButton > button * {{ color: #fff; }}
+.stButton > button[kind="primary"] *, .stDownloadButton > button[kind="primary"] *,
+.stFormSubmitButton > button * {{ color: #fff; }}
 /* Disabled buttons: muted text on a light background, never white on white */
 .stButton > button:disabled, .stDownloadButton > button:disabled, .stFormSubmitButton > button:disabled {{
   background: {TINT} !important; color: {MUTED} !important; opacity: 1 !important; }}

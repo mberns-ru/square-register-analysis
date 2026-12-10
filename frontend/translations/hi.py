@@ -51,6 +51,10 @@ STRINGS: dict[str, str] = {
     # overview
     "Net sales trend": "शुद्ध बिक्री का रुझान",
     "Top categories": "शीर्ष श्रेणियाँ",
+    "Delete": "हटाएँ",
+    "expense": "खर्च",
+    "expenses": "खर्च",
+    "Tick expenses, then press Delete below": "खर्चों पर निशान लगाएँ, फिर नीचे हटाएँ दबाएँ",
     "Share of item net sales": "आइटम की शुद्ध बिक्री में हिस्सा",
     "Upload transaction exports in the sidebar to see the overview.":
         "अवलोकन देखने के लिए साइडबार में लेन-देन एक्सपोर्ट अपलोड करें।",
@@ -331,8 +335,9 @@ STRINGS: dict[str, str] = {
     "This forecast reaches {days} days past your latest data ({date}), more than a year. Your sales from the same days last year aren't in your data either, so treat it as a rough guide and upload your newer Square exports.": 'यह पूर्वानुमान आपके नवीनतम डेटा ({date}) से {days} दिन आगे तक जाता है, एक साल से ज़्यादा। पिछले साल के उन्हीं दिनों की बिक्री भी आपके डेटा में नहीं है, इसलिए इसे मोटा अनुमान मानें और अपने नए Square एक्सपोर्ट अपलोड करें।',
     'This forecast reaches {days} days past your latest data ({date}). Forecasts get less reliable the further they go past your data: upload your newer Square exports for a better one.': 'यह पूर्वानुमान आपके नवीनतम डेटा ({date}) से {days} दिन आगे तक जाता है। पूर्वानुमान आपके डेटा से जितना आगे जाता है, उतना कम भरोसेमंद होता है: बेहतर पूर्वानुमान के लिए अपने नए Square एक्सपोर्ट अपलोड करें।',
     "The likely range couldn't be tested this far past your data, so it is probably too narrow.": 'आपके डेटा से इतनी दूर तक संभावित दायरे की जाँच नहीं हो सकी, इसलिए यह शायद बहुत संकरा है।',
-    'No uploaded sales in this period yet. Upload newer Square exports on the Data page.': 'इस अवधि की कोई बिक्री अभी अपलोड नहीं हुई है। डेटा पेज पर Square के नए एक्सपोर्ट अपलोड करें।',
-    'No uploaded item sales in this period yet.': 'इस अवधि की कोई आइटम बिक्री अभी अपलोड नहीं हुई है।',
+    "None available for this period.": "इस अवधि के लिए कुछ उपलब्ध नहीं है।",
+    "Your latest real data is from": "आपका सबसे हाल का वास्तविक डेटा इस तारीख का है:",
+    "Upload newer sales on the Data page": "डेटा पेज पर नई बिक्री अपलोड करें",
     'View': 'दृश्य',
     'Week at a glance': 'एक नज़र में सप्ताह',
     'Last 45 days and next 45 days': 'पिछले 45 दिन और अगले 45 दिन',

@@ -36,6 +36,16 @@ def _highlight(label: str, value: str, note: str = "") -> str:
 WEEK, AROUND = "week", "around"  # the Dashboard's two views
 
 
+def _none_available(df: pd.DataFrame) -> None:
+    """Nothing real to show for this period: say so, give the date of the latest upload, and link to Data."""
+    col = df["Day"] if "Day" in df.columns else df.index
+    st.caption(f"{t('None available for this period.')} {t('Your latest real data is from')} "
+               f"{fmt_date(pd.Timestamp(col.max()), '%b %-d, %Y')}.")
+    data_page = st.session_state.get("_pages", {}).get("Data")
+    if data_page is not None:
+        st.page_link(data_page, label=t("Upload newer sales on the Data page"), icon=":material/upload:")
+
+
 def render(ctx: Ctx) -> None:
     """The essentials at a glance: four numbers, the sales trend, and what stood out. Detail lives on the other
     pages (Items, Seasonality, Forecast, Reports) and in the AI analyst.
@@ -152,7 +162,7 @@ def render(ctx: Ctx) -> None:
         if rows:
             st.markdown("".join(rows), unsafe_allow_html=True)
         else:
-            st.caption(t("No uploaded sales in this period yet. Upload newer Square exports on the Data page."))
+            _none_available(ctx.tx_all)
 
     with b, st.container(key="card_cats"):
         T.card_header(t("Top categories"), t("Share of item net sales"))
@@ -165,7 +175,7 @@ def render(ctx: Ctx) -> None:
             if items_page is not None:
                 st.page_link(items_page, label=t("See every item"), icon=":material/arrow_forward:")
         elif not ctx.items_all.empty:
-            st.caption(t("No uploaded item sales in this period yet."))
+            _none_available(ctx.items_all)
         else:
             st.caption(t("Upload item exports to see categories."))
 

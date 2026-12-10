@@ -221,3 +221,27 @@ def test_regular_cost_needs_an_amount(data_dir):
     _no_exceptions(at)
     assert len(at.session_state.expenses) == before
     assert any("Enter an amount" in w.value for w in at.warning)
+
+
+def test_delete_a_single_expense(data_dir):
+    """Expenses → Expense book: tick one row's Delete box, press Delete, and only that row leaves the book."""
+    at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT).run()
+    for amount, desc in ((3200.0, "Test lease 1"), (90.0, "Test lease 2")):
+        at.selectbox(key="rc_cat").set_value("Rent")
+        at.number_input(key="rc_amount").set_value(amount)
+        at.text_input(key="rc_desc").set_value(desc)
+        next(b for b in at.button if b.label == "Add estimate").click().run()
+    book = at.session_state.expenses
+    assert not any(b.key == "exp_delete" for b in at.button)  # nothing ticked: no Delete button
+    gone = int(book.index[book["Description"] == "Test lease 1"][0])
+    at.session_state["exp_editor"] = {"edited_rows": {gone: {"Delete": True}}, "added_rows": [], "deleted_rows": []}
+    at.run()
+    _no_exceptions(at)
+    btn = next(b for b in at.button if b.key == "exp_delete")
+    assert btn.label == "Delete 1 expense"
+    btn.click().run()
+    _no_exceptions(at)
+    left = at.session_state.expenses
+    assert len(left) == len(book) - 1
+    assert "Test lease 1" not in left["Description"].tolist() and "Test lease 2" in left["Description"].tolist()
+    assert not any(b.key == "exp_delete" for b in at.button)

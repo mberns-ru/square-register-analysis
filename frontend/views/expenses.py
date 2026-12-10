@@ -339,9 +339,14 @@ def render(ctx: Ctx) -> None:
             if s2.button(t("Clear"), type="secondary", width="stretch", disabled=not session.can_edit()):
                 _set_book(empty_book())
                 st.rerun()
-        edited = st.data_editor(exp, num_rows="dynamic", width="stretch", hide_index=True, key="exp_editor",
+        # A Delete tick box per row (not part of the book) so single expenses can be removed
+        view = exp.assign(Delete=False)[["Delete", *exp.columns]]
+        edited = st.data_editor(view, num_rows="dynamic", width="stretch", hide_index=True, key="exp_editor",
                                 disabled=not session.can_edit(),
                                 column_config={
+                                    "Delete": st.column_config.CheckboxColumn(
+                                        t("Delete"), help=t("Tick expenses, then press Delete below"),
+                                        default=False, width="small"),
                                     "Category": st.column_config.SelectboxColumn(options=EXPENSE_CATEGORIES, required=True),
                                     "Amount": st.column_config.NumberColumn(format="$%.2f", min_value=0.0, step=10.0),
                                     "Frequency": st.column_config.SelectboxColumn(options=FREQUENCIES, required=True),
@@ -351,6 +356,14 @@ def render(ctx: Ctx) -> None:
                                     "Receipt": st.column_config.TextColumn(
                                         disabled=True, help="Stored receipt file (open it below)"),
                                 })
+        marked = edited.pop("Delete").fillna(False).astype(bool)
+        if marked.any():
+            n = int(marked.sum())
+            if st.button(f"{t('Delete')} {n} {t('expense') if n == 1 else t('expenses')}", key="exp_delete",
+                         type="primary", icon=":material/delete:", disabled=not session.can_edit()):
+                _set_book(edited[~marked].reset_index(drop=True))
+                st.session_state.pop("exp_editor", None)  # start the table afresh from the saved book
+                st.rerun()
         if not edited.equals(exp):
             _set_book(edited)
         stored = exp[exp["Receipt"].notna()] if session.can_store_receipts() else exp.iloc[0:0]

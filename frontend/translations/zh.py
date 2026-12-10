@@ -49,6 +49,10 @@ STRINGS: dict[str, str] = {
     # overview
     "Net sales trend": "净销售额趋势",
     "Top categories": "热门品类",
+    "Delete": "删除",
+    "expense": "笔支出",
+    "expenses": "笔支出",
+    "Tick expenses, then press Delete below": "勾选支出，然后点击下方的删除",
     "Share of item net sales": "商品净销售额占比",
     "Upload transaction exports in the sidebar to see the overview.": "在侧边栏上传交易导出文件以查看概览。",
     # items
@@ -323,8 +327,9 @@ STRINGS: dict[str, str] = {
     "This forecast reaches {days} days past your latest data ({date}), more than a year. Your sales from the same days last year aren't in your data either, so treat it as a rough guide and upload your newer Square exports.": '此预测延伸到最新数据（{date}）之后 {days} 天，超过一年。去年同期的销售也不在您的数据中，请仅作粗略参考，并上传更新的 Square 导出文件。',
     'This forecast reaches {days} days past your latest data ({date}). Forecasts get less reliable the further they go past your data: upload your newer Square exports for a better one.': '此预测延伸到最新数据（{date}）之后 {days} 天。预测离数据越远越不可靠：上传更新的 Square 导出文件可获得更好的预测。',
     "The likely range couldn't be tested this far past your data, so it is probably too narrow.": '无法在离数据这么远的范围内检验可能区间，因此它可能偏窄。',
-    'No uploaded sales in this period yet. Upload newer Square exports on the Data page.': '此期间还没有已上传的销售。请在“数据”页面上传更新的 Square 导出文件。',
-    'No uploaded item sales in this period yet.': '此期间还没有已上传的商品销售。',
+    "None available for this period.": "此期间暂无数据。",
+    "Your latest real data is from": "您最新的真实数据日期为",
+    "Upload newer sales on the Data page": "在数据页面上传更新的销售数据",
     'View': '视图',
     'Week at a glance': '本周一览',
     'Last 45 days and next 45 days': '过去 45 天和未来 45 天',

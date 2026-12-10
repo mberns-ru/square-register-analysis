@@ -50,6 +50,10 @@ STRINGS: dict[str, str] = {
     # overview
     "Net sales trend": "純売上の推移",
     "Top categories": "上位カテゴリー",
+    "Delete": "削除",
+    "expense": "件の経費",
+    "expenses": "件の経費",
+    "Tick expenses, then press Delete below": "経費にチェックを入れて、下の削除を押してください",
     "Share of item net sales": "商品純売上に占める割合",
     "Upload transaction exports in the sidebar to see the overview.":
         "概要を見るには、サイドバーで取引エクスポートをアップロードしてください。",
@@ -330,8 +334,9 @@ STRINGS: dict[str, str] = {
     "This forecast reaches {days} days past your latest data ({date}), more than a year. Your sales from the same days last year aren't in your data either, so treat it as a rough guide and upload your newer Square exports.": 'この予測は最新データ（{date}）から {days} 日先まで、1 年以上先に及びます。昨年の同じ日の売上もデータにないため、大まかな目安として扱い、新しい Square エクスポートをアップロードしてください。',
     'This forecast reaches {days} days past your latest data ({date}). Forecasts get less reliable the further they go past your data: upload your newer Square exports for a better one.': 'この予測は最新データ（{date}）から {days} 日先まで及びます。データから離れるほど予測の信頼性は下がります。より良い予測のために新しい Square エクスポートをアップロードしてください。',
     "The likely range couldn't be tested this far past your data, so it is probably too narrow.": 'データからこれほど先の予想範囲は検証できないため、範囲が狭すぎる可能性があります。',
-    'No uploaded sales in this period yet. Upload newer Square exports on the Data page.': 'この期間の売上はまだアップロードされていません。データページで新しい Square のエクスポートをアップロードしてください。',
-    'No uploaded item sales in this period yet.': 'この期間の商品売上はまだアップロードされていません。',
+    "None available for this period.": "この期間のデータはありません。",
+    "Your latest real data is from": "最新の実データの日付:",
+    "Upload newer sales on the Data page": "データページで新しい売上をアップロード",
     'View': '表示',
     'Week at a glance': '今週の概要',
     'Last 45 days and next 45 days': '過去45日と今後45日',
