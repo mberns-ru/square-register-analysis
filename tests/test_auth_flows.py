@@ -185,3 +185,24 @@ def test_an_expired_confirmation_link_is_explained(backend):
     at.query_params["error_description"] = "Email link is invalid or has expired"
     at.run()
     assert any("didn't work" in e.value and "expired" in e.value for e in at.error)
+
+
+def test_signing_in_leaves_no_copy_of_the_form_behind(backend):
+    """Sign-in runs in the button's callback, before the page is drawn: the run after the click is already the
+    app, so no second (faded) copy of the email and password fields appears."""
+    at = _app()
+    at.text_input(key="si_email").input("owner@example.com")
+    at.text_input(key="si_pw").input("correct-horse")
+    _click(at, "Sign in")
+    assert not at.exception, [e.value for e in at.exception]
+    assert not [w for w in at.text_input if w.key in ("si_email", "si_pw")]
+    assert at.session_state["account"].email == "owner@example.com"
+
+
+def test_a_wrong_password_is_shown_once_under_the_form(backend):
+    at = _app()
+    at.text_input(key="si_email").input("owner@example.com")
+    at.text_input(key="si_pw").input("nope")
+    _click(at, "Sign in")
+    assert len([e for e in at.error if "don't match" in e.value]) == 1
+    assert len([w for w in at.text_input if w.key == "si_email"]) == 1  # one form, not two

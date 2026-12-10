@@ -61,21 +61,26 @@ def _go_signup(email: str = "") -> None:
     st.session_state.pop("si_no_account", None)
 
 
+def _do_signin() -> None:
+    """Sign in (the form's callback). It runs before the page is drawn, so a successful sign-in opens the app
+    straight away, with no half-drawn copy of this form left behind (which showed as a second, faded form)."""
+    email, pw = st.session_state.get("si_email", ""), st.session_state.get("si_pw", "")
+    try:
+        session.sign_in(email, pw)
+        st.session_state.pop("si_no_account", None)
+    except auth.AuthError as e:
+        st.session_state.si_error = str(e)
+        # Most often this means there's no account yet: offer to create one with the same email.
+        st.session_state.si_no_account = email.strip() if "don't match" in str(e) else None
+
+
 def _signin() -> None:
     with st.form("signin_form", border=False):
-        email = st.text_input(t("Email"), placeholder="you@yourcafe.com", key="si_email")
-        pw = st.text_input(t("Password"), type="password", key="si_pw")
-        go = st.form_submit_button(t("Sign in"), width="stretch")
-    if go:
-        try:
-            with st.spinner("Signing in…"):
-                session.sign_in(email, pw)
-            st.session_state.pop("si_no_account", None)
-            st.rerun()
-        except auth.AuthError as e:
-            _error(e)
-            # Most often this means there's no account yet: offer to create one with the same email.
-            st.session_state.si_no_account = email.strip() if "don't match" in str(e) else None
+        st.text_input(t("Email"), placeholder="you@yourcafe.com", key="si_email")
+        st.text_input(t("Password"), type="password", key="si_pw")
+        st.form_submit_button(t("Sign in"), width="stretch", on_click=_do_signin)
+    if problem := st.session_state.pop("si_error", None):
+        st.error(problem, icon=":material/error:")
     missing = st.session_state.get("si_no_account")
     if missing:
         st.button(f"New here? Create an account for {missing}", key="si_to_signup", width="stretch",
@@ -88,28 +93,34 @@ def _signin() -> None:
         c2.button(t("New here? Create an account"), type="tertiary", key="si_new", on_click=_go_signup)
 
 
+def _do_signup() -> None:
+    """Create the account (the form's callback, for the same reason as _do_signin)."""
+    g = st.session_state.get
+    email = g("su_email", "")
+    try:
+        acct = session.sign_up(email, g("su_pw", ""), g("su_pw2", ""), g("su_name", ""), g("su_biz", ""))
+    except auth.AuthError as e:
+        st.session_state.su_error = str(e)
+        return
+    if acct is None:  # Supabase asks them to confirm their email first
+        st.session_state.auth_notice = (f"Almost done! We sent a confirmation link to {email.strip()}. "
+                                        f"Click it, then sign in here.")
+        st.session_state.auth_mode = "signin"
+        st.session_state.si_email = email.strip()
+
+
 def _signup() -> None:
     with st.form("signup_form", border=False):
         a, b = st.columns(2)
-        name = a.text_input(t("Your name"), placeholder="Sam Rivera", key="su_name")
-        biz = b.text_input(t("Business name"), placeholder="Maple Street Coffee", key="su_biz")
-        email = st.text_input(t("Email"), placeholder="you@yourcafe.com", key="su_email")
+        a.text_input(t("Your name"), placeholder="Sam Rivera", key="su_name")
+        b.text_input(t("Business name"), placeholder="Maple Street Coffee", key="su_biz")
+        st.text_input(t("Email"), placeholder="you@yourcafe.com", key="su_email")
         a, b = st.columns(2)
-        pw = a.text_input(t("Password"), type="password", key="su_pw", help=f"At least {auth.MIN_PASSWORD} characters")
-        pw2 = b.text_input(t("Confirm password"), type="password", key="su_pw2")
-        go = st.form_submit_button(t("Create account"), width="stretch")
-    if go:
-        try:
-            with st.spinner("Creating your account…"):
-                acct = session.sign_up(email, pw, pw2, name, biz)
-            if acct is None:
-                st.session_state.auth_notice = (f"Almost done! We sent a confirmation link to {email.strip()}. "
-                                                f"Click it, then sign in here.")
-                st.session_state.auth_mode = "signin"
-                st.session_state.si_email = email.strip()
-            st.rerun()
-        except auth.AuthError as e:
-            _error(e)
+        a.text_input(t("Password"), type="password", key="su_pw", help=f"At least {auth.MIN_PASSWORD} characters")
+        b.text_input(t("Confirm password"), type="password", key="su_pw2")
+        st.form_submit_button(t("Create account"), width="stretch", on_click=_do_signup)
+    if problem := st.session_state.pop("su_error", None):
+        st.error(problem, icon=":material/error:")
     st.markdown('<p class="card-sub" style="text-align:center;margin-top:6px">Your data is private to your '
                 'business. Teammates can be added later.</p>',
                 unsafe_allow_html=True)
