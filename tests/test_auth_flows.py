@@ -159,3 +159,29 @@ def test_password_reset_with_code(backend):
     _click(at, "Set new password and sign in")
     assert _signed_in(at)
     assert backend.users["owner@example.com"]["password"] == "new-password"
+
+
+def test_confirmation_link_comes_back_to_the_sign_in_page(backend):
+    from services import auth
+    auth.sign_up(backend.client(), "new@example.com", "long-enough", "long-enough", "Ana", "Ana's Bakery",
+                 "https://cafe.example/?confirmed=1")
+    assert backend.last_signup_options["email_redirect_to"] == "https://cafe.example/?confirmed=1"
+    assert backend.last_signup_options["data"]["business_name"] == "Ana's Bakery"
+    auth.sign_up(backend.client(), "other@example.com", "long-enough", "long-enough", "Bo", "Bo's", "javascript:x")
+    assert "email_redirect_to" not in backend.last_signup_options  # only web addresses are passed on
+
+
+def test_landing_from_the_confirmation_link_says_so(backend):
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.query_params["confirmed"] = "1"
+    at.run()
+    assert any("Your email is confirmed" in s.value for s in at.success)
+    assert _on_sign_in_page(at) and "confirmed" not in at.query_params
+
+
+def test_an_expired_confirmation_link_is_explained(backend):
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.query_params["confirmed"] = "1"
+    at.query_params["error_description"] = "Email link is invalid or has expired"
+    at.run()
+    assert any("didn't work" in e.value and "expired" in e.value for e in at.error)

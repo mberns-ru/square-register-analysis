@@ -336,4 +336,7 @@ STRINGS: dict[str, str] = {
     'Running total': '累计总额',
     'Month by month': '逐月',
     'Open the AI Analyst page': '打开 AI 分析师页面',
+    'It may have expired or been used already: sign in, or create the account again to get a new link.': '链接可能已过期或已被使用：请登录，或重新创建账户以获取新链接。',
+    "That confirmation link didn't work": '该确认链接无效',
+    'Your email is confirmed. Sign in below to get started.': '你的邮箱已确认。请在下方登录开始使用。',
 }

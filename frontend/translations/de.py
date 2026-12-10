@@ -348,4 +348,7 @@ STRINGS: dict[str, str] = {
     'Running total': 'Laufende Summe',
     'Month by month': 'Monat für Monat',
     'Open the AI Analyst page': 'Seite des KI-Analysten öffnen',
+    'It may have expired or been used already: sign in, or create the account again to get a new link.': 'Er ist vielleicht abgelaufen oder wurde schon benutzt: Melde dich an oder lege das Konto erneut an, um einen neuen Link zu erhalten.',
+    "That confirmation link didn't work": 'Dieser Bestätigungslink hat nicht funktioniert',
+    'Your email is confirmed. Sign in below to get started.': 'Deine E-Mail ist bestätigt. Melde dich unten an, um loszulegen.',
 }

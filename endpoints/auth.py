@@ -25,7 +25,8 @@ def sign_in(body: SignInRequest, client=Depends(public_client)):
 
 @router.post("/signup", response_model=SessionOut, status_code=status.HTTP_201_CREATED)
 def sign_up(body: SignUpRequest, client=Depends(public_client)):
-    acct = auth.sign_up(client, body.email, body.password, body.confirm, body.full_name, body.business_name)
+    acct = auth.sign_up(client, body.email, body.password, body.confirm, body.full_name, body.business_name,
+                        body.redirect_to)
     return SessionOut(needs_email_confirmation=True) if acct is None else _session(acct)
 
 

@@ -344,4 +344,7 @@ STRINGS: dict[str, str] = {
     'Running total': 'चालू कुल',
     'Month by month': 'महीने दर महीने',
     'Open the AI Analyst page': 'AI विश्लेषक पेज खोलें',
+    'It may have expired or been used already: sign in, or create the account again to get a new link.': 'यह शायद समाप्त हो गया है या पहले ही इस्तेमाल हो चुका है: साइन इन करें, या नया लिंक पाने के लिए खाता फिर से बनाएँ।',
+    "That confirmation link didn't work": 'वह पुष्टि लिंक काम नहीं किया',
+    'Your email is confirmed. Sign in below to get started.': 'आपका ईमेल पुष्ट हो गया है। शुरू करने के लिए नीचे साइन इन करें।',
 }

@@ -340,4 +340,7 @@ STRINGS: dict[str, str] = {
     'Running total': '누계',
     'Month by month': '월별',
     'Open the AI Analyst page': 'AI 분석가 페이지 열기',
+    'It may have expired or been used already: sign in, or create the account again to get a new link.': '만료되었거나 이미 사용되었을 수 있습니다. 로그인하거나, 새 링크를 받으려면 계정을 다시 만드세요.',
+    "That confirmation link didn't work": '그 확인 링크가 작동하지 않았습니다',
+    'Your email is confirmed. Sign in below to get started.': '이메일이 확인되었습니다. 아래에서 로그인해 시작하세요.',
 }

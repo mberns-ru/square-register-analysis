@@ -396,6 +396,8 @@ class SignUpRequest(BaseModel):
     confirm: str
     full_name: str
     business_name: str
+    redirect_to: str | None = Field(None, max_length=500, description="Where the email confirmation link leads "
+                                                                     "afterwards (must be on Supabase's Redirect URLs)")
 
 
 class PasswordRequest(BaseModel):

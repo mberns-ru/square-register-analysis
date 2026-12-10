@@ -125,8 +125,19 @@ def sign_in(email: str, password: str) -> auth.Account:
     return _start(backend().sign_in(email, password))
 
 
+def confirmed_url() -> str | None:
+    """This app's own address with ?confirmed=1: where the email confirmation link brings people back to, so they
+    land on the sign-in page with a "confirmed" message (wherever the app runs: localhost or Streamlit Cloud)."""
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit(st.context.url or "")
+    except Exception:  # noqa: BLE001 - no browser context (tests, scripts)
+        return None
+    return f"{parts.scheme}://{parts.netloc}/?confirmed=1" if parts.scheme and parts.netloc else None
+
+
 def sign_up(email: str, password: str, confirm: str, full_name: str, business_name: str) -> auth.Account | None:
-    acct = backend().sign_up(email, password, confirm, full_name, business_name)
+    acct = backend().sign_up(email, password, confirm, full_name, business_name, confirmed_url())
     return _start(acct) if acct is not None else None
 
 

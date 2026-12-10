@@ -150,8 +150,26 @@ def _reset() -> None:
         st.rerun()
 
 
+def _confirmation_landing() -> None:
+    """Back from the email confirmation link: say so on the sign-in page. Supabase adds ?error_description=... when
+    the link didn't work (e.g. it expired or was already used)."""
+    qp = st.query_params
+    if qp.get("confirmed"):
+        problem = qp.get("error_description") or qp.get("error")
+        if problem:
+            st.session_state.auth_error = (t("That confirmation link didn't work") + f" ({problem}). "
+                                           + t("It may have expired or been used already: sign in, or create the "
+                                               "account again to get a new link."))
+        else:
+            st.session_state.auth_notice = t("Your email is confirmed. Sign in below to get started.")
+        st.session_state.auth_mode = "signin"
+        for k in ("confirmed", "error", "error_code", "error_description", "code"):
+            qp.pop(k, None)
+
+
 def render() -> None:
     _hide_sidebar()
+    _confirmation_landing()
     st.session_state.setdefault("auth_mode", "signin")
     left, right = st.columns([1.05, 1], gap="large")
     with left:
@@ -175,6 +193,8 @@ def render() -> None:
         notice = st.session_state.pop("auth_notice", None)
         if notice:
             st.success(notice, icon=":material/mark_email_read:")
+        if problem := st.session_state.pop("auth_error", None):
+            st.error(problem, icon=":material/link_off:")
         _signin() if mode == "signin" else _signup()
     with right:
         from frontend.views import legal

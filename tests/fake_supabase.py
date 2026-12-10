@@ -54,6 +54,7 @@ class FakeAuth:
         return SimpleNamespace(user=_user(u), session=object())
 
     def sign_up(self, data):
+        self.b.last_signup_options = data.get("options") or {}
         email = data["email"]
         if email in self.b.users:  # Supabase hides this: returns a user with no identities
             u = self.b.users[email]

@@ -31,8 +31,8 @@ class DirectBackend:
     def sign_in(self, email, password):
         return auth.sign_in(self.client, email, password)
 
-    def sign_up(self, email, password, confirm, full_name, business_name):
-        return auth.sign_up(self.client, email, password, confirm, full_name, business_name)
+    def sign_up(self, email, password, confirm, full_name, business_name, redirect_to=None):
+        return auth.sign_up(self.client, email, password, confirm, full_name, business_name, redirect_to)
 
     def send_reset_code(self, email):
         auth.send_reset_code(self.client, email)
@@ -207,9 +207,10 @@ class ApiBackend:
     def sign_in(self, email, password):
         return self._auth("/auth/signin", {"email": email, "password": password})
 
-    def sign_up(self, email, password, confirm, full_name, business_name):
+    def sign_up(self, email, password, confirm, full_name, business_name, redirect_to=None):
         return self._auth("/auth/signup", {"email": email, "password": password, "confirm": confirm,
-                                           "full_name": full_name, "business_name": business_name})
+                                           "full_name": full_name, "business_name": business_name,
+                                           "redirect_to": redirect_to})
 
     def send_reset_code(self, email):
         try:

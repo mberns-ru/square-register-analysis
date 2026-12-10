@@ -106,8 +106,11 @@ def sign_in(client, email: str, password: str) -> Account:
     return _with_tokens(load_account(client, res.user), res.session)
 
 
-def sign_up(client, email: str, password: str, confirm: str, full_name: str, business_name: str) -> Account | None:
-    """Returns the account if signed in right away, or None if Supabase asks the user to confirm their email."""
+def sign_up(client, email: str, password: str, confirm: str, full_name: str, business_name: str,
+            redirect_to: str | None = None) -> Account | None:
+    """Returns the account if signed in right away, or None if Supabase asks the user to confirm their email.
+    `redirect_to` is where the confirmation link sends them afterwards (the app's sign-in page); Supabase only
+    honours it if it's on the project's Redirect URLs list, else it uses the project's Site URL."""
     email = _validate_email(email)
     if not full_name.strip():
         raise AuthError("Please enter your name.")
@@ -116,11 +119,11 @@ def sign_up(client, email: str, password: str, confirm: str, full_name: str, bus
     if problem := password_problem(password, confirm):
         raise AuthError(problem)
     try:
-        res = client.auth.sign_up({
-            "email": email, "password": password,
-            # read by the handle_new_user() trigger, which creates the profile and the business
-            "options": {"data": {"full_name": full_name.strip(), "business_name": business_name.strip()}},
-        })
+        options = {"data": {"full_name": full_name.strip(), "business_name": business_name.strip()}}
+        # (data is read by the handle_new_user() trigger, which creates the profile and the business)
+        if redirect_to and redirect_to.startswith(("https://", "http://")):
+            options["email_redirect_to"] = redirect_to
+        res = client.auth.sign_up({"email": email, "password": password, "options": options})
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
     if res.user is not None and not (res.user.identities or []):

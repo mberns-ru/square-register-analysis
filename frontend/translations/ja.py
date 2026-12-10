@@ -343,4 +343,7 @@ STRINGS: dict[str, str] = {
     'Running total': '累計額',
     'Month by month': '月ごと',
     'Open the AI Analyst page': 'AI アナリストのページを開く',
+    'It may have expired or been used already: sign in, or create the account again to get a new link.': '期限切れか、すでに使用された可能性があります。サインインするか、もう一度アカウントを作成して新しいリンクを受け取ってください。',
+    "That confirmation link didn't work": 'その確認リンクは無効でした',
+    'Your email is confirmed. Sign in below to get started.': 'メールアドレスが確認されました。下からサインインして始めましょう。',
 }
