@@ -4,7 +4,7 @@
   "<div class=\"tile\"><div class=\"lbl\" title=\"Net sales\">Net sales</div><div class=\"num\">$171</div><div class=\"dlt pos\" title=\"+4.4% vs same days last week\">+4.4% vs same days last week</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Transactions\">Transactions</div><div class=\"num\">23</div><div class=\"dlt pos\" title=\"+4.5% vs same days last week\">+4.5% vs same days last week</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Average ticket\">Average ticket</div><div class=\"num\">$7.45</div><div class=\"dlt neg\" title=\"-0.2% vs same days last week\">-0.2% vs same days last week</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Rest of the week\">Rest of the week</div><div class=\"num\">$1,948</div><div class=\"dlt \" title=\"forecast, Tue–Sun\">forecast, Tue–Sun</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Rest of the week\">Rest of the week</div><div class=\"num\">$2,095</div><div class=\"dlt \" title=\"forecast, Tue–Sun\">forecast, Tue–Sun</div></div>",
   "",
   "<p class=\"card-title\">This week, day by day<span class=\"pill\">Aug 31–Sep 6</span></p><p class=\"card-sub\">Gray: days already past. Orange: today and the rest of the week, forecast.</p>",
   "<p class=\"card-title\">Highlights</p><p class=\"card-sub\">What stood out in this period</p>",
@@ -19,7 +19,7 @@
  "dataframes": [],
  "charts": [
   {
-   "sha": "655db7717fc87a07",
+   "sha": "d3e855575d7b2746",
    "traces": [
     {
      "type": "bar",

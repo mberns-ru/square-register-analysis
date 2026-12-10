@@ -22,6 +22,14 @@ from tests.test_app_smoke import ROOT, TIMEOUT, _page_script
 DATA_PAGES = ["overview", "items", "expenses", "refunds", "forecast", "seasonality", "reports"]
 
 
+@pytest.fixture(autouse=True)
+def _exact_forecasts(monkeypatch):
+    """Record pages with the seasonal blend, which is plain arithmetic: the fitted models (gradient boosting, the
+    default in the app) differ in their last digits from one computer to the next, which changes formatted
+    figures by a dollar and the chart data hashes, so a recording made on one machine would fail on another."""
+    monkeypatch.setenv("FORECAST_DEFAULT", "seasonal_blend")
+
+
 def _chart_outline(spec: str) -> dict:
     fig = json.loads(spec)
     return {"sha": hashlib.sha256(spec.encode()).hexdigest()[:16],
