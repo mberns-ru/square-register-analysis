@@ -371,4 +371,5 @@ STRINGS: dict[str, str] = {
     'Add estimate': '추정치 추가',
     'Enter an amount.': '금액을 입력하세요.',
     'The end date is before the start date.': '종료일이 시작일보다 앞입니다.',
+    'You can view the expenses but not change them. Ask an owner to turn on Edit expenses for you.': '지출을 볼 수는 있지만 변경할 수는 없습니다. 소유자에게 지출 편집을 켜 달라고 요청하세요.',
 }

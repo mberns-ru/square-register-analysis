@@ -367,4 +367,5 @@ STRINGS: dict[str, str] = {
     'Add estimate': '添加估算',
     'Enter an amount.': '请输入金额。',
     'The end date is before the start date.': '结束日期早于开始日期。',
+    'You can view the expenses but not change them. Ask an owner to turn on Edit expenses for you.': '你可以查看支出，但不能更改。请让所有者为你开启“编辑支出”。',
 }

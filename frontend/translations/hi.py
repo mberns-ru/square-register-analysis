@@ -375,4 +375,5 @@ STRINGS: dict[str, str] = {
     'Add estimate': 'अनुमान जोड़ें',
     'Enter an amount.': 'राशि दर्ज करें।',
     'The end date is before the start date.': 'अंतिम तिथि शुरुआती तिथि से पहले है।',
+    'You can view the expenses but not change them. Ask an owner to turn on Edit expenses for you.': 'आप खर्च देख सकते हैं, पर बदल नहीं सकते। किसी मालिक से अपने लिए खर्च संपादित करें चालू करने को कहें।',
 }

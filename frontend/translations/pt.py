@@ -379,4 +379,5 @@ STRINGS: dict[str, str] = {
     'Add estimate': 'Adicionar estimativa',
     'Enter an amount.': 'Informe um valor.',
     'The end date is before the start date.': 'A data de fim é anterior à data de início.',
+    'You can view the expenses but not change them. Ask an owner to turn on Edit expenses for you.': 'Você pode ver as despesas, mas não alterá-las. Peça a um proprietário para ativar Editar despesas para você.',
 }

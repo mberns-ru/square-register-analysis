@@ -245,3 +245,24 @@ def test_delete_a_single_expense(data_dir):
     assert len(left) == len(book) - 1
     assert "Test lease 1" not in left["Description"].tolist() and "Test lease 2" in left["Description"].tolist()
     assert not any(b.key == "exp_delete" for b in at.button)
+
+
+def _read_only_script(page: str, data_dir: str, root: str) -> None:
+    import sys
+    sys.path.insert(0, root)
+    from frontend import session
+    from tests.test_app_smoke import _page_script
+    real, session.can_edit = session.can_edit, lambda: False  # a viewer: no Edit expenses
+    try:
+        _page_script(page, data_dir, root)
+    finally:
+        session.can_edit = real
+
+
+def test_without_edit_rights_the_expense_book_says_why(data_dir):
+    """A viewer sees the book greyed out with a reason, and can't load a CSV into it."""
+    at = AppTest.from_function(_read_only_script, args=("expenses", str(data_dir), str(ROOT)),
+                               default_timeout=TIMEOUT).run()
+    _no_exceptions(at)
+    assert any("not change them" in i.value for i in at.info)
+    assert next(b for b in at.button if b.label == "Sample data").disabled

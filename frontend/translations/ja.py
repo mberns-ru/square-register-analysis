@@ -374,4 +374,5 @@ STRINGS: dict[str, str] = {
     'Add estimate': '見積もりを追加',
     'Enter an amount.': '金額を入力してください。',
     'The end date is before the start date.': '終了日が開始日より前です。',
+    'You can view the expenses but not change them. Ask an owner to turn on Edit expenses for you.': '経費は表示できますが、変更はできません。オーナーに「経費の編集」をオンにしてもらってください。',
 }

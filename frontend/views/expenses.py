@@ -328,6 +328,9 @@ def render(ctx: Ctx) -> None:
             T.card_header(t("Expense book"), t("Recurring costs spread evenly by day; one-time costs land on their date"))
         if st.session_state.get("exp_save_error"):
             st.error(st.session_state.pop("exp_save_error"), icon=":material/error:")
+        if not session.can_edit():  # say why the buttons and the table are greyed out
+            st.info(t("You can view the expenses but not change them. Ask an owner to turn on Edit expenses for you."),
+                    icon=":material/lock:")
         with c2:
             s1, s2 = st.columns(2)
             if s1.button(t("Sample data"), type="secondary", width="stretch", disabled=not session.can_edit(),
@@ -379,7 +382,8 @@ def render(ctx: Ctx) -> None:
         d1, d2 = st.columns([1, 1])
         d1.download_button(t("Download expenses CSV"), to_csv_bytes(edited), "expenses.csv", "text/csv",
                            width="stretch")
-        up = d2.file_uploader(t("Load expenses CSV"), type="csv", key="exp_up", label_visibility="collapsed")
+        up = d2.file_uploader(t("Load expenses CSV"), type="csv", key="exp_up", label_visibility="collapsed",
+                              disabled=not session.can_edit())
         if up is not None and st.session_state.get("_exp_loaded") != up.name:
             try:
                 _set_book(svc.book_from_csv(pd.read_csv(up)))
