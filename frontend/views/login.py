@@ -210,8 +210,8 @@ def _switch_business(bid: str) -> None:
 
 
 def sidebar_account() -> None:
-    """Top of the sidebar (above the page tabs): the business, who's signed in, a menu to switch business when
-    they have more than one, and sign out."""
+    """Bottom of the sidebar: who's signed in and their role here, a menu to switch business when they have more
+    than one, and sign out. (The business's name is at the top, next to the logo.)"""
     acct = session.current_account()
     if acct is None:
         return
@@ -219,25 +219,28 @@ def sidebar_account() -> None:
         initials = "".join(w[0] for w in (acct.full_name or acct.email).split()[:2]).upper()
         biz = session.current_business()
         st.markdown(
-            f'<div class="sb-biz">{T.esc(biz["name"]) if biz else t("No business yet")}</div>'
             f'<div class="sb-who">'
-            f'<div style="flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#fff;color:{T.INDIGO};'
-            f'font-weight:600;display:flex;align-items:center;justify-content:center;font-size:.74rem">'
+            f'<div style="flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#fff;color:{T.INDIGO};'
+            f'font-weight:600;display:flex;align-items:center;justify-content:center;font-size:.76rem">'
             f'{T.esc(initials)}</div>'
-            f'<div style="line-height:1.25;min-width:0"><div style="font-weight:500;font-size:.84rem;'
+            f'<div style="line-height:1.25;min-width:0"><div style="font-weight:600;font-size:.86rem;'
             f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{T.esc(acct.full_name or acct.email)}</div>'
             f'<div style="font-size:.72rem;opacity:.85">{T.esc(nice(biz["role"])) if biz else ""}</div></div></div>',
             unsafe_allow_html=True)
-        a, b = st.columns(2) if len(acct.businesses) > 1 else (None, st.container())
-        if a is not None:
-            with a.popover(t("Switch"), icon=":material/swap_horiz:", width="stretch",
-                           help=t("Switch business")):
-                for other in acct.businesses:
-                    mine = other["business_id"] == (biz or {}).get("business_id")
-                    st.button(("✓ " if mine else "") + other["name"], key=f"biz_{other['business_id']}",
-                              width="stretch", disabled=mine, on_click=_switch_business,
-                              args=(other["business_id"],))
-        if b.button(t("Sign out"), key="sign_out", type="secondary", width="stretch", icon=":material/logout:"):
+        with st.container(horizontal=True, gap="small"):
+            if len(acct.businesses) > 1:
+                with st.popover(t("Switch business"), icon=":material/swap_horiz:", width="stretch"):
+                    for other in acct.businesses:
+                        mine = other["business_id"] == (biz or {}).get("business_id")
+                        st.button(("✓ " if mine else "") + other["name"], key=f"biz_{other['business_id']}",
+                                  width="stretch", disabled=mine, on_click=_switch_business,
+                                  args=(other["business_id"],))
+                signed_out = st.button("", key="sign_out", type="secondary", icon=":material/logout:",
+                                       help=t("Sign out"))
+            else:
+                signed_out = st.button(t("Sign out"), key="sign_out", type="secondary", width="stretch",
+                                       icon=":material/logout:")
+        if signed_out:
             session.sign_out()
             st.rerun()
 

@@ -9,6 +9,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from tests.fake_supabase import FakeBackend
+from tests.test_app_smoke import brand
 
 APP = str(Path(__file__).resolve().parents[1] / "frontend" / "app.py")
 
@@ -88,7 +89,7 @@ def test_sign_in_then_sign_out(backend):
     _click(at, "Sign in")
     assert _signed_in(at)
     sidebar = _sidebar(at)
-    assert "Robin Park" in sidebar and "Elm Street Cafe" in sidebar and "Owner" in sidebar
+    assert "Robin Park" in sidebar and "Owner" in sidebar and brand(at) == "Elm Street Cafe"
     _click(at, "Sign out")
     assert _on_sign_in_page(at)
     assert "account" not in at.session_state
@@ -104,7 +105,7 @@ def test_sign_up_creates_business_and_signs_in(backend):
     at.text_input(key="su_pw2").input("long-enough")
     _click(at, "Create account")
     assert _signed_in(at)
-    assert "Maple Street Coffee" in _sidebar(at)
+    assert brand(at) == "Maple Street Coffee"
 
 
 def test_sign_up_with_email_confirmation_asks_to_confirm(backend):
@@ -140,7 +141,7 @@ def test_user_without_business_creates_one(backend):
     at.text_input[0].input("Kai's Kitchen")
     _click(at, "Create business")
     assert _signed_in(at)
-    assert "Kai's Kitchen" in _sidebar(at)
+    assert brand(at) == "Kai's Kitchen"
 
 
 def test_password_reset_with_code(backend):

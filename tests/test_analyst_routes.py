@@ -1,4 +1,5 @@
-"""The analyst's "See the data" / "Open <page>" buttons: which page an answer points to, and that the buttons work."""
+"""The analyst's answers (table or chart first, the other a tab away) and their "Open <page>" buttons: which page
+an answer points to, and that the buttons work."""
 
 from __future__ import annotations
 
@@ -37,17 +38,17 @@ def test_routes_rank_pages_and_cover_their_dates():
     assert routes([]) == []
 
 
-def test_buttons_show_the_data_and_open_the_page(point_app_at, data_dir):  # noqa: F811
+def test_answers_show_table_or_chart_first_and_open_the_page(point_app_at, data_dir):  # noqa: F811
     from streamlit.testing.v1 import AppTest
     point_app_at(data_dir)
     at = open_analyst(AppTest.from_file(APP, default_timeout=TIMEOUT).run())
     at.chat_input(key="analyst_input").set_value("Why were there refunds in July 2026?").run()
     _no_exceptions(at)
-
-    at.button(key="chat_data_0").click().run()
+    assert [t.label for t in at.tabs] == ["Table", "Chart"]  # a question for numbers: the table first
+    assert at.dataframe and any("Calculated with" in m.value for m in at.markdown)
+    at.chat_input(key="analyst_input").set_value("Chart net sales by month this year").run()
     _no_exceptions(at)
-    assert at.session_state.analyst_data_open == {0}
-    assert any("Calculated with" in m.value for m in at.markdown)
+    assert [t.label for t in at.tabs][-2:] == ["Chart", "Data"]  # a question for a picture: the chart first
 
     go = [b for b in at.button if b.key and b.key.startswith("chat_go_0_")]
     assert go, "the answer should offer a page"
@@ -81,3 +82,9 @@ def test_focus_is_sent_to_the_ai_model_only_when_narrowed():
     st.session_state["analyst_focus"] = ["Items", "Refunds"]
     note = analyst._focus_note()
     assert note[0]["content"] == "For this conversation, focus on: items, refunds." and note[1]["role"] == "assistant"
+
+
+def test_wants_chart():
+    from frontend.views.analyst import wants_chart
+    assert wants_chart("Plot net sales by month") and wants_chart("show me the trend for lattes")
+    assert not wants_chart("Top 10 items in July") and not wants_chart("Why were there refunds?")

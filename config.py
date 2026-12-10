@@ -50,9 +50,9 @@ class Settings(BaseSettings):
     anthropic_model: str | None = None  # replaces the model of an anthropic default route
     openai_api_key: str | None = None
     openai_model: str | None = None     # replaces the model of an openai default route
-    llm_default: str = "anthropic:claude-sonnet-5-5"
+    llm_default: str = "anthropic:claude-haiku-5-5"  # fast and inexpensive; the others can be picked per question
     llm_fallbacks: RouteList = []
-    llm_choices: RouteList = ["anthropic:claude-haiku-5-5", "openai:gpt-4o-mini"]  # check the OpenAI model name
+    llm_choices: RouteList = ["anthropic:claude-sonnet-5-5", "openai:gpt-4o-mini"]  # check the OpenAI model name
 
     # Forecasting
     forecast_default: str = "seasonal_blend"  # one of services/ml/registry.py FORECASTERS

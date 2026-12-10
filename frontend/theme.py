@@ -179,12 +179,9 @@ section[data-testid="stSidebar"] .stButton > button[kind="secondary"] * {{ color
 div.st-key-sb_account {{ background: {SB_CARD}; border: 1px solid {SB_LINE}; border-radius: 14px;
                          padding: 14px; gap: 12px; }}
 div.st-key-sb_account .sb-who {{ display: flex; align-items: center; gap: 12px; padding: 0 4px; }}
-div.st-key-sb_account .sb-biz {{ font-weight: 700; font-size: 1.05rem; padding: 0 4px 2px 4px; line-height: 1.25; }}
-/* The account card sits between the logo and the page tabs */
-[data-testid="stSidebarContent"] {{ display: flex; flex-direction: column; }}
-[data-testid="stSidebarHeader"] {{ order: 0; }}
-[data-testid="stSidebarUserContent"] {{ order: 1; padding-bottom: 0; }}
-[data-testid="stSidebarNav"] {{ order: 2; }}
+/* The account card sits at the bottom of the sidebar, under the page tabs */
+[data-testid="stSidebarContent"] {{ display: flex; flex-direction: column; min-height: 100%; }}
+[data-testid="stSidebarUserContent"] {{ margin-top: auto; }}
 /* Streamlit pulls markdown up by 1rem to cancel a paragraph's margin; this row has none, so undo it */
 div.st-key-sb_account [data-testid="stMarkdownContainer"]:has(.sb-who) {{ margin-bottom: 0; }}
 .or-divider {{ display: flex; align-items: center; gap: 10px; color: {MUTED}; font-size: .74rem; margin: 14px 0 4px 0; }}
@@ -214,10 +211,12 @@ div.st-key-analyst_fab button {{ width: 56px; height: 56px; min-height: 56px; bo
                                 background: {INDIGO} !important; border: none !important; box-shadow: 0 8px 24px {SHADOW}; }}
 div.st-key-analyst_fab button * {{ color: #fff !important; font-size: 1.5rem !important; }}
 /* Analyst focus mode: a toolbar on top, the conversation in a centred column */
-div.st-key-analyst_focusbar {{ background: {CARD}; border-radius: 20px; padding: 16px 20px 10px 20px;
-                              box-shadow: 0 6px 22px {SHADOW}; border-top: 4px solid {INDIGO}; }}
-.focus-title {{ font-size: 1.35rem; font-weight: 700; color: {INK}; margin-bottom: 4px; }}
-.focus-sub {{ font-size: .8rem; font-weight: 400; color: {MUTED}; margin-left: 12px; }}
+div.st-key-analyst_bar {{ background: {CARD}; border-radius: 14px; padding: 8px 14px;
+                          box-shadow: 0 4px 14px {SHADOW}; border-left: 4px solid {INDIGO}; }}
+div.st-key-analyst_bar [data-testid="stMarkdownContainer"] {{ flex: 1; }}
+div.st-key-analyst_bar button {{ min-height: 32px !important; padding: 2px 10px !important; }}
+.ab-title {{ font-size: 1.05rem; font-weight: 700; color: {INK}; line-height: 1.2; }}
+.ab-sum {{ font-size: .78rem; color: {MUTED}; margin-top: 2px; }}
 div.st-key-analyst_focus_chat {{ max-width: 920px; margin: 0 auto; width: 100%; }}
 .stPlotlyChart .main-svg {{ background: transparent !important; }}
 
@@ -276,7 +275,7 @@ table.exp-review th:nth-child(2), table.exp-review th:nth-child(3), table.exp-re
 table.exp-review td {{ border-bottom: 1px solid {LINE}; padding: 6px; }}
 .chat-you {{ display: flex; justify-content: flex-end; margin: 6px 0 2px 0; }}
 div.st-key-analyst_thread [data-testid="stChatMessage"] {{ background: {TINT}; border-radius: 16px; padding: 12px 16px; }}
-/* "See the data" / "Open <page>": white pills that stand out on the tinted reply (any tooltip wrapper included) */
+/* Buttons in replies: white pills that stand out on the tinted reply (any tooltip wrapper included) */
 div.st-key-analyst_thread .stButton button {{ background: #fff !important; color: {INDIGO} !important; border: 1px solid {LINE} !important;
                                              border-radius: 999px; font-weight: 500; }}
 div.st-key-analyst_thread .stButton button:hover {{ border-color: {INDIGO} !important; }}
@@ -471,24 +470,48 @@ APP_NAME = "Square Register Analysis"
 
 
 @functools.lru_cache(maxsize=1)
-def mark_data_uri() -> str:
-    """The logo mark (register + charts) as a small inline image."""
-    return "data:image/png;base64," + base64.b64encode((ASSETS / "favicon.png").read_bytes()).decode()
+def mark_svg(color: str, size: int = 44) -> str:
+    """The logo mark, drawn flat in one color so it sits in the UI rather than on it: a soft tile with a small bar
+    chart and a rising line."""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 44 44">'
+            f'<rect width="44" height="44" rx="12" fill="{color}" fill-opacity=".14"/>'
+            f'<g fill="{color}"><rect x="11" y="24" width="5.5" height="9" rx="1.6"/>'
+            f'<rect x="19.25" y="19" width="5.5" height="14" rx="1.6"/>'
+            f'<rect x="27.5" y="14" width="5.5" height="19" rx="1.6"/></g>'
+            f'<path d="M10 20 L17 14.5 L23 16.5 L33 8.5" fill="none" stroke="{color}" stroke-width="2.2" '
+            f'stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".85"/>'
+            f'<circle cx="33" cy="8.5" r="2.2" fill="{color}"/>'
+            f'<line x1="9" y1="35.5" x2="35" y2="35.5" stroke="{color}" stroke-width="2" stroke-linecap="round" '
+            f'stroke-opacity=".6"/></svg>')
 
 
-def logo_files() -> tuple[str, str]:
-    """Sidebar lockup (logo mark + name in the sidebar's text color) and the collapsed-sidebar icon."""
+def mark_data_uri(color: str = "#FFFFFF") -> str:
+    """The logo mark as a small inline image (white by default, for the sign-in panel)."""
+    return "data:image/svg+xml;base64," + base64.b64encode(mark_svg(color).encode()).decode()
+
+
+def logo_files(name: str | None = None) -> tuple[str, str]:
+    """Sidebar lockup (the mark + the business name, both in the sidebar's text color) and the collapsed-sidebar
+    icon (the mark alone). Without a business (local mode) the app's own name is shown."""
+    import hashlib
+
+    from utils.formatting import esc
     c = palette()
+    name = (name or "Square Register Analysis").strip()
+    shown = name if len(name) <= 24 else name[:23].rstrip() + "…"
     folder = Path(tempfile.gettempdir()) / "databased-logos"
     folder.mkdir(exist_ok=True)
-    tag = c["SB_TEXT"].replace("#", "")
-    logo = folder / f"lockup-{tag}.svg"
+    tag = hashlib.sha1(f"{c['SB_TEXT']}|{shown}".encode()).hexdigest()[:12]
+    logo, icon = folder / f"lockup-{tag}.svg", folder / f"mark-{c['SB_TEXT'].lstrip('#')}.svg"
     if not logo.exists():
-        logo.write_text(
-            f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="230" '
-            f'height="46" viewBox="0 0 230 46"><image href="{mark_data_uri()}" xlink:href="{mark_data_uri()}" '
-            f'x="0" y="1" width="44" height="44"/>'
-            f'<text x="54" y="21" font-family="Poppins,Arial,sans-serif" font-weight="700" font-size="16" '
-            f'fill="{c["SB_TEXT"]}">Square Register</text><text x="54" y="38" font-family="Poppins,Arial,sans-serif" '
-            f'font-size="13" fill="{c["SB_TEXT"]}" fill-opacity=".85">Analysis</text></svg>')
-    return str(logo), str(ASSETS / "logo-mark.png")
+        size = 17 if len(shown) <= 16 else 15
+        width = 56 + int(len(shown) * size * 0.62)
+        inner = mark_svg(c["SB_TEXT"]).replace('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" '
+                                                 'viewBox="0 0 44 44">', "").replace("</svg>", "")
+        logo.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="44" '
+                        f'viewBox="0 0 {width} 44"><g>{inner}</g>'
+                        f'<text x="56" y="28" font-family="Poppins,Segoe UI,Arial,sans-serif" font-weight="700" '
+                        f'font-size="{size}" fill="{c["SB_TEXT"]}">{esc(shown)}</text></svg>')
+    if not icon.exists():
+        icon.write_text(mark_svg(c["SB_TEXT"]))
+    return str(logo), str(icon)

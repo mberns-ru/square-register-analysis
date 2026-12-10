@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from tests.test_app_smoke import open_analyst, wait_for_data
+from tests.test_app_smoke import brand, open_analyst, wait_for_data
 
 from tests import test_page_golden as golden
 from tests.db.conftest import api_client, new_user, psycopg
@@ -84,7 +84,7 @@ def test_signed_in_overview_shows_the_saved_data_exactly_like_the_csvs(accounts_
     register(accounts_on, saved["owner"], "roundtrip@example.com", "Robin Park")
     db_app = sign_in("roundtrip@example.com")
     sidebar = html.unescape(" ".join(m.value for m in db_app.sidebar.markdown))
-    assert "Round Trip Cafe" in sidebar and "Owner" in sidebar
+    assert "Owner" in sidebar and brand(db_app) == "Round Trip Cafe"
 
     import services.ingestion as ingestion  # the same app in local mode, reading the CSVs
     for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY"):

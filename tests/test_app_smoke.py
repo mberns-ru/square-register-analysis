@@ -28,6 +28,17 @@ def wait_for_data(at: AppTest) -> AppTest:
     return at
 
 
+def brand(at: AppTest) -> str:
+    """The name at the top of the sidebar: the selected business, drawn into the logo next to the mark."""
+    import html as _html
+
+    from frontend import theme as T
+    acct = at.session_state["account"]
+    name = acct.business(at.session_state["business_id"])["name"]
+    logo, _ = T.logo_files(name)
+    return name if _html.escape(name) in open(logo, encoding="utf-8").read() else ""
+
+
 def _no_exceptions(at: AppTest) -> None:
     assert not at.exception, [e.value for e in at.exception]
 

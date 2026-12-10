@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from tests.test_app_smoke import open_analyst, wait_for_data
+from tests.test_app_smoke import brand, open_analyst, wait_for_data
 
 from tests import test_page_golden as golden
 from tests.db.conftest import make_jwt, new_user
@@ -49,7 +49,7 @@ def sign_in(email):
 def test_overview_through_the_api_matches_the_csvs(api_mode, saved, data_dir, monkeypatch):
     register(api_mode.backend, saved["owner"], "roundtrip@example.com", "Robin Park")
     at = sign_in("roundtrip@example.com")
-    assert at.session_state["_backend"].api and "Round Trip Cafe" in " ".join(m.value for m in at.sidebar.markdown)
+    assert at.session_state["_backend"].api and brand(at) == "Round Trip Cafe"
     import services.ingestion as ingestion  # the same app in local mode, from the CSVs
     for k in ("API_URL", "SUPABASE_URL", "SUPABASE_ANON_KEY"):
         monkeypatch.delenv(k, raising=False)

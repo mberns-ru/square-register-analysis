@@ -64,7 +64,8 @@ if session.auth_enabled():
 # ----------------------------------------------------------------------------
 # Data sources: uploads win; otherwise read the local data/ folder if present
 # ----------------------------------------------------------------------------
-logo, icon = T.logo_files()
+_biz = session.current_business() if session.using_database() else None
+logo, icon = T.logo_files(_biz["name"] if _biz else None)  # the business's name next to the mark
 st.logo(logo, size="large", icon_image=icon)
 
 pages = {

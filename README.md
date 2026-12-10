@@ -175,8 +175,8 @@ To have Claude plan the analyst's metric calls and read receipt photos, set an A
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...
-# optional, defaults to claude-sonnet-5-5
-export ANTHROPIC_MODEL=claude-sonnet-5-5
+# optional, defaults to claude-haiku-5-5
+export ANTHROPIC_MODEL=claude-haiku-5-5
 ```
 
 or add `ANTHROPIC_API_KEY = "sk-ant-..."` to `.streamlit/secrets.toml` (also git-ignored).
@@ -184,9 +184,10 @@ or add `ANTHROPIC_API_KEY = "sk-ant-..."` to `.streamlit/secrets.toml` (also git
 OpenAI models work the same way: set `OPENAI_API_KEY` (and optionally `OPENAI_MODEL` when an OpenAI model is the
 default).
 
-Which model answers is set in [`config.py`](config.py), with routes like `anthropic:claude-sonnet-5-5` or
+Which model answers is set in [`config.py`](config.py), with routes like `anthropic:claude-haiku-5-5` (the default) or
 `openai:<model>`: `LLM_DEFAULT` is tried first, then each of `LLM_FALLBACKS`; if none works, the analyst answers with
-its built-in planner and says so. `LLM_CHOICES` adds models people may pick per question: when more than one model
+its built-in planner and says so. `LLM_CHOICES` (by default Claude Sonnet 5.5 and an OpenAI model) adds models people may
+pick per question, under "Change focus, period or model" on the AI Analyst page: when more than one model
 has a key, the analyst panel shows a model picker (the API lists them at `GET /api/analyst/models`). Only these
 configured models can be requested, so nobody can run an arbitrary model on your key.
 

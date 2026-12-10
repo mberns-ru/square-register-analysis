@@ -4,6 +4,7 @@ show a small button that opens this page."""
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 import pandas as pd
@@ -15,9 +16,9 @@ from frontend import theme as T
 from frontend.i18n import t
 from services.analyst.llm.router import engine_name
 from services.analyst.routes import Route, routes
-from services.analyst.service import HISTORY_TURNS, N_FUNCTIONS, Answer
+from services.analyst.service import HISTORY_TURNS, Answer
 from services.ingestion import Ctx
-from services.metrics import REGISTRY, Metrics
+from services.metrics import Metrics
 from utils.dates import Period, fmt_date
 from utils.export import to_csv_bytes
 from utils.formatting import heading
@@ -51,19 +52,27 @@ def _for_display(df: pd.DataFrame) -> pd.DataFrame:
     return out.rename(columns={c: heading(c) for c in out.columns})
 
 
-def _numbers(a: Answer) -> None:
-    """Every table behind a reply, in full, plus the metric calls and how the numbers were counted."""
+def _numbers(a: Answer, i: int | None = None) -> None:
+    """Every table behind a reply, in full, and (folded away) how the numbers were calculated."""
     for title, df in a.tables:
-        st.markdown(f"**{T.esc(title)}**")
-        st.dataframe(_for_display(df), hide_index=True, width="stretch")
+        if len(a.tables) > 1:
+            st.markdown(f'<p class="card-sub" style="margin:4px 0 2px 0 !important">{T.esc(title)}</p>',
+                        unsafe_allow_html=True)
+        st.dataframe(_for_display(df), hide_index=True, width="stretch", height=min(38 + 35 * len(df), 320))
     trace = "<br>".join(T.esc(c) for c in a.calls) or "(no metric calls)"
     rng = f"Range: {T.esc(a.range_note)}<br>" if a.range_note else ""
-    st.markdown(f'<div class="trace">{rng}Calculated with:<br>{trace}<br>Voided transactions excluded; '
-                f'refunds netted against payments. Engine: {T.esc(engine_name(a.engine))}.</div>', unsafe_allow_html=True)
+    with st.expander(t("How this was calculated"), icon=":material/functions:"):
+        st.markdown(f'<div class="trace" style="border:none;margin:0;padding:0">{rng}Calculated with:<br>{trace}<br>'
+                    f'Voided transactions excluded; refunds netted against payments. '
+                    f'Engine: {T.esc(engine_name(a.engine))}.</div>', unsafe_allow_html=True)
 
 
-def _toggle_data(i: int) -> None:
-    st.session_state.analyst_data_open ^= {i}
+VIZ_WORDS = re.compile(r"\b(chart|graph|plot|visual|visuali[sz]e|trend|over time|draw|show me)", re.I)
+
+
+def wants_chart(question: str) -> bool:
+    """Is this a question for a picture (chart, graph, plot, trend) rather than for numbers?"""
+    return bool(VIZ_WORDS.search(question))
 
 
 def _open_page(r: Route, dmin, dmax) -> None:
@@ -83,17 +92,13 @@ def _csv(a: Answer) -> bytes:
 
 
 def _actions(a: Answer, i: int, dmin, dmax) -> None:
-    """A row of small buttons at the end of a reply: pin, show the data, download it, open the page that charts it."""
-    shown = i in st.session_state.analyst_data_open
+    """A row of small buttons at the end of a reply: pin, download the data, open the page that charts it."""
     goto = routes(a.calls)
-    if not (a.tables or a.calls or goto):
+    if not (a.tables or a.bars or goto):
         return
     with st.container(horizontal=True, gap="small", key=f"answer_actions_{i}"):
         if a.tables or a.bars:
             _pin_menu(a, i, goto)
-        st.button("", key=f"chat_data_{i}", type="secondary",
-                  icon=":material/expand_less:" if shown else ":material/table:", on_click=_toggle_data, args=(i,),
-                  help=t("Hide the data") if shown else t("See the data"))
         if a.tables:
             st.download_button("", _csv(a), f"analyst_answer_{i + 1}.csv", "text/csv", key=f"chat_dl_{i}",
                                icon=":material/download:", help=t("Download the data (CSV)"), type="secondary")
@@ -101,40 +106,34 @@ def _actions(a: Answer, i: int, dmin, dmax) -> None:
             st.button(t("Dashboard") if r.page == "Overview" else t(r.page), key=f"chat_go_{i}_{r.page}",
                       type="secondary", icon=":material/open_in_new:", on_click=_open_page, args=(r, dmin, dmax),
                       help=f"{t('Open')} · {fmt_date(r.start, '%b %-d, %Y')} – {fmt_date(r.end, '%b %-d, %Y')}")
-    if shown:
-        _numbers(a)
 
 
 def _render_exchange(q: str, a: Answer, i: int, dmin, dmax) -> None:
-    """One turn of the conversation: the owner's message on the right, the analyst's reply on the left, with a
-    chart of its numbers and a row of small actions at the end."""
+    """One turn of the conversation: the question on the right; the reply on the left with what it found. A
+    question for a picture opens on the chart, with the data a tab away; a question for numbers opens on the
+    table, with the chart a tab away."""
     from frontend import answer_charts
     st.markdown(f'<div class="chat-you"><span class="bubble-q">{T.esc(q)}</span></div>', unsafe_allow_html=True)
     with st.chat_message("assistant", avatar=":material/auto_awesome:"):
         st.markdown(a.text.replace("$", "\\$"))
-        if a.bars:
-            T.chart(answer_charts.bars_figure(a.bars), 220, key=f"ans_bars_{i}", bg=T.TINT)
-        elif (fig := answer_charts.figure_for(a.tables)) is not None:
-            T.chart(fig, answer_charts.chart_height(a.tables), key=f"ans_chart_{i}", bg=T.TINT)
+        fig = (answer_charts.bars_figure(a.bars) if a.bars else answer_charts.figure_for(a.tables))
+        height = 220 if a.bars else answer_charts.chart_height(a.tables)
+
+        def chart():
+            T.chart(fig, height, key=f"ans_chart_{i}", bg=T.TINT)
+
+        if fig is not None and a.tables:
+            first, second = (t("Chart"), t("Data")) if wants_chart(q) else (t("Table"), t("Chart"))
+            tab1, tab2 = st.tabs([first, second])
+            with tab1:
+                chart() if first == t("Chart") else _numbers(a, i)
+            with tab2:
+                chart() if second == t("Chart") else _numbers(a, i)
+        elif fig is not None:
+            chart()
+        elif a.tables:
+            _numbers(a, i)
         _actions(a, i, dmin, dmax)
-
-
-def _guardrails() -> None:
-    st.markdown(T.progress_bars([
-        ("Approved metrics only", 1, f"{N_FUNCTIONS} functions"),
-        ("Every answer traceable", 1, "calls + dates shown"),
-        ("Scoped to this business", 1, "read-only"),
-        ("Logged", 1, f"{len(st.session_state.analyst_log)} questions"),
-    ], colors=[T.INDIGO, T.LAVENDER, T.ORANGE, T.PEACH]), unsafe_allow_html=True)
-    llms = session.llm_options()
-    st.caption(f"{llms[0][1]} answers, using only these functions for its numbers." if llms
-               else "Built-in planner. Set ANTHROPIC_API_KEY or OPENAI_API_KEY to have an AI model plan the calls.")
-    st.markdown(t("**Approved functions**"))
-    for f in REGISTRY.values():
-        st.markdown(f'<div style="margin:0 0 6px 0"><code style="color:{T.INDIGO};background:{T.TINT};'
-                    f'border-radius:6px;padding:1px 6px;font-size:.75rem">{f.name}</code>'
-                    f'<div class="card-sub" style="margin:2px 0 0 2px">{T.esc(f.description)}</div></div>',
-                    unsafe_allow_html=True)
 
 
 def _pin_menu(a: Answer, i: int, goto: list[Route]) -> None:
@@ -200,7 +199,6 @@ def render_page(ctx: Ctx) -> None:
         st.info(t("Upload transaction exports to ask the analyst."))
         return
     st.session_state.setdefault("analyst_log", [])
-    st.session_state.setdefault("analyst_data_open", set())  # replies whose full data is showing
     st.session_state.setdefault("analyst_focus", list(FOCUS))
     goto = st.session_state.pop("analyst_goto", None)
     if goto in st.session_state.get("_pages", {}):  # an "Open <page>" button was pressed
@@ -209,36 +207,36 @@ def render_page(ctx: Ctx) -> None:
     dmin, dmax = ctx.tx_all["Day"].min().date(), ctx.tx_all["Day"].max().date()
     m = _metrics(ctx.tx_all, ctx.items_all, (len(ctx.tx_all), len(ctx.items_all), str(ctx.tx_all["Day"].max())))
 
-    # Focus bar: what to work with, the period, the model, and chat actions
-    with st.container(key="analyst_focusbar"):
-        st.markdown(f'<div class="focus-title"><span style="color:{T.INDIGO}">✦</span> {t("AI Analyst")}'
-                    f'<span class="focus-sub">{t("Focus mode: pick what to work with, then ask")}</span></div>',
+    # A slim bar: what the analyst is set to, with the settings folded away until needed
+    options = session.llm_options()
+    labels = dict(options)
+    model = labels.get(st.session_state.get("analyst_model")) or (options[0][1] if options else None)
+    focus = st.session_state.analyst_focus or list(FOCUS)
+    focus_txt = t("Everything") if len(focus) == len(FOCUS) else ", ".join(_focus_label(f) for f in focus)
+    with st.container(key="analyst_bar", horizontal=True, vertical_alignment="center", gap="small"):
+        st.markdown(f'<div class="ab-title"><span style="color:{T.INDIGO}">✦</span> {t("AI Analyst")}</div>'
+                    f'<div class="ab-sum">{T.esc(focus_txt)} · {T.esc(ctx.range_label())}'
+                    + (f" · {T.esc(model)}" if model else "") + "</div>",
                     unsafe_allow_html=True)
+        if log:
+            if st.button("", key="analyst_clear", type="secondary", icon=":material/add_comment:",
+                         help=t("New chat")):
+                st.session_state.analyst_log = []
+                st.rerun()
+            st.download_button("", to_csv_bytes(pd.DataFrame([{"Asked": t_, "Question": qq, "Calls": len(a.calls)}
+                                                              for t_, qq, a in log])),
+                               "analyst_log.csv", "text/csv", key="analyst_dl", icon=":material/download:",
+                               help=t("Download the chat log"), type="secondary")
+    with st.expander(t("Change focus, period or model"), icon=":material/tune:"):
         st.pills(t("Work with"), list(FOCUS), selection_mode="multi", key="analyst_focus",
                  format_func=_focus_label, help=t("Guides the AI model and the suggested questions"))
         controls.period_bar(dmin, dmax)
-        c1, c2, c3, c4 = st.columns([2.2, 1, 1, 1], vertical_alignment="bottom")
-        options = session.llm_options()
         if len(options) > 1:  # let people pick among the configured models that can run now
-            labels = dict(options)
-            c1.selectbox(t("Model"), list(labels), format_func=labels.get, key="analyst_model",
+            st.selectbox(t("Model"), list(labels), format_func=labels.get, key="analyst_model",
                          help=t("Which AI model plans the metric calls for your next question"))
-        else:
-            c1.caption(options[0][1] if options else t("Built-in planner (no AI key set)"))
-        with c2.popover(t("Guardrails"), icon=":material/verified_user:", width="stretch"):
-            _guardrails()
-        if log:
-            if c3.button(t("New chat"), key="analyst_clear", type="secondary", width="stretch",
-                         icon=":material/add_comment:"):
-                st.session_state.analyst_log = []
-                st.session_state.analyst_data_open = set()
-                st.rerun()
-            c4.download_button(t("Log"), to_csv_bytes(pd.DataFrame([{"Asked": t_, "Question": qq,
-                                                                     "Calls": len(a.calls)}
-                                                                    for t_, qq, a in log])),
-                               "analyst_log.csv", "text/csv", key="analyst_dl", width="stretch",
-                               icon=":material/download:")
-    st.caption(f"{t('Questions without dates use')} {ctx.range_label()}.")
+        st.caption(f"{t('Questions without dates use')} {ctx.range_label()}. "
+                   + t("The analyst only uses approved calculations on this business's data, shows how each "
+                       "number was worked out, and logs every question."))
 
     pending = st.session_state.pop("pending_q", None)  # from a suggestion or another page
     if pending:
