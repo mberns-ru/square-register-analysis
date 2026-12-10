@@ -316,9 +316,21 @@ def upload_summary(results) -> None:
     replaced = sum(r.replaced for r in ok)
     if ok:
         st.success(f"Saved {len(ok)} file{'s' if len(ok) != 1 else ''}: {saved:,} rows"
-                   + (f", {rejected:,} rejected (see Data → Data quality)" if rejected else "")
+                   + (f", {rejected:,} skipped" if rejected else "")
                    + (f". {replaced} replaced an earlier upload of the same month." if replaced else "."),
                    icon=":material/cloud_done:")
+        reasons: dict[str, int] = {}
+        for r in ok:
+            for why, n in (getattr(r, "reasons", None) or {}).items():
+                reasons[why] = reasons.get(why, 0) + n
+        if rejected:
+            with st.expander(f"Why {rejected:,} row{'s were' if rejected != 1 else ' was'} skipped",
+                             icon=":material/info:"):
+                if reasons:
+                    for why, n in sorted(reasons.items(), key=lambda kv: -kv[1]):
+                        st.markdown(f"- **{n:,}** · " + why.replace("$", "\\$").replace("*", "\\*"))
+                else:
+                    st.caption("Rows the app couldn't read (for example a missing date or item name).")
     for r in results:
         if r.error:
             msg = ("You can't upload to this business." if "row-level security" in r.error

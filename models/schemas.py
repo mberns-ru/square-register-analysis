@@ -546,6 +546,7 @@ class UploadResultOut(BaseModel):
     rejected: int
     replaced: bool
     error: str | None = None
+    reasons: dict[str, int] = Field(default_factory=dict, description="Why rows were rejected: {reason: count}")
 
 
 class ExpenseIn(BaseModel):

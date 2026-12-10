@@ -6,8 +6,10 @@ Mapping between Square's export columns and core.transactions / core.line_items 
 
 from __future__ import annotations
 
+from collections import Counter
+
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 
@@ -85,6 +87,10 @@ class UploadResult:
     rejected: int = 0       # rows recorded as rejected (with reasons)
     replaced: bool = False  # an earlier upload of the same period was replaced
     error: str | None = None
+    reasons: dict = field(default_factory=dict)  # why rows were rejected: {reason: count}
+
+
+NO_SALE_YET = "Item rows whose sale isn't uploaded yet (upload that month's transactions export, then the items again)"
 
 
 def save_upload(client, business_id: str, name: str, src, kind: str) -> UploadResult:
@@ -93,11 +99,14 @@ def save_upload(client, business_id: str, name: str, src, kind: str) -> UploadRe
         p = prepare_upload(name, src, kind)
         rows, extra_rejected = _unsupported_events(p)
         records = transaction_records(rows) if kind == "transactions" else item_records(rows)
+        rejected = p.rejected + extra_rejected
         res = uploads.ingest(client, business_id, kind, name, p.period_start, p.period_end,
-                             [{k: _value(v) for k, v in r.items()} for r in p.raw],
-                             p.rejected + extra_rejected, records)
+                             [{k: _value(v) for k, v in r.items()} for r in p.raw], rejected, records)
+        reasons = dict(Counter(r["reason"] for r in rejected))
+        if (unmatched := res["rejected"] - len(rejected)) > 0:  # set aside by the database itself
+            reasons[NO_SALE_YET] = unmatched
         return UploadResult(name, kind, saved=res["saved"], rejected=res["rejected"],
-                            replaced=res["replaced_uploads"] > 0)
+                            replaced=res["replaced_uploads"] > 0, reasons=reasons)
     except Exception as e:  # noqa: BLE001
         return UploadResult(name, kind, error=str(getattr(e, "message", "") or e))
 

@@ -128,3 +128,10 @@ def test_database_daily_sales_agree_with_pandas(cafe, data_dir):
     for s_col, p_col in [("net_sales", "Net Sales"), ("refunds", "Refunds"), ("tips", "Tips"),
                          ("processing_fees", "Processing Fees"), ("transactions", "Transactions")]:
         assert sql[s_col].astype(float).round(2).tolist() == pytest.approx(py[p_col].round(2).tolist()), s_col
+
+
+def test_upload_results_say_why_rows_were_skipped(cafe, data_dir):
+    """Items whose sale isn't uploaded are set aside by the database; the result says so, with a count."""
+    res = dataset.save_upload(cafe["client"], cafe["bid"], *_month(data_dir, "items"), "items")
+    assert res.rejected > 0 and sum(res.reasons.values()) == res.rejected
+    assert res.reasons.get(dataset.NO_SALE_YET) == res.rejected

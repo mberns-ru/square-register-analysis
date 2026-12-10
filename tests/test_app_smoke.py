@@ -174,3 +174,22 @@ def test_data_page_shows_the_data_first(point_app_at, tmp_path, data_dir):
     assert html.count('class="cov both"') >= 20 and "Data quality" not in html
     assert not at.dataframe  # the review table only appears once files are picked
     assert len(at.get("file_uploader")) == 2
+
+
+def _summary_script(root: str) -> None:
+    import sys
+    sys.path.insert(0, root)
+    from frontend.views import login
+    from services.dataset import NO_SALE_YET, UploadResult
+    login.upload_summary([UploadResult("tx.csv", "transactions", saved=120, rejected=1, reasons={"Bad date": 1}),
+                          UploadResult("items.csv", "items", saved=300, rejected=2, reasons={NO_SALE_YET: 2})])
+
+
+def test_upload_summary_explains_skipped_rows():
+    at = AppTest.from_function(_summary_script, args=(str(ROOT),), default_timeout=TIMEOUT).run()
+    _no_exceptions(at)
+    (ok,) = at.success
+    assert "420 rows, 3 skipped" in ok.value and "Data quality" not in ok.value
+    assert at.expander[0].label == "Why 3 rows were skipped"
+    text = " ".join(m.value for m in at.expander[0].markdown)
+    assert "**2** · Item rows whose sale isn't uploaded yet" in text and "**1** · Bad date" in text
