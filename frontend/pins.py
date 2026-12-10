@@ -16,6 +16,7 @@ import streamlit as st
 from frontend import session
 from frontend import theme as T
 from frontend.i18n import t
+from utils.dates import fmt_date
 from models.repositories.pins import table_to_json
 from services.pins import PinError
 
@@ -39,7 +40,7 @@ def _saved() -> list[dict]:
         manager = session.can_manage_team()
         cached = (bid, [{"id": r["pin_id"], "page": r["page"], "question": r["question"], "text": r["answer_text"],
                          "bars": r["bars"], "tables": r["tables"],
-                         "pinned": pd.Timestamp(r["created_at"]).strftime("%b %-d, %Y"),
+                         "pinned": fmt_date(pd.Timestamp(r["created_at"]), "%b %-d, %Y"),
                          "removable": manager or str(r.get("created_by")) == str(me)} for r in rows])
         st.session_state._pins_db = cached
     return cached[1]
@@ -66,7 +67,7 @@ def pin(page: str, question: str, answer) -> None:
         return
     _local().append({"id": uuid.uuid4().hex[:8], "page": page, "question": question, "text": answer.text,
                      "bars": list(answer.bars or []), "tables": [(title, df.copy()) for title, df in answer.tables],
-                     "pinned": datetime.now().strftime("%b %-d, %H:%M"), "removable": True})
+                     "pinned": fmt_date(datetime.now(), "%b %-d, %H:%M"), "removable": True})
 
 
 def is_pinned(page: str, question: str) -> bool:

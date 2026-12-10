@@ -420,7 +420,7 @@
  ],
  "charts": [
   {
-   "sha": "6a35cd9639862446",
+   "sha": "5e789a754a521032",
    "traces": [
     {
      "type": "bar",
@@ -430,7 +430,7 @@
    ]
   },
   {
-   "sha": "07a537d6a0ddbf3b",
+   "sha": "ad2d30145fd9a16d",
    "traces": [
     {
      "type": "bar",

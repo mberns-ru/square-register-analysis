@@ -16,15 +16,18 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from tests.conftest import DATA_MAX
-from tests.snapshot import assert_snapshot
+from tests.snapshot import assert_snapshot, canon
 from tests.test_app_smoke import ROOT, TIMEOUT, _page_script
 
 DATA_PAGES = ["overview", "items", "expenses", "refunds", "forecast", "seasonality", "reports"]
 
 
 def _chart_outline(spec: str) -> dict:
+    """The chart's trace list, plus a hash of its whole spec with the data decoded and floats rounded like every
+    other snapshot value, so last-bit float noise (which differs between machines) doesn't change it."""
     fig = json.loads(spec)
-    return {"sha": hashlib.sha256(spec.encode()).hexdigest()[:16],
+    stable = json.dumps(canon(_decode(fig)), sort_keys=True, ensure_ascii=False)
+    return {"sha": hashlib.sha256(stable.encode()).hexdigest()[:16],
             "traces": [{"type": t.get("type", "scatter"), "name": t.get("name"),
                         "n": len(t["x"]) if isinstance(t.get("x"), list) else None} for t in fig.get("data", [])]}
 
