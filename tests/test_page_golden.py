@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from tests.conftest import DATA_MAX
 from tests.snapshot import assert_snapshot
 from tests.test_app_smoke import ROOT, TIMEOUT, _page_script
 
@@ -28,8 +29,15 @@ def _chart_outline(spec: str) -> dict:
                         "n": len(t["x"]) if isinstance(t.get("x"), list) else None} for t in fig.get("data", [])]}
 
 
+def _app(page: str, data_dir) -> AppTest:
+    at = AppTest.from_function(_page_script, args=(page, str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
+    if page == "forecast":  # forecasts start today by default: pin the start so the render doesn't change daily
+        at.session_state["fc_start"] = DATA_MAX + timedelta(days=1)
+    return at.run()
+
+
 def _render(page: str, data_dir) -> dict:
-    at = AppTest.from_function(_page_script, args=(page, str(data_dir), str(ROOT)), default_timeout=TIMEOUT).run()
+    at = _app(page, data_dir)
     assert not at.exception, [e.value for e in at.exception]
     return {
         "markdown": [m.value for m in at.markdown if "<style>" not in m.value],
@@ -59,7 +67,7 @@ def _decode(x):
 
 def render_values(page: str, data_dir) -> dict:
     """Like _render, but with every chart's full data (decoded), for comparing two renders with a tolerance."""
-    at = AppTest.from_function(_page_script, args=(page, str(data_dir), str(ROOT)), default_timeout=TIMEOUT).run()
+    at = _app(page, data_dir)
     assert not at.exception, [e.value for e in at.exception]
     return {"markdown": [m.value for m in at.markdown if "<style>" not in m.value],
             "captions": [c.value for c in at.caption],

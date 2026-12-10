@@ -263,3 +263,54 @@ def test_smoothed_forecast_keeps_totals_and_narrows_the_band(dataset):
     width = lambda lo, hi, mid: ((hi - lo) / mid).median()  # noqa: E731
     assert width(fc.smooth_low, fc.smooth_high, fc.smooth_sales) < width(fc.low, fc.high, fc.sales)
     assert (fc.smooth_low >= 0).all()
+
+
+def test_forecast_from_a_start_date_after_the_data_learns_from_all_of_it(dataset):
+    daily = dataset["daily"]
+    last = daily.index.max()
+    start = last + pd.Timedelta(days=100)
+    fc = forecast.sales_forecast(daily, 7, "seasonal_blend", start=start)
+    assert fc.origin == last and fc.train_start == daily.index.min()  # every day of data learned from
+    assert fc.sales.index[0] == start and len(fc.sales) == 7 and fc.lead_days == 100 and len(fc.transactions) == 7
+    # the same days as part of one long forecast from the last day of data
+    whole = forecast.sales_forecast(daily, 106, "seasonal_blend")
+    pd.testing.assert_series_equal(fc.sales, whole.sales.iloc[99:], check_freq=False)
+    assert fc.actual.isna().all() and (fc.low <= fc.sales).all() and (fc.sales <= fc.high).all()
+
+
+def test_forecast_from_a_start_date_inside_the_data(dataset):
+    daily = dataset["daily"]
+    start = daily.index.max() - pd.Timedelta(days=10)
+    fc = forecast.sales_forecast(daily, 30, "seasonal_blend", start=start)
+    assert fc.origin == start - pd.Timedelta(days=1) and fc.sales.index[0] == start and fc.lead_days == 1
+    assert fc.actual.iloc[:11].notna().all() and fc.actual.iloc[11:].isna().all()
+
+
+def test_likely_range_is_tested_as_far_ahead_as_the_forecast(dataset):
+    """A forecast starting 90 days after the data gets its range from tests scored 90-119 days ahead of their data."""
+    daily = dataset["daily"]
+    far = forecast.sales_forecast(daily, 30, "seasonal_blend", start=daily.index.max() + pd.Timedelta(days=90))
+    bt = forecast._at_lead(forecast.walk_forward("seasonal_blend", daily["Net Sales"], 119, windows=4), 90, 119)
+    lead = (bt.errors.index - pd.DatetimeIndex(bt.errors["origin"])).days
+    assert far.range_tested and lead.min() >= 90 and lead.max() <= 119
+    assert far.rel_sd == pytest.approx(bt.rel_sd) and far.mape == pytest.approx(bt.mape)
+    # too little history to test that far ahead: the next-days range, flagged as untested
+    short = forecast.sales_forecast(daily.iloc[-400:], 30, "seasonal_blend", start=daily.index.max() + pd.Timedelta(days=90))
+    assert not short.range_tested and (short.high > short.sales).all()
+
+
+@pytest.mark.parametrize("reach, level", [(30, "ok"), (90, "ok"), (91, "warn"), (365, "warn"), (366, "far")])
+def test_staleness(reach, level):
+    last = pd.Timestamp("2026-08-31")
+    end = last + pd.Timedelta(days=reach)
+    s = forecast.staleness(last, end - pd.Timedelta(days=6), end)
+    assert s.level == level and s.reach_days == reach and s.gap_days == max(reach - 7, 0)
+
+
+def test_staffing_and_prep_follow_the_start_date(dataset):
+    daily = dataset["daily"]
+    last = daily.index.max()
+    later = last + pd.Timedelta(days=60)
+    assert forecast.prep_list(dataset["items"], last, n=3, start=later) != forecast.prep_list(dataset["items"], last, n=3)
+    grid = forecast.staffing_grid(dataset["tx"], daily["Transactions"], last, start=later)
+    assert grid.values.sum() > 0

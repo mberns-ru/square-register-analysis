@@ -355,17 +355,28 @@ class ForecastPoint(BaseModel):
 
 class ForecastOut(BaseModel):
     model: str
-    origin: date
+    origin: date                       # last day learned from
+    start: date | None = None          # first forecast day
     train_start: date | None = None
+    data_ends: date | None = None      # last day of data
+    days_past_data: int | None = None  # how far the forecast's last day is past the last day of data
+    staleness: str | None = None       # ok | warn | far (see services.forecast.staleness)
+    range_tested: bool = True
     mape: float | None
     actual_mape: float | None = None
     points: list[ForecastPoint]
 
     @classmethod
-    def from_forecast(cls, fc) -> "ForecastOut":
+    def from_forecast(cls, fc, data_ends=None) -> "ForecastOut":
+        from services.forecast import staleness
         actual = fc.actual if fc.actual is not None else fc.sales * float("nan")
+        stale = staleness(data_ends, fc.sales.index[0], fc.sales.index[-1]) if data_ends is not None else None
         return cls(model=fc.model, origin=fc.origin.date(), mape=_clean(float(fc.mape)),
+                   start=fc.sales.index[0].date(),
                    train_start=fc.train_start.date() if fc.train_start is not None else None,
+                   data_ends=stale.last_data.date() if stale else None,
+                   days_past_data=stale.reach_days if stale else None, staleness=stale.level if stale else None,
+                   range_tested=fc.range_tested,
                    actual_mape=_clean(float(fc.actual_mape)),
                    points=[ForecastPoint(day=d.date(), sales=fc.sales[d], low=fc.low[d], high=fc.high[d],
                                          last_year=_clean(float(fc.last_year[d])), transactions=fc.transactions[d],

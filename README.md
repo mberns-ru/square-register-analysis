@@ -30,7 +30,7 @@ Square's own exports directly means the owner has one source and no setup.
 | **Items** | Every item with units, sales and estimated margin. Flags items that sell well but earn little. Cost % per category is editable |
 | **Expenses** | AI-assisted capture: describe a purchase (*"6 gallons of milk and two bags of flour, about $140"*) or attach a receipt. Databased drafts the line items, reuses prices from past invoices and flags gaps. Nothing posts until you confirm. Each cost is tagged Estimated, Confirmed or Document-backed |
 | **Refunds** | Amount, count and refund rate; reasons; when refunds happen; each refund linked to its original payment |
-| **Forecast** | Next 14–90 days of net sales with a backtested error band, expected transactions by weekday and daypart for staffing, and an item prep list |
+| **Forecast** | 1 week to 90 days of net sales from any start date (today by default), learned from all your data, with a backtested error band; a warning when the forecast reaches far past your latest upload; expected transactions by weekday and daypart for staffing, and an item prep list |
 | **Seasonality** | Year-over-year monthly sales, a seasonal index, a weekday × hour heatmap and the daypart mix by month |
 | **AI analyst** | A full-width, collapsible panel at the top of every page. Ask questions in plain language; answers use only approved metric functions, and every answer shows the calls it made and the date range |
 | **Reports** | Monthly profit and loss, CSV exports, a printable monthly report, and a data-quality summary |

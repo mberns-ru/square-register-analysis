@@ -44,15 +44,14 @@ def mark_gaps(s: pd.Series, min_days: int = GAP_DAYS) -> pd.Series:
 
 
 def history(s: pd.Series, origin: pd.Timestamp) -> pd.Series:
-    """The part of a daily series a forecaster may use: everything up to and including origin, after the last
-    stretch of missing data (mark_gaps), rounded to cents.
+    """The part of a daily series a forecaster may use: every day up to and including origin, except stretches of
+    missing data (mark_gaps), rounded to cents. Days before a missing stretch are kept: models learn from all the
+    data there is, and a month that was never uploaded is simply left out rather than read as a month of $0.
     Rounding removes floating-point noise (~1e-12) from summing in a different order, which iterative fits such as
     Holt-Winters would otherwise amplify: the same data then gives the same forecast from CSVs or the database."""
     h = s[s.index <= origin]
     missing = mark_gaps(h).isna() & h.notna()
-    if missing.any():
-        h = h[h.index > missing[missing].index.max()]
-    return h.round(2)
+    return h[~missing].round(2)
 
 
 def future_index(origin: pd.Timestamp, horizon: int) -> pd.DatetimeIndex:

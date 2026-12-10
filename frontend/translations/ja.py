@@ -121,9 +121,7 @@ STRINGS: dict[str, str] = {
     "Busiest expected day": "最も混雑が予想される日",
     "Last stretch: forecast vs sold": "直近期間：予測と実売上",
     "Daily net sales forecast": "日別純売上の予測",
-    "Next week: expected transactions": "来週の予想取引数",
     "By weekday and daypart, for staffing and prep": "曜日と時間帯別（シフトと仕込み用）",
-    "Prep list: expected units next 7 days": "仕込みリスト：今後 7 日間の予想数量",
     "Upload item exports for an item-level prep list.": "商品別の仕込みリストには商品エクスポートをアップロードしてください。",
     # seasonality
     "Patterns by month, weekday and hour": "月・曜日・時間帯別の傾向",
@@ -324,4 +322,12 @@ STRINGS: dict[str, str] = {
     'How the forecast is made. The models are described at the bottom of the page.': '予測の作り方。モデルの説明はページ下部にあります。',
     'Listed from most to least accurate on your recent sales': '最近の売上での精度が高い順',
     'The forecasting models': '予測モデル',
+    # Forecast: start date and data-age warnings
+    'Start date': '開始日',
+    'The first day to forecast. Starts today unless you pick another day; a day inside your data is forecast from the sales before it, so you can compare with what sold.': '予測の初日。ほかの日を選ばない限り今日から始まります。データ内の日を選ぶと、その前の売上から予測するので、実際の売上と比べられます。',
+    'First week: expected transactions': '最初の週の予想取引数',
+    'Prep list: expected units, first 7 days': '仕込みリスト：最初の 7 日間の予想数量',
+    "This forecast reaches {days} days past your latest data ({date}), more than a year. Your sales from the same days last year aren't in your data either, so treat it as a rough guide and upload your newer Square exports.": 'この予測は最新データ（{date}）から {days} 日先まで、1 年以上先に及びます。昨年の同じ日の売上もデータにないため、大まかな目安として扱い、新しい Square エクスポートをアップロードしてください。',
+    'This forecast reaches {days} days past your latest data ({date}). Forecasts get less reliable the further they go past your data: upload your newer Square exports for a better one.': 'この予測は最新データ（{date}）から {days} 日先まで及びます。データから離れるほど予測の信頼性は下がります。より良い予測のために新しい Square エクスポートをアップロードしてください。',
+    "The likely range couldn't be tested this far past your data, so it is probably too narrow.": 'データからこれほど先の予想範囲は検証できないため、範囲が狭すぎる可能性があります。',
 }

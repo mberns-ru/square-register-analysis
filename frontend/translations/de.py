@@ -124,9 +124,7 @@ STRINGS: dict[str, str] = {
     "Busiest expected day": "Voraussichtlich stärkster Tag",
     "Last stretch: forecast vs sold": "Letzter Zeitraum: Prognose vs. Umsatz",
     "Daily net sales forecast": "Prognose des täglichen Nettoumsatzes",
-    "Next week: expected transactions": "Nächste Woche: erwartete Transaktionen",
     "By weekday and daypart, for staffing and prep": "Nach Wochentag und Tageszeit, für Personal und Vorbereitung",
-    "Prep list: expected units next 7 days": "Vorbereitungsliste: erwartete Einheiten in den nächsten 7 Tagen",
     "Upload item exports for an item-level prep list.":
         "Laden Sie Artikelexporte hoch, um eine Vorbereitungsliste pro Artikel zu erhalten.",
     # seasonality
@@ -329,4 +327,12 @@ STRINGS: dict[str, str] = {
     'How the forecast is made. The models are described at the bottom of the page.': 'So entsteht die Prognose. Die Modelle sind unten auf der Seite beschrieben.',
     'Listed from most to least accurate on your recent sales': 'Vom genauesten zum ungenauesten bei deinen letzten Umsätzen',
     'The forecasting models': 'Die Prognosemodelle',
+    # Forecast: start date and data-age warnings
+    'Start date': 'Startdatum',
+    'The first day to forecast. Starts today unless you pick another day; a day inside your data is forecast from the sales before it, so you can compare with what sold.': 'Der erste Tag der Prognose. Beginnt heute, sofern Sie keinen anderen Tag wählen; ein Tag innerhalb Ihrer Daten wird aus den Umsätzen davor prognostiziert, damit Sie mit dem tatsächlich Verkauften vergleichen können.',
+    'First week: expected transactions': 'Erste Woche: erwartete Transaktionen',
+    'Prep list: expected units, first 7 days': 'Vorbereitungsliste: erwartete Einheiten, erste 7 Tage',
+    "This forecast reaches {days} days past your latest data ({date}), more than a year. Your sales from the same days last year aren't in your data either, so treat it as a rough guide and upload your newer Square exports.": 'Diese Prognose reicht {days} Tage über Ihre neuesten Daten ({date}) hinaus, mehr als ein Jahr. Ihre Umsätze an denselben Tagen im Vorjahr sind ebenfalls nicht in Ihren Daten; nutzen Sie sie nur als grobe Orientierung und laden Sie Ihre neueren Square-Exporte hoch.',
+    'This forecast reaches {days} days past your latest data ({date}). Forecasts get less reliable the further they go past your data: upload your newer Square exports for a better one.': 'Diese Prognose reicht {days} Tage über Ihre neuesten Daten ({date}) hinaus. Je weiter eine Prognose über Ihre Daten hinausgeht, desto unzuverlässiger wird sie: Laden Sie Ihre neueren Square-Exporte hoch, um eine bessere zu erhalten.',
+    "The likely range couldn't be tested this far past your data, so it is probably too narrow.": 'Der wahrscheinliche Bereich konnte so weit über Ihre Daten hinaus nicht getestet werden und ist daher vermutlich zu schmal.',
 }

@@ -120,9 +120,7 @@ STRINGS: dict[str, str] = {
     "Busiest expected day": "가장 바쁠 것으로 예상되는 날",
     "Last stretch: forecast vs sold": "최근 기간: 예측 대비 판매",
     "Daily net sales forecast": "일별 순매출 예측",
-    "Next week: expected transactions": "다음 주 예상 거래 수",
     "By weekday and daypart, for staffing and prep": "요일 및 시간대별, 인력 배치와 준비용",
-    "Prep list: expected units next 7 days": "준비 목록: 향후 7일 예상 수량",
     "Upload item exports for an item-level prep list.": "상품별 준비 목록을 보려면 상품 내보내기 파일을 업로드하세요.",
     # seasonality
     "Patterns by month, weekday and hour": "월, 요일, 시간대별 패턴",
@@ -321,4 +319,12 @@ STRINGS: dict[str, str] = {
     'How the forecast is made. The models are described at the bottom of the page.': '예측 방법입니다. 모델 설명은 페이지 아래쪽에 있습니다.',
     'Listed from most to least accurate on your recent sales': '최근 매출 기준 정확도가 높은 순',
     'The forecasting models': '예측 모델',
+    # Forecast: start date and data-age warnings
+    'Start date': '시작 날짜',
+    'The first day to forecast. Starts today unless you pick another day; a day inside your data is forecast from the sales before it, so you can compare with what sold.': '예측의 첫날입니다. 다른 날을 고르지 않으면 오늘부터 시작합니다. 데이터 기간 안의 날을 고르면 그 이전 매출로 예측하므로 실제 판매와 비교할 수 있습니다.',
+    'First week: expected transactions': '첫 주 예상 거래 수',
+    'Prep list: expected units, first 7 days': '준비 목록: 첫 7일 예상 수량',
+    "This forecast reaches {days} days past your latest data ({date}), more than a year. Your sales from the same days last year aren't in your data either, so treat it as a rough guide and upload your newer Square exports.": '이 예측은 최신 데이터({date})보다 {days}일 뒤까지, 1년 넘게 이어집니다. 작년 같은 날의 매출도 데이터에 없으므로 대략적인 참고로만 보고, 최신 Square 내보내기 파일을 업로드하세요.',
+    'This forecast reaches {days} days past your latest data ({date}). Forecasts get less reliable the further they go past your data: upload your newer Square exports for a better one.': '이 예측은 최신 데이터({date})보다 {days}일 뒤까지 이어집니다. 예측은 데이터에서 멀어질수록 덜 정확해집니다. 더 나은 예측을 위해 최신 Square 내보내기 파일을 업로드하세요.',
+    "The likely range couldn't be tested this far past your data, so it is probably too narrow.": '데이터에서 이렇게 먼 기간의 예상 범위는 검증할 수 없어 실제보다 좁을 수 있습니다.',
 }

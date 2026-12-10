@@ -115,14 +115,19 @@ def test_robust_detector_handles_flat_and_closed_days():
 
 
 def test_months_never_uploaded_are_missing_not_zero_sales(sales):
-    """A long run of zero days (months never uploaded) mustn't drag a forecast down: every model forecasts about
-    the same as with the gap's history removed altogether."""
+    """A long run of zero days (months never uploaded) mustn't drag a forecast down: every model forecasts exactly
+    as if those days weren't in the series at all, and still learns from the history before them."""
+    from services.ml.base import history
     origin = sales.index.max()
+    gap = (sales.index > origin - pd.Timedelta(days=400)) & (sales.index <= origin - pd.Timedelta(days=60))
     gapped = sales.copy()
-    gapped[(gapped.index > origin - pd.Timedelta(days=400)) & (gapped.index <= origin - pd.Timedelta(days=60))] = 0
+    gapped[gap] = 0
     assert mark_gaps(gapped).isna().sum() == 340 and mark_gaps(sales).notna().all()
+    # all the data around the gap is learned from: nothing before it is thrown away
+    assert history(gapped, origin).index.equals(sales.index[~gap])
     recent = sales[sales.index > origin - pd.Timedelta(days=60)]
     for name in NAMES:
         f = get_forecaster(name).forecast(gapped, origin, 28)
-        assert f.mean() == pytest.approx(get_forecaster(name).forecast(recent, origin, 28).mean(), rel=0.15), name
+        without = get_forecaster(name).forecast(sales[~gap], origin, 28)
+        pd.testing.assert_series_equal(f, without, rtol=1e-6, obj=name)
         assert f.mean() > 0.5 * recent.mean(), name

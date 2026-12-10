@@ -1,15 +1,15 @@
 {
  "markdown": [
   "<div class=\"page-h\"><h1>Forecast</h1><span class=\"sub\">Demand forecast for prep and staffing</span></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Forecast net sales, next 30 days\">Forecast net sales, next 30 days</div><div class=\"num\">$10,635</div><div class=\"dlt pos\" title=\"+4.7% vs same days last year\">+4.7% vs same days last year</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Forecast net sales, Sep 1–Sep 30, 2026\">Forecast net sales, Sep 1–Sep 30, 2026</div><div class=\"num\">$10,635</div><div class=\"dlt pos\" title=\"+4.7% vs same days last year\">+4.7% vs same days last year</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Expected transactions\">Expected transactions</div><div class=\"num\">1,325</div><div class=\"dlt \" title=\"~44 per day\">~44 per day</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Busiest expected day\">Busiest expected day</div><div class=\"num\">Sat, Sep 19</div><div class=\"dlt \" title=\"$546\">$546</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Last stretch: forecast vs sold\">Last stretch: forecast vs sold</div><div class=\"num\">21%</div><div class=\"dlt \" title=\"average daily miss of the forecast made 30 days ago\">average daily miss of the forecast made 30 days ago</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Last stretch: forecast vs sold\">Last stretch: forecast vs sold</div><div class=\"num\">21%</div><div class=\"dlt \" title=\"average daily miss of the forecast made 30 days before your data ends\">average daily miss of the forecast made 30 days before your data ends</div></div>",
   "",
-  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">Seasonal blend</span></p><p class=\"card-sub\">From Sep 1, 2026. Learns from all your sales so far. The line is a 7-day average; the shaded band is where 8 in 10 weeks land.</p>",
-  "<p class=\"card-title\">Next week: expected transactions</p><p class=\"card-sub\">By weekday and daypart, for staffing and prep</p>",
-  "<p class=\"card-title\">Prep list: expected units next 7 days</p><p class=\"card-sub\">Top items · Seasonal blend model</p>",
-  "<div class=\"pbar\"><div class=\"row\"><span>Latte</span><span>~54</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Drip Coffee</span><span>~42</span></div><div class=\"track\"><div class=\"fill\" style=\"width:79.4%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Americano</span><span>~37</span></div><div class=\"track\"><div class=\"fill\" style=\"width:69.2%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Croissant</span><span>~34</span></div><div class=\"track\"><div class=\"fill\" style=\"width:62.6%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Cold Brew</span><span>~26</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.5%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Chai Latte</span><span>~23</span></div><div class=\"track\"><div class=\"fill\" style=\"width:43.0%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Breakfast Sandwich</span><span>~24</span></div><div class=\"track\"><div class=\"fill\" style=\"width:44.9%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Blueberry Muffin</span><span>~22</span></div><div class=\"track\"><div class=\"fill\" style=\"width:40.2%;background:#ADADEA\"></div></div></div>",
+  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">Seasonal blend</span></p><p class=\"card-sub\">From Sep 1, 2026. Learns from all your sales, through Aug 31, 2026. The line is a 7-day average; the shaded band is where 8 in 10 weeks land.</p>",
+  "<p class=\"card-title\">First week: expected transactions</p><p class=\"card-sub\">By weekday and daypart, for staffing and prep · Sep 1–Sep 7</p>",
+  "<p class=\"card-title\">Prep list: expected units, first 7 days</p><p class=\"card-sub\">Top items · Seasonal blend model · Sep 1–Sep 7</p>",
+  "<div class=\"pbar\"><div class=\"row\"><span>Latte</span><span>~71</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Drip Coffee</span><span>~49</span></div><div class=\"track\"><div class=\"fill\" style=\"width:68.6%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Americano</span><span>~56</span></div><div class=\"track\"><div class=\"fill\" style=\"width:78.8%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Croissant</span><span>~54</span></div><div class=\"track\"><div class=\"fill\" style=\"width:76.4%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Cold Brew</span><span>~40</span></div><div class=\"track\"><div class=\"fill\" style=\"width:56.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Chai Latte</span><span>~35</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.6%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Breakfast Sandwich</span><span>~35</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.3%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Blueberry Muffin</span><span>~33</span></div><div class=\"track\"><div class=\"fill\" style=\"width:46.6%;background:#ADADEA\"></div></div></div>",
   "<p class=\"card-title\">The forecasting models</p><p class=\"card-sub\">Listed from most to least accurate on your recent sales</p>"
  ],
  "captions": [
@@ -45,7 +45,7 @@
  ],
  "charts": [
   {
-   "sha": "4c560e342b88a0ed",
+   "sha": "9ceab526d3b9f84d",
    "traces": [
     {
      "type": "bar",
@@ -64,7 +64,7 @@
     },
     {
      "type": "scatter",
-     "name": "Forecast made 30 days ago",
+     "name": "Forecast made on Aug 1",
      "n": 30
     },
     {
