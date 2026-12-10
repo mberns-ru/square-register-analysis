@@ -132,7 +132,7 @@ def test_files_loaded_on_the_data_page_feed_the_app(point_app_at, tmp_path, data
     assert not any("Welcome to Databased" in m.value for m in at.markdown)
 
 
-def test_data_page_shows_months_and_quality(point_app_at, tmp_path, data_dir):
+def test_data_page_shows_the_data_first(point_app_at, tmp_path, data_dir):
     from services.ingestion import load_dataset, local_sources
     import services.ingestion as ingestion
     point_app_at(data_dir)
@@ -142,6 +142,9 @@ def test_data_page_shows_months_and_quality(point_app_at, tmp_path, data_dir):
     at.session_state._ds = ds
     at.run()
     _no_exceptions(at)
-    titles = " ".join(m.value for m in at.markdown)
-    assert "Months loaded" in titles and "Data quality" in titles and ingestion.DATA_DIR == tmp_path
-    assert len(at.dataframe) == 3  # months grid + one quality table per kind
+    html = " ".join(m.value for m in at.markdown)
+    assert ingestion.DATA_DIR == tmp_path
+    assert html.index("Months loaded") < html.index("Add data")  # what's loaded comes before adding more
+    assert html.count('class="cov both"') >= 20 and "Data quality" not in html
+    assert not at.dataframe  # the review table only appears once files are picked
+    assert len(at.get("file_uploader")) == 2

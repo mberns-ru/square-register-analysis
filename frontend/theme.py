@@ -175,6 +175,16 @@ div.st-key-sb_account [data-testid="stMarkdownContainer"]:has(.sb-who) {{ margin
 div.st-key-card_auth {{ padding: 30px 32px 24px 32px; min-height: 560px; }}
 div.st-key-card_auth .stTextInput label p, div.st-key-card_firstbiz .stTextInput label p {{ font-size: .8rem; color: {MUTED}; }}
 .stButton > button[kind="tertiary"] {{ background: transparent !important; color: {INDIGO} !important; padding: 0; }}
+/* Data page: month coverage calendar */
+table.cov-grid {{ border-collapse: separate; border-spacing: 5px; margin: 4px 0 2px -5px; }}
+table.cov-grid th {{ font-size: .72rem; color: {MUTED}; font-weight: 500; text-align: center; padding: 0; }}
+table.cov-grid th.yr {{ text-align: right; padding-right: 8px; color: {INK}; font-weight: 600; font-size: .8rem; }}
+table.cov-grid td {{ padding: 0; border: none; }}
+.cov {{ display: inline-block; width: 26px; height: 26px; border-radius: 7px; vertical-align: middle; }}
+.cov.both {{ background: {INDIGO}; }} .cov.tx {{ background: {ORANGE}; }} .cov.items {{ background: {LAVENDER}; }}
+.cov.none {{ background: {TINT}; border: 1px dashed {LINE}; }}
+.cov-legend {{ display: flex; flex-wrap: wrap; gap: 16px; font-size: .74rem; color: {MUTED}; margin-top: 8px; }}
+.cov-legend i {{ width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; display: inline-block; vertical-align: -1px; }}
 /* Placeholder bars while data loads */
 .skeleton {{ height: 180px; border-radius: 14px; margin: 8px 0;
             background: linear-gradient(90deg, {TINT} 25%, {CARD} 50%, {TINT} 75%); background-size: 200% 100%;
