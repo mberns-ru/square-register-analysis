@@ -74,40 +74,49 @@ def _open_page(r: Route, dmin, dmax) -> None:
     st.session_state.analyst_goto = r.page
 
 
-def _next_steps(a: Answer, i: int, dmin, dmax) -> None:
-    """Under a reply: open its full data here, or the dashboard page that charts it, on the same dates."""
+def _csv(a: Answer) -> bytes:
+    """Every table behind a reply, one after another (each under its title), as one CSV."""
+    parts = []
+    for title, df in a.tables:
+        parts.append(f"{title}\n".encode() + to_csv_bytes(_for_display(df)))
+    return b"\n".join(parts)
+
+
+def _actions(a: Answer, i: int, dmin, dmax) -> None:
+    """A row of small buttons at the end of a reply: pin, show the data, download it, open the page that charts it."""
     shown = i in st.session_state.analyst_data_open
     goto = routes(a.calls)
     if not (a.tables or a.calls or goto):
         return
-    if a.tables or a.bars:
-        _pin_menu(a, i, goto)
-    st.button(t("Hide the data") if shown else t("See the data") + (f" ({len(a.tables)})" if a.tables else ""),
-              key=f"chat_data_{i}", type="secondary", width="stretch",
-              icon=":material/expand_less:" if shown else ":material/table:", on_click=_toggle_data, args=(i,))
-    for r in goto:
-        st.button(f"{t('Open')} {t('Dashboard') if r.page == 'Overview' else t(r.page)}", key=f"chat_go_{i}_{r.page}", type="secondary", width="stretch",
-                  icon=":material/insert_chart:", on_click=_open_page, args=(r, dmin, dmax),
-                  help=f"{fmt_date(r.start, '%b %-d, %Y')} – {fmt_date(r.end, '%b %-d, %Y')} (opens it on these dates)")
+    with st.container(horizontal=True, gap="small", key=f"answer_actions_{i}"):
+        if a.tables or a.bars:
+            _pin_menu(a, i, goto)
+        st.button("", key=f"chat_data_{i}", type="secondary",
+                  icon=":material/expand_less:" if shown else ":material/table:", on_click=_toggle_data, args=(i,),
+                  help=t("Hide the data") if shown else t("See the data"))
+        if a.tables:
+            st.download_button("", _csv(a), f"analyst_answer_{i + 1}.csv", "text/csv", key=f"chat_dl_{i}",
+                               icon=":material/download:", help=t("Download the data (CSV)"), type="secondary")
+        for r in goto:
+            st.button(t("Dashboard") if r.page == "Overview" else t(r.page), key=f"chat_go_{i}_{r.page}",
+                      type="secondary", icon=":material/open_in_new:", on_click=_open_page, args=(r, dmin, dmax),
+                      help=f"{t('Open')} · {fmt_date(r.start, '%b %-d, %Y')} – {fmt_date(r.end, '%b %-d, %Y')}")
     if shown:
         _numbers(a)
 
 
 def _render_exchange(q: str, a: Answer, i: int, dmin, dmax) -> None:
-    """One turn of the conversation: the owner's message on the right, the analyst's reply on the left."""
+    """One turn of the conversation: the owner's message on the right, the analyst's reply on the left, with a
+    chart of its numbers and a row of small actions at the end."""
+    from frontend import answer_charts
     st.markdown(f'<div class="chat-you"><span class="bubble-q">{T.esc(q)}</span></div>', unsafe_allow_html=True)
     with st.chat_message("assistant", avatar=":material/auto_awesome:"):
         st.markdown(a.text.replace("$", "\\$"))
         if a.bars:
-            fig = go.Figure(go.Bar(x=[k for k, _ in a.bars], y=[v for _, v in a.bars],
-                                   marker=dict(color=[T.INDIGO if v >= 0 else T.ORANGE for _, v in a.bars],
-                                               cornerradius=5),
-                                   text=[f"{v:+.1f}%" for _, v in a.bars], textposition="outside",
-                                   hovertemplate="%{x}: %{y:+.1f}%<extra></extra>"))
-            ymax = max(abs(v) for _, v in a.bars) * 1.3 or 1
-            fig.update_yaxes(ticksuffix="%", zeroline=True, zerolinecolor=T.LINE, range=[-ymax, ymax])
-            T.chart(fig, 220, key=f"ans_bars_{i}", bg=T.TINT)
-        _next_steps(a, i, dmin, dmax)
+            T.chart(answer_charts.bars_figure(a.bars), 220, key=f"ans_bars_{i}", bg=T.TINT)
+        elif (fig := answer_charts.figure_for(a.tables)) is not None:
+            T.chart(fig, answer_charts.chart_height(a.tables), key=f"ans_chart_{i}", bg=T.TINT)
+        _actions(a, i, dmin, dmax)
 
 
 def _guardrails() -> None:
@@ -134,7 +143,7 @@ def _pin_menu(a: Answer, i: int, goto: list[Route]) -> None:
     q = st.session_state.analyst_log[i][1]
     available = st.session_state.get("_pages", {})
     targets = ["Overview"] + [r.page for r in goto if r.page != "Overview"]
-    with st.popover(t("Pin"), icon=":material/push_pin:", width="stretch"):
+    with st.popover("", icon=":material/push_pin:", help=t("Pin to a page")):
         for page in targets:
             if page not in available:
                 continue

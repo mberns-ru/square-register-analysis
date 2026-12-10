@@ -282,7 +282,6 @@ STRINGS: dict[str, str] = {
     'Focus mode: pick what to work with, then ask': '专注模式：选择要分析的内容，然后提问',
     'Guides the AI model and the suggested questions': '引导 AI 模型和推荐问题',
     'No business yet': '尚无商家',
-    'Pin': '固定',
     'Pin to': '固定到',
     'Pinned': '已固定',
     'Pinned from the AI Analyst': '从 AI 分析师固定',
@@ -319,4 +318,6 @@ STRINGS: dict[str, str] = {
     'Tested on your data': '用你的数据测试',
     'Typical daily miss': '典型日误差',
     'You': '你',
+    'Pin to a page': '固定到页面',
+    'Download the data (CSV)': '下载数据（CSV）',
 }

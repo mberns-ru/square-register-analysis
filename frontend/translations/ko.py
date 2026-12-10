@@ -286,7 +286,6 @@ STRINGS: dict[str, str] = {
     'Focus mode: pick what to work with, then ask': '집중 모드: 다룰 항목을 고른 뒤 질문하세요',
     'Guides the AI model and the suggested questions': 'AI 모델과 추천 질문의 방향을 정합니다',
     'No business yet': '아직 사업장이 없습니다',
-    'Pin': '고정',
     'Pin to': '다음에 고정',
     'Pinned': '고정됨',
     'Pinned from the AI Analyst': 'AI 분석가에서 고정',
@@ -323,4 +322,6 @@ STRINGS: dict[str, str] = {
     'Tested on your data': '내 데이터로 검증',
     'Typical daily miss': '일반적인 하루 오차',
     'You': '나',
+    'Pin to a page': '페이지에 고정',
+    'Download the data (CSV)': '데이터 다운로드(CSV)',
 }

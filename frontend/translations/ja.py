@@ -289,7 +289,6 @@ STRINGS: dict[str, str] = {
     'Focus mode: pick what to work with, then ask': 'フォーカスモード：扱う内容を選んで質問',
     'Guides the AI model and the suggested questions': 'AIモデルと質問の候補を方向付けます',
     'No business yet': 'まだビジネスがありません',
-    'Pin': 'ピン留め',
     'Pin to': 'ピン留め先',
     'Pinned': 'ピン留め済み',
     'Pinned from the AI Analyst': 'AIアナリストからピン留め',
@@ -326,4 +325,6 @@ STRINGS: dict[str, str] = {
     'Tested on your data': 'あなたのデータで検証',
     'Typical daily miss': '1日の典型的な誤差',
     'You': 'あなた',
+    'Pin to a page': 'ページにピン留め',
+    'Download the data (CSV)': 'データをダウンロード（CSV）',
 }

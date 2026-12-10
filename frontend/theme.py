@@ -281,6 +281,13 @@ div.st-key-analyst_thread .stButton button {{ background: #fff !important; color
                                              border-radius: 999px; font-weight: 500; }}
 div.st-key-analyst_thread .stButton button:hover {{ border-color: {INDIGO} !important; }}
 div.st-key-analyst_thread .stButton button * {{ color: {INDIGO} !important; }}
+/* The small action buttons at the end of a reply (pin, data, download, open page) */
+div[class*="st-key-answer_actions_"] {{ margin-top: 6px; }}
+div[class*="st-key-answer_actions_"] button {{ min-height: 32px !important; padding: 2px 10px !important;
+  border-radius: 999px !important; background: #fff !important; border: 1px solid {LINE} !important;
+  font-size: .8rem !important; }}
+div[class*="st-key-answer_actions_"] button * {{ color: {INDIGO} !important; }}
+div[class*="st-key-answer_actions_"] button:hover {{ border-color: {INDIGO} !important; }}
 .bubble-q {{ background: {INDIGO}; color: #fff; padding: 10px 14px; border-radius: 16px 16px 4px 16px; display: inline-block; max-width: 85%; font-size: .9rem; }}
 .bubble-a {{ background: {TINT}; color: {INK}; padding: 12px 16px; border-radius: 16px 16px 16px 4px; font-size: .9rem; }}
 .trace {{ font-size: .72rem; color: {MUTED}; border-top: 1px dashed {LINE}; margin-top: 10px; padding-top: 8px; font-family: ui-monospace, Menlo, monospace !important; }}

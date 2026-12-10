@@ -11,7 +11,6 @@ import uuid
 from datetime import datetime
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 from frontend import session
@@ -110,14 +109,11 @@ def render(page: str) -> None:
             if p.get("removable", True):
                 h2.button("", key=f"unpin_{p['id']}", icon=":material/close:", type="tertiary", help=t("Remove"),
                           on_click=_unpin, args=(p["id"],))
+            from frontend import answer_charts
             if p["bars"]:
-                fig = go.Figure(go.Bar(x=[k for k, _ in p["bars"]], y=[v for _, v in p["bars"]],
-                                       marker=dict(color=[T.INDIGO if v >= 0 else T.ORANGE for _, v in p["bars"]],
-                                                   cornerradius=5),
-                                       text=[f"{v:+.1f}%" for _, v in p["bars"]], textposition="outside"))
-                ymax = max(abs(v) for _, v in p["bars"]) * 1.3 or 1
-                fig.update_yaxes(ticksuffix="%", range=[-ymax, ymax])
-                T.chart(fig, 220, key=f"pin_chart_{p['id']}")
+                T.chart(answer_charts.bars_figure(p["bars"]), 220, key=f"pin_chart_{p['id']}")
+            elif (fig := answer_charts.figure_for(p["tables"])) is not None:
+                T.chart(fig, answer_charts.chart_height(p["tables"]), key=f"pin_chart_{p['id']}")
             for title, df in p["tables"][:2]:
                 st.caption(title)
                 st.dataframe(_rounded(df), hide_index=True, width="stretch", height=min(38 + 35 * len(df), 280))

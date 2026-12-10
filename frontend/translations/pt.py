@@ -294,7 +294,6 @@ STRINGS: dict[str, str] = {
     'Focus mode: pick what to work with, then ask': 'Modo foco: escolha com o que trabalhar e pergunte',
     'Guides the AI model and the suggested questions': 'Orienta o modelo de IA e as perguntas sugeridas',
     'No business yet': 'Ainda sem negócio',
-    'Pin': 'Fixar',
     'Pin to': 'Fixar em',
     'Pinned': 'Fixado',
     'Pinned from the AI Analyst': 'Fixado pelo Analista de IA',
@@ -331,4 +330,6 @@ STRINGS: dict[str, str] = {
     'Tested on your data': 'Testado com seus dados',
     'Typical daily miss': 'Erro diário típico',
     'You': 'Você',
+    'Pin to a page': 'Fixar em uma página',
+    'Download the data (CSV)': 'Baixar os dados (CSV)',
 }
