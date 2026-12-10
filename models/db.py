@@ -78,83 +78,35 @@ PAGE_SIZE = 1000   # Supabase's default max rows per request
 PARALLEL_PAGES = 4  # pages requested at once (Supabase serves only a few queries at a time)
 
 
-def _quote(v) -> str:
-    """A value inside a PostgREST or=(...) filter: double-quoted so commas, dots and colons are taken literally."""
-    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def _after(q, order: list[str], row: dict):
-    """Rows after `row` in `order` (keyset paging): (a, b) > (row.a, row.b). The plain `a >= row.a` lets the index
-    start there instead of reading every earlier row, which is what made OFFSET paging slow on big tables."""
-    first = order[0]
-    if len(order) == 1:
-        return q.gt(first, row[first])
-    terms = []
-    for i, col in enumerate(order):
-        eqs = [f"{c}.eq.{_quote(row[c])}" for c in order[:i]]
-        gt = f"{col}.gt.{_quote(row[col])}"
-        terms.append(f"and({','.join(eqs + [gt])})" if eqs else gt)
-    return q.gte(first, row[first]).or_(",".join(terms))
-
-
-def _split(lo, hi, n: int) -> list | None:
-    """n-1 cut points evenly between lo and hi (numbers or ISO dates/times), or None when they can't be split."""
-    from datetime import datetime
-
-    if isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and not isinstance(lo, bool):
-        cuts = [lo + (hi - lo) * k / n for k in range(1, n)]
-        return [int(c) if isinstance(lo, int) and isinstance(hi, int) else c for c in cuts]
-    try:
-        a, b = datetime.fromisoformat(str(lo)), datetime.fromisoformat(str(hi))
-        return [(a + (b - a) * k / n).isoformat() for k in range(1, n)]
-    except (TypeError, ValueError):
-        return None
-
-
 def fetch_all(query, order: list[str], page_size: int = PAGE_SIZE, parallel: int = PARALLEL_PAGES) -> list[dict]:
-    """Every row of a query, in `order`. `query` is a zero-argument function returning a fresh select builder
-    (builders can't be reused). The `order` columns must be selected, never null, and unique together.
-
-    Pages use keyset paging (rows after the last one seen), so each page costs the same however deep it is; OFFSET
-    paging made the database skip every earlier row, and deep pages took 10-20 s each. Big results are split into
-    `parallel` ranges of the first order column, each paged on its own thread, and joined back in order."""
+    """Every row of a query, page by page. `query` is a zero-argument function returning a fresh select builder
+    (builders can't be reused); `order` makes paging stable. Pages are requested `parallel` at a time and put back
+    in order; fetching stops at the first page that isn't full."""
     from concurrent.futures import ThreadPoolExecutor
 
-    def ordered(q, desc: bool = False):
+    def page(i: int) -> list[dict]:
+        q = query()
         for col in order:
-            q = q.order(col, desc=desc)
-        return q
+            q = q.order(col)
+        return q.range(i * page_size, (i + 1) * page_size - 1).execute().data or []
 
-    def run(cursor: dict, lower=None, upper=None) -> list[dict]:
-        """Pages after `cursor` with the first order column in [lower, upper)."""
-        out = []
-        while True:
-            q = _after(query(), order, cursor)
-            if lower is not None:
-                q = q.gte(order[0], lower)
-            if upper is not None:
-                q = q.lt(order[0], upper)
-            page = ordered(q).limit(page_size).execute().data or []
-            out.extend(page)
-            if len(page) < page_size:
-                return out
-            cursor = page[-1]
-
-    first = ordered(query()).limit(page_size).execute().data or []  # most queries fit in one page
-    if len(first) < page_size:
-        return list(first)
-    cuts = None
-    if parallel > 1:
-        last = ordered(query(), desc=True).limit(1).execute().data or []
-        if last:
-            cuts = _split(first[-1][order[0]], last[0][order[0]], parallel)
-    if not cuts:
-        return list(first) + run(first[-1])
-    bounds = [None, *cuts, None]
+    first = page(0)  # most queries fit in one page: no threads needed
+    if len(first) < page_size or parallel <= 1:
+        rows, i = list(first), 1
+        while len(first) == page_size and parallel <= 1:
+            first = page(i)
+            rows.extend(first)
+            i += 1
+        return rows
+    rows, start = list(first), 1
     with ThreadPoolExecutor(max_workers=parallel) as pool:
-        parts = list(pool.map(lambda k: run(first[-1], bounds[k], bounds[k + 1]),
-                              range(len(bounds) - 1)))
-    return list(first) + [r for p in parts for r in p]
+        while True:
+            batch = list(pool.map(page, range(start, start + parallel)))
+            for p in batch:
+                rows.extend(p)
+                if len(p) < page_size:
+                    return rows
+            start += parallel
 
 
 def rpc(client, name: str, params: dict):

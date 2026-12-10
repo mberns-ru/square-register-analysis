@@ -41,8 +41,7 @@ def render(ctx: Ctx) -> None:
     pages (Items, Seasonality, Forecast, Reports) and in the AI analyst.
 
     Two views: the week at a glance (this week, Monday to Sunday, the rest of it forecast) and the 45 days before
-    today next to the 45 days from today (forecast). Before today only real, uploaded sales are shown and counted:
-    days after the latest upload stay empty ("no sales uploaded"), never estimated. Forecasts start today."""
+    today next to the 45 days from today (forecast). Days after the latest upload are forecast in both."""
     from frontend.views.login import dashboard_title
     today = pd.Timestamp(ctx.end)
     week_start = today - pd.Timedelta(days=today.weekday())
@@ -66,12 +65,9 @@ def render(ctx: Ctx) -> None:
     # Days after the latest upload are filled in with a forecast, through the end of the chart
     last = ctx.daily_all.index.max()
     model = config.get_settings().forecast_default
-    daily_all = _real_before(_extend(ctx.daily_all, max(chart_end, today), model), today)
-    d = _days(daily_all, start, today)  # the totals: through today, real sales only (a forecast today isn't counted)
+    daily_all = _extend(ctx.daily_all, max(chart_end, today), model)
+    d = _days(daily_all, start, today)  # the totals: through today
     is_fc = d["Forecast"].astype(bool)
-    d = d.copy()
-    d.loc[is_fc.to_numpy(), [col for col in d.columns if col != "Forecast"]] = np.nan
-    no_data = d["Net Sales"].isna()
     h = svc.headline(d, daily_all, start.date(), today.date(), session.expense_book())
     net, txns, p_net, p_txns = h.net, h.transactions, h.prior_net, h.prior_transactions
     vs = "prior period"
@@ -95,24 +91,20 @@ def render(ctx: Ctx) -> None:
                         pc.ratio >= 1)
     else:
         fourth = T.tile(t("Days with sales"), f"{int((d['Net Sales'] > 0).sum())}", f"of {len(d)} days")
-    if no_data.all():  # nothing uploaded for these days: say so rather than show $0
-        T.tiles([T.tile(t("Net sales"), "–", "no sales uploaded yet"), T.tile(t("Transactions"), "–"),
-                 T.tile(t("Average ticket"), "–"), fourth])
-    else:
-        T.tiles([
-            T.tile(t("Net sales"), T.money(net), *_delta(net, p_net, vs)),
-            T.tile(t("Transactions"), f"{int(txns):,}", *_delta(txns, p_txns, vs)),
-            T.tile(t("Average ticket"), T.money(ticket, 2), *_delta(ticket, p_ticket, vs)),
-            fourth,
-        ])
-    note = f"Totals cover the sales uploaded for {range_label(start.date(), today.date())}."
-    missing = int(no_data.sum())
-    if missing:
-        note += (f" {missing} of those days have no uploaded sales yet (your latest data is from "
-                 f"{fmt_date(last, '%b %-d, %Y')}), so they're left out, not estimated. Upload newer Square exports "
-                 "on the Data page to fill them in.")
-    if (c.index >= today).any():
-        note += f" From today on, the chart shows a forecast ({model_label(model)})."
+    T.tiles([
+        T.tile(t("Net sales"), T.money(net), *_delta(net, p_net, vs)),
+        T.tile(t("Transactions"), f"{int(txns):,}", *_delta(txns, p_txns, vs)),
+        T.tile(t("Average ticket"), T.money(ticket, 2), *_delta(ticket, p_ticket, vs)),
+        fourth,
+    ])
+    note = f"Totals cover {range_label(start.date(), today.date())}."
+    if is_fc.any():
+        n = int(is_fc.sum())
+        far = (today - last).days > fsvc.STALE_WARN_DAYS
+        note += (f" {n} of those days come after your latest data ({fmt_date(last, '%b %-d, %Y')}), so they are "
+                 f"forecast ({model_label(model)})."
+                 + (" That's a long way past your data, so treat them as a rough guide." if far else "")
+                 + " Upload newer Square exports on the Data page to replace them with what sold.")
     st.caption(note)
     st.markdown("")
 
@@ -179,14 +171,8 @@ def render(ctx: Ctx) -> None:
 
 
 def _days(daily_all: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
-    """Every day from start to end. A day with no row in the data had no sales (0, not forecast); a day left empty
-    by _real_before (no sales uploaded yet) stays empty."""
-    rng = pd.date_range(start, end)
-    out = daily_all.reindex(rng)
-    absent = ~rng.isin(daily_all.index)
-    out.loc[absent] = out.loc[absent].fillna(0)
-    out["Forecast"] = out["Forecast"].fillna(False).astype(bool)
-    return out
+    """Every day from start to end (days without a row: 0, not forecast)."""
+    return daily_all.reindex(pd.date_range(start, end)).fillna({"Forecast": False}).fillna(0)
 
 
 def _mark_today(fig: go.Figure, today: pd.Timestamp) -> None:
@@ -197,38 +183,19 @@ def _mark_today(fig: go.Figure, today: pd.Timestamp) -> None:
                        bgcolor=T.CARD, bordercolor=T.INK, borderwidth=1, borderpad=3)
 
 
-def _real_before(daily_all: pd.DataFrame, today: pd.Timestamp) -> pd.DataFrame:
-    """Days before today keep only what really sold: those after the latest upload (filled with a forecast by
-    _extend) are emptied, so nothing in the past is an estimate. Forecasts stay from today on."""
-    out = daily_all.copy()
-    gap = (out.index < today) & out["Forecast"].astype(bool).to_numpy()
-    cols = [col for col in out.columns if col != "Forecast"]
-    out.loc[gap, cols] = np.nan
-    return out
-
-
-def _no_data_marks(fig: go.Figure, c: pd.DataFrame, mask: np.ndarray) -> None:
-    """Small marks on past days with no uploaded sales (instead of estimated bars)."""
-    if mask.any():
-        fig.add_scatter(x=c.index[mask], y=np.zeros(int(mask.sum())), name="No sales uploaded", mode="markers",
-                        marker=dict(symbol="x-thin", size=9, line=dict(color=T.MUTED, width=1.6)),
-                        hovertemplate="No sales uploaded<extra></extra>")
-
-
 def _segments(c: pd.DataFrame, today: pd.Timestamp) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Masks over the chart's days: past with sales data, past without any (no sales uploaded), today and after
-    (forecast)."""
+    """Masks over the chart's days: past with sales data, past without (estimated), today and after (forecast)."""
+    fc = c["Forecast"].astype(bool).to_numpy()
     past = c.index < today
-    missing = c["Net Sales"].isna().to_numpy()
-    return past & ~missing, past & missing, ~past
+    return past & ~fc, past & fc, ~past
 
 
 def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp) -> go.Figure:
     """One bar per day of the week, each labelled with its net sales; the same weekday last year as a marker."""
     sold, est, fut = _segments(c, today)
     fig = go.Figure()
-    _no_data_marks(fig, c, est)
     for mask, name, color in ((sold, "Sold", T.rgba(T.MUTED, .45)),
+                              (est, "Estimated (no data yet)", T.rgba(T.MUTED, .22)),
                               (fut, "Forecast", T.rgba(T.ORANGE, .55))):
         if mask.any():
             y = c["Net Sales"][mask]
@@ -243,7 +210,7 @@ def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp
                         hovertemplate="%{y:$,.0f}")
     _mark_today(fig, today)
     fig.update_xaxes(tickformat="%a<br>%b %-d", dtick=86400000, showgrid=False)
-    top = max(float(np.nan_to_num(c["Net Sales"].max())), float(ly.max()) if ly.notna().any() else 0.0)
+    top = max(float(c["Net Sales"].max()), float(ly.max()) if ly.notna().any() else 0.0)
     fig.update_yaxes(tickprefix="$", range=[0, top * 1.35 or 1])  # room for the bar labels and Today
     fig.update_layout(hovermode="x unified", bargap=0.3, barmode="overlay")
     return fig
@@ -254,7 +221,6 @@ def _around_chart(c: pd.DataFrame, daily_all: pd.DataFrame, daily_actual: pd.Dat
     """Daily bars and the rolling average: gray before today, orange from today; last year dotted."""
     sold, est, fut = _segments(c, today)
     roll = svc.rolling(daily_all["Net Sales"], window).reindex(c.index)
-    roll[c["Net Sales"].isna().to_numpy()] = np.nan  # no average drawn across days with no uploaded sales
     fig = go.Figure()
 
     def line(mask, name, color, dash=None, join_before=False):
@@ -268,13 +234,14 @@ def _around_chart(c: pd.DataFrame, daily_all: pd.DataFrame, daily_actual: pd.Dat
         fig.add_scatter(x=r.index, y=r, name=name, mode="lines", hovertemplate="%{y:$,.0f}",
                         line=dict(color=color, width=2.8, dash=dash, shape="spline", smoothing=0.8))
 
-    _no_data_marks(fig, c, est)
     for mask, name, color in ((sold, "Daily", T.rgba(T.MUTED, .30)),
+                              (est, "Daily, estimated (no data yet)", T.rgba(T.MUTED, .14)),
                               (fut, "Daily, forecast", T.rgba(T.ORANGE, .24))):
         if mask.any():
             fig.add_bar(x=c.index[mask], y=c["Net Sales"][mask], name=name, hovertemplate="%{y:$,.0f}",
                         marker=dict(color=color))
     line(sold, f"{window}-day average", T.MUTED)
+    line(est, f"{window}-day average, estimated", T.MUTED, dash="dash", join_before=True)
     line(fut, f"{window}-day average, forecast", T.ORANGE, join_before=True)
     ly_all = mark_gaps(daily_actual["Net Sales"])
     ly_s, ly_e = c.index[0] - pd.DateOffset(years=1), c.index[-1] - pd.DateOffset(years=1)
@@ -285,7 +252,7 @@ def _around_chart(c: pd.DataFrame, daily_all: pd.DataFrame, daily_actual: pd.Dat
                         line=dict(color=T.INDIGO, width=1.8, dash="dot", shape="spline", smoothing=0.8),
                         hovertemplate="%{y:$,.0f}")
     _mark_today(fig, today)
-    fig.update_yaxes(tickprefix="$", range=[0, float(np.nan_to_num(c["Net Sales"].max())) * 1.18 or 1])  # room for Today
+    fig.update_yaxes(tickprefix="$", range=[0, float(c["Net Sales"].max()) * 1.18 or 1])  # room for Today
     fig.update_layout(hovermode="x unified", bargap=0.2, barmode="overlay")
     return fig
 

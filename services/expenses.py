@@ -190,31 +190,6 @@ def draft_lines(lines: list[dict] | None) -> pd.DataFrame:
     return df
 
 
-def tidy_draft_lines(lines: pd.DataFrame) -> pd.DataFrame:
-    """Draft lines after someone edits the table: numbers as numbers, a quantity of 1 and the category "Other" on
-    rows added without them, rows marked as typed by hand, and fully blank rows dropped."""
-    df = lines.copy()
-    for c in DRAFT_COLUMNS:
-        if c not in df.columns:
-            df[c] = None
-    df = df[DRAFT_COLUMNS].reset_index(drop=True)
-    df["Item"] = df["Item"].fillna("").astype(str)
-    df["Unit price"] = pd.to_numeric(df["Unit price"], errors="coerce")
-    df["Qty"] = pd.to_numeric(df["Qty"], errors="coerce")
-    blank = (df["Item"].str.strip() == "") & df["Unit price"].isna()
-    df = df[~blank | (len(df) == 1)].reset_index(drop=True)  # keep one row so the table never vanishes
-    df["Qty"] = df["Qty"].fillna(1.0)
-    df["Category"] = df["Category"].where(df["Category"].notna() & (df["Category"].astype(str) != ""), "Other")
-    df["Source"] = df["Source"].where(df["Source"].notna() & (df["Source"].astype(str) != ""), "manual")
-    return df
-
-
-def lines_total(lines: pd.DataFrame) -> float:
-    """What the priced lines add up to (quantity × unit price)."""
-    return float((pd.to_numeric(lines["Qty"], errors="coerce").fillna(0)
-                  * pd.to_numeric(lines["Unit price"], errors="coerce")).fillna(0).sum())
-
-
 def post_draft(lines: pd.DataFrame, vendor: str, when: date, status: str, gap: float | None,
                estimated: bool, document: str | None = None, receipt_path: str | None = None) -> list[dict]:
     """Book rows (one-time expenses) for every named, priced line. `estimated` ("post anyway") marks them
