@@ -46,24 +46,23 @@ def render(ctx: Ctx) -> None:
             st.page_link(page, label=t("Expenses"), icon=":material/arrow_forward:")
     st.markdown("")
 
-    run = pl[["Net Sales", "Processing Fees", "Operating Expenses", "Profit"]].cumsum()
-    costs = run["Processing Fees"] + run["Operating Expenses"]
+    run = pl[["Profit"]].cumsum()
     with st.container(key="card_cumulative"):
         T.card_header(t("Profit and loss so far"),
-                      "Running totals from your first day of data. The shaded line is profit (or loss) to date: "
-                      "net sales less fees" + (" and expenses." if has_exp else "."),
+                      "Running profit or loss from your first day of data: net sales less fees"
+                      + (" and expenses" if has_exp else "") + ". Green above $0, red below.",
                       pill=t("Running total"))
-        good = run["Profit"].iloc[-1] >= 0
-        color = T.GOOD if good else T.BAD
+        s = _with_zero_crossings(run["Profit"])
+        up, down = s.where(s >= 0), s.where(s <= 0)  # each side of $0 on its own, meeting exactly at 0
         fig = go.Figure()
-        fig.add_scatter(x=run.index, y=run["Net Sales"], name="Net sales", mode="lines",
-                        line=dict(color=T.INDIGO, width=1.8), hovertemplate="%{y:$,.0f}")
-        fig.add_scatter(x=run.index, y=costs, name="Fees and expenses" if has_exp else "Processing fees",
-                        mode="lines", line=dict(color=T.MUTED, width=1.8, dash="dash"), hovertemplate="%{y:$,.0f}")
-        fig.add_scatter(x=run.index, y=run["Profit"], name="Profit / loss", mode="lines", fill="tozeroy",
-                        fillcolor=T.rgba(color, .15), line=dict(color=color, width=2.8),
-                        hovertemplate="%{y:$,.0f}")
-        fig.add_hline(y=0, line=dict(color=T.LINE, width=1))
+        for part, color in ((up, T.GOOD), (down, T.BAD)):
+            if part.notna().any():
+                fig.add_scatter(x=part.index, y=part, mode="lines", fill="tozeroy", fillcolor=T.rgba(color, .15),
+                                line=dict(color=color, width=2.8), hoverinfo="skip", showlegend=False)
+        fig.add_scatter(x=run.index, y=run["Profit"], name="Profit / loss", mode="lines",  # hover only
+                        line=dict(width=0, color="rgba(0,0,0,0)"), showlegend=False,
+                        hovertemplate="%{y:$,.0f}<extra>Profit / loss so far</extra>")
+        fig.add_hline(y=0, line=dict(color=T.MUTED, width=1, dash="dot"))
         fig.update_yaxes(tickprefix="$")
         fig.update_layout(hovermode="x unified")
         T.chart(fig, 380, key="cum_chart")
@@ -84,3 +83,16 @@ def render(ctx: Ctx) -> None:
                      column_config={c: money for c in table.columns if c != "Month"})
         st.download_button(t("Monthly P&L (CSV)"), to_csv_bytes(table), "cumulative_pl.csv", "text/csv",
                            key="cum_dl", icon=":material/download:")
+
+
+def _with_zero_crossings(s: pd.Series) -> pd.Series:
+    """The series with a point added at $0 wherever it crosses zero between two days (interpolated in time), so
+    the green and red parts meet exactly at the zero line."""
+    v, idx = s.to_numpy(dtype=float), s.index
+    extra = {}
+    for i in range(1, len(v)):
+        a, b = v[i - 1], v[i]
+        if a * b < 0:
+            frac = a / (a - b)
+            extra[idx[i - 1] + (idx[i] - idx[i - 1]) * frac] = 0.0
+    return pd.concat([s, pd.Series(extra, dtype=float)]).sort_index() if extra else s
