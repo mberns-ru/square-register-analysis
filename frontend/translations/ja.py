@@ -352,4 +352,9 @@ STRINGS: dict[str, str] = {
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'のため、ダッシュボードはその日までを表示しています。今週を見るには、データページで新しいSquareのエクスポートをアップロードしてください。',
     'Today': '今日',
     'Updating with the latest uploads…': '最新のアップロードで更新しています…',
+    'Account created for': 'アカウントを作成しました：',
+    "Done, I've saved it": '完了、保存しました',
+    'Temporary password (copy it with the button on the right):': '仮パスワード（右のボタンでコピー）：',
+    "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": '確認メールを送信できなかったため、パスワードは直接伝えてください。サインイン後にご自身のパスワードを設定します。',
+    "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": '確認リンクもメールで送りました。サインインする前にそのリンクをクリックする必要があります。Supabaseの「Confirm signup」テンプレートが表示する設定なら、メールにこのパスワードも含まれます。サインイン後にご自身のパスワードを設定します。',
 }

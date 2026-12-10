@@ -18,13 +18,18 @@ class FakeCreator:
     """Stands in for Supabase's admin API: makes the auth user the way Supabase does (fires handle_new_user)."""
 
     def __init__(self, conn):
-        self.conn, self.calls = conn, []
+        self.conn, self.calls, self.invites, self.confirmations = conn, [], [], []
 
-    def create(self, email, password, full_name=""):
+    def create(self, email, password, full_name="", invite=None):
         self.calls.append(email)
+        self.invites.append(invite)
         if self.conn.execute("select 1 from auth.users where lower(email) = %s", (email,)).fetchone():
             raise auth_admin.AccountExists("An account already uses that email.")
         return new_user(self.conn, full_name, None, email=email)
+
+    def send_confirmation(self, email, redirect_to=None):
+        self.confirmations.append((email, redirect_to))
+        return True
 
 
 @pytest.fixture
@@ -225,10 +230,44 @@ def test_change_password_with_token_calls_supabase_auth_as_the_user():
     (req,) = seen
     assert (req.method, str(req.url)) == ("PUT", "https://proj.supabase.co/auth/v1/user")
     assert req.headers["authorization"] == "Bearer user-token" and req.headers["apikey"] == "sb_publishable_x"
-    assert json.loads(req.content) == {"password": "new-password-1", "data": {"must_change_password": False}}
+    assert json.loads(req.content) == {"password": "new-password-1",
+                                       "data": {"must_change_password": False, "temp_password": None}}
     with pytest.raises(auth.AuthError, match="match"):
         auth.change_password_with_token("https://p.co", "k", "t", "new-password-1", "other-password",
                                         transport=httpx.MockTransport(handler))
     with pytest.raises(auth.AuthError):
         auth.change_password_with_token("https://p.co", "k", "t", "new-password-1", "new-password-1",
                                         transport=httpx.MockTransport(lambda r: httpx.Response(422, json={"msg": "Password should be at least 8 characters"})))
+
+
+
+def test_an_invited_account_starts_unconfirmed_and_gets_the_confirmation_email():
+    seen = []
+
+    def handler(req: httpx.Request):
+        seen.append(req)
+        return httpx.Response(200, json={"id": "u-9"})
+    c = _creator(handler)
+    assert c.create("new@cafe.co", "Temp1234pass", "Nia", {"invited_by": "Olive", "organisation": "Olive's Cafes"}) == "u-9"
+    assert c.send_confirmation("new@cafe.co", "https://cafe.example/?confirmed=1")
+    made, mailed = seen
+    body = json.loads(made.content)
+    assert body["email_confirm"] is False  # they must click the emailed link before signing in
+    assert body["user_metadata"] == {"full_name": "Nia", "must_change_password": True, "invited_by": "Olive",
+                                     "organisation": "Olive's Cafes", "temp_password": "Temp1234pass"}
+    assert (mailed.method, mailed.url.path) == ("POST", "/auth/v1/resend")
+    assert json.loads(mailed.content) == {"type": "signup", "email": "new@cafe.co",
+                                          "options": {"email_redirect_to": "https://cafe.example/?confirmed=1"}}
+    assert mailed.url.params["redirect_to"] == "https://cafe.example/?confirmed=1"
+    # without an invite (e.g. scripts), the account is ready to use at once and holds no password copy
+    _creator(handler).create("x@cafe.co", "Temp1234pass")
+    plain = json.loads(seen[-1].content)
+    assert plain["email_confirm"] is True and "temp_password" not in plain["user_metadata"]
+
+
+def test_changing_password_clears_the_temporary_one():
+    from services import auth
+    seen = []
+    auth.change_password_with_token("https://p.co", "k", "t", "new-password-1", "new-password-1",
+                                    transport=httpx.MockTransport(lambda r: seen.append(r) or httpx.Response(200, json={})))
+    assert json.loads(seen[0].content)["data"] == {"must_change_password": False, "temp_password": None}

@@ -357,4 +357,9 @@ STRINGS: dict[str, str] = {
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': "le tableau de bord montre donc les jours jusqu'à cette date. Importez des exports Square plus récents sur la page Données pour voir cette semaine.",
     'Today': "Aujourd'hui",
     'Updating with the latest uploads…': 'Mise à jour avec les derniers imports…',
+    'Account created for': 'Compte créé pour',
+    "Done, I've saved it": "C'est fait, je l'ai notée",
+    'Temporary password (copy it with the button on the right):': 'Mot de passe temporaire (copiez-le avec le bouton à droite) :',
+    "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": "L'e-mail de confirmation n'a pas pu être envoyé : transmettez-lui vous-même le mot de passe. Il choisira le sien après s'être connecté.",
+    "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "Nous lui avons aussi envoyé un lien de confirmation. Il doit cliquer dessus avant de pouvoir se connecter ; l'e-mail contient ce mot de passe si votre modèle Supabase « Confirm signup » l'affiche. Il choisira le sien après s'être connecté.",
 }

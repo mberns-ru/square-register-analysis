@@ -55,8 +55,13 @@ def create_account(org_id: str, body: CreateAccountRequest, account: auth.Accoun
                    client=Depends(user_client), creator=Depends(account_creator)):
     """Create an account (email + temporary password) and add it to the organisation and locations. Owners and
     admins of the organisation only. The temporary password is returned once: share it with the person."""
+    invite = None
+    if body.send_invite:
+        org_name = next((o["name"] for o in orgs.my_organisations(client) if str(o["org_id"]) == org_id), "")
+        invite = {"invited_by": account.full_name or account.email, "organisation": org_name,
+                  "redirect_to": body.redirect_to}
     new = _run(orgs.create_account, client, creator, org_id, body.email, body.full_name, body.org_role,
-               [loc.model_dump() for loc in body.locations], is_app_admin=account.is_admin)
+               [loc.model_dump() for loc in body.locations], is_app_admin=account.is_admin, invite=invite)
     return NewAccountOut(**vars(new))
 
 

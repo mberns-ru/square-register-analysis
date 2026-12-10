@@ -62,9 +62,13 @@ def test_owner_creates_an_account_and_sees_the_temporary_password(team, accounts
     (code,) = [c.value for c in at.code if len(c.value) == 14]
     assert code.isalnum()
     assert emails(team)[email] == "manager" and creator.calls == [email]
+    assert creator.invites[0]["invited_by"] and creator.confirmations[0][0] == email  # the invite email went out
+    assert any("emailed them a confirmation link" in c.value for c in at.caption)
     assert at.text_input(key="new_email").value == ""  # the form is cleared
-    at.run()  # the password is shown once
-    assert not [c for c in at.code if c.value == code]
+    at.run()  # a rerun (e.g. a background refresh) must not wipe the password before it's copied
+    assert [c for c in at.code if c.value == code]
+    _click(at, "Done, I've saved it")
+    assert not [c for c in at.code if c.value == code]  # gone once dismissed
 
 
 def test_adding_someone_who_already_has_an_account(team, accounts_env, creator):  # noqa: F811

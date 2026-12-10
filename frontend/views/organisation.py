@@ -80,8 +80,11 @@ def _add_person(org_id: str) -> None:
     org_role = st.session_state.get("new_org_role", "member")
     locs = _chosen_locations(org_id)
     be, acct = session.backend(), session.current_account()
+    org_name = next((b.get("org_name") for b in org_locations(org_id) if b.get("org_name")), "")
+    invite = {"invited_by": acct.full_name or acct.email, "organisation": org_name,
+              "redirect_to": session.confirmed_url()}
     try:
-        new = be.create_account(acct, org_id, email, name, org_role, locs)
+        new = be.create_account(acct, org_id, email, name, org_role, locs, invite=invite)
     except ERRORS as e:
         if "isn't set up" not in str(e):
             _say("err", str(e))
@@ -98,9 +101,10 @@ def _add_person(org_id: str) -> None:
     _clear_form(org_id)
     if new.existing:
         _done("ok", f"{new.email} already had an account, so they were added. They sign in with their own password.")
-    else:
-        _done("ok", f"Account created for {new.email}. Give them this temporary password privately; they'll be "
-                    "asked to change it after signing in. It won't be shown again.", new.temporary_password)
+    else:  # kept on screen until dismissed (a background refresh must not wipe it before it's copied)
+        st.session_state.new_account_card = {"email": new.email, "password": new.temporary_password,
+                                             "email_sent": new.email_sent}
+        session.refresh_account()
 
 
 def _clear_form(org_id: str) -> None:
@@ -141,6 +145,29 @@ def _rename(org_id: str) -> None:
         _say("err", str(e))
 
 
+def _dismiss_new_account() -> None:
+    st.session_state.pop("new_account_card", None)
+
+
+def _new_account_card() -> None:
+    """The account just created, with its temporary password, until the person creating it clicks Done."""
+    card = st.session_state.get("new_account_card")
+    if not card:
+        return
+    with st.container(key="card_new_account", border=True):
+        st.success(f"{t('Account created for')} {card['email']}.", icon=":material/person_add:")
+        st.markdown(t("Temporary password (copy it with the button on the right):"))
+        st.code(card["password"], language=None)
+        if card.get("email_sent"):
+            st.caption(t("We also emailed them a confirmation link. They must click it before they can sign in; the "
+                         "email includes this password if your Supabase 'Confirm signup' template shows it. They "
+                         "choose their own password after signing in."))
+        else:
+            st.caption(t("The confirmation email couldn't be sent, so share the password with them yourself. They "
+                         "choose their own password after signing in."))
+        st.button(t("Done, I've saved it"), key="new_account_done", on_click=_dismiss_new_account, type="primary")
+
+
 # The section ---------------------------------------------------------------------------------------------
 def render_org() -> None:
     org = current_org()
@@ -155,6 +182,7 @@ def render_org() -> None:
             (st.success if msg[0] == "ok" else st.error)(msg[1])
             if msg[2]:
                 st.code(msg[2], language=None)
+        _new_account_card()
         try:
             people = session.backend().org_people(org_id)
         except ERRORS as e:

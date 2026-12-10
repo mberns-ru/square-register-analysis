@@ -159,7 +159,8 @@ def change_password(client, acct: Account, new_password: str, confirm: str) -> N
     if problem := password_problem(new_password, confirm):
         raise AuthError(problem)
     try:
-        client.auth.update_user({"password": new_password, "data": {"must_change_password": False}})
+        client.auth.update_user({"password": new_password,
+                                 "data": {"must_change_password": False, "temp_password": None}})
     except Exception as e:  # noqa: BLE001
         raise _friendly(e) from e
     acct.must_change_password = False
@@ -176,7 +177,8 @@ def change_password_with_token(url: str, anon_key: str, access_token: str, new_p
         with httpx.Client(timeout=20, transport=transport) as http:
             r = http.put(url.rstrip("/") + "/auth/v1/user",
                          headers={"apikey": anon_key, "Authorization": f"Bearer {access_token}"},
-                         json={"password": new_password, "data": {"must_change_password": False}})
+                         json={"password": new_password,
+                               "data": {"must_change_password": False, "temp_password": None}})
     except httpx.HTTPError as e:
         raise _friendly(e) from e
     if r.status_code >= 400:

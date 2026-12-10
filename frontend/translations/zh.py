@@ -345,4 +345,9 @@ STRINGS: dict[str, str] = {
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': '所以仪表盘显示到那天为止。在“数据”页面上传更新的 Square 导出文件即可查看本周。',
     'Today': '今天',
     'Updating with the latest uploads…': '正在用最新上传的数据更新…',
+    'Account created for': '已为以下用户创建账户：',
+    "Done, I've saved it": '好了，我已保存',
+    'Temporary password (copy it with the button on the right):': '临时密码（用右侧按钮复制）：',
+    "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": '确认邮件未能发送，请自行把密码告诉对方。对方登录后会设置自己的密码。',
+    "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": '我们还给对方发送了确认链接。对方必须先点击链接才能登录；如果你的 Supabase“Confirm signup”模板显示密码，邮件中也会包含此密码。对方登录后会设置自己的密码。',
 }

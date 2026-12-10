@@ -52,10 +52,18 @@ class AccountCreator:
     def __repr__(self) -> str:  # never show the key
         return "AccountCreator(<secret key hidden>)"
 
-    def create(self, email: str, password: str, full_name: str = "") -> str:
-        body = {"email": email, "password": password, "email_confirm": True,
+    def create(self, email: str, password: str, full_name: str = "", invite: dict | None = None) -> str:
+        """Create the account. With `invite` ({"invited_by", "organisation"}), it starts unconfirmed: the person
+        must click the link in the confirmation email (send_confirmation) before they can sign in, and the email
+        can show who invited them and their temporary password (kept in the account's details only until they
+        choose their own; services/auth.change_password clears it)."""
+        meta = {"full_name": full_name, "must_change_password": True}
+        if invite:
+            meta |= {"invited_by": invite.get("invited_by", ""), "organisation": invite.get("organisation", ""),
+                     "temp_password": password}
+        body = {"email": email, "password": password, "email_confirm": not invite,
                 # read by handle_new_user(): a profile, and no business of their own (no business_name)
-                "user_metadata": {"full_name": full_name, "must_change_password": True}}
+                "user_metadata": meta}
         try:
             with httpx.Client(timeout=TIMEOUT_SECONDS, transport=self._transport) as http:
                 r = http.post(self._url, json=body, headers=self._headers)
@@ -74,6 +82,24 @@ class AccountCreator:
         if r.status_code in (401, 403):
             raise AdminAuthError("The server's secret key was refused. Check SUPABASE_SERVICE_ROLE_KEY.")
         raise AdminAuthError(msg or f"Couldn't create the account (error {r.status_code}).")
+
+
+    def send_confirmation(self, email: str, redirect_to: str | None = None) -> bool:
+        """Ask Supabase to email the confirmation link (its "Confirm signup" template) to a new, unconfirmed account.
+        True when Supabase accepted it. The link leads back to `redirect_to` (the app's sign-in page) if that's on
+        the project's Redirect URLs."""
+        body = {"type": "signup", "email": email}
+        params = {}
+        if redirect_to:
+            body["options"] = {"email_redirect_to": redirect_to}
+            params["redirect_to"] = redirect_to
+        try:
+            with httpx.Client(timeout=TIMEOUT_SECONDS, transport=self._transport) as http:
+                r = http.post(self._url.replace("/admin/users", "/resend"), json=body, params=params,
+                              headers=self._headers)
+        except httpx.HTTPError:
+            return False
+        return r.status_code in (200, 201, 204)
 
 
 def from_settings() -> AccountCreator | None:

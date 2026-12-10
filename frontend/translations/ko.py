@@ -349,4 +349,9 @@ STRINGS: dict[str, str] = {
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': '이므로 대시보드는 그날까지를 보여 줍니다. 이번 주를 보려면 데이터 페이지에서 최신 Square 내보내기를 업로드하세요.',
     'Today': '오늘',
     'Updating with the latest uploads…': '최신 업로드로 업데이트하는 중…',
+    'Account created for': '다음 사용자의 계정을 만들었습니다:',
+    "Done, I've saved it": '완료, 저장했습니다',
+    'Temporary password (copy it with the button on the right):': '임시 비밀번호(오른쪽 버튼으로 복사):',
+    "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": '확인 이메일을 보내지 못했으니 비밀번호를 직접 전달하세요. 로그인 후 본인 비밀번호를 정합니다.',
+    "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "확인 링크도 이메일로 보냈습니다. 로그인하기 전에 링크를 눌러야 하며, Supabase 'Confirm signup' 템플릿이 보여 주도록 설정되어 있으면 이메일에 이 비밀번호도 들어 있습니다. 로그인 후 본인 비밀번호를 정합니다.",
 }

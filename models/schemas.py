@@ -245,6 +245,9 @@ class AddPersonRequest(BaseModel):
 
 class CreateAccountRequest(AddPersonRequest):
     full_name: str = Field("", max_length=200)
+    send_invite: bool = Field(True, description="Email them a confirmation link (Supabase's 'Confirm signup' "
+                                                "email, which can show who invited them and the temporary password)")
+    redirect_to: str | None = Field(None, max_length=500, description="Where the link leads (on Redirect URLs)")
 
 
 class NewAccountOut(BaseModel):
@@ -253,6 +256,7 @@ class NewAccountOut(BaseModel):
     temporary_password: str | None = Field(None, description="Share it with the person; shown only once. None when "
                                                              "the email already had an account (it was added).")
     existing: bool
+    email_sent: bool = False
 
 
 class PinTable(BaseModel):

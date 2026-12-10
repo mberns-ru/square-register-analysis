@@ -129,10 +129,11 @@ class DirectBackend:
     def add_person(self, org_id, email, org_role="member", locations=()):
         orgs.add_person(self.client, org_id, email, org_role, list(locations))
 
-    def create_account(self, acct, org_id, email, full_name="", org_role="member", locations=()) -> orgs.NewAccount:
+    def create_account(self, acct, org_id, email, full_name="", org_role="member", locations=(),
+                       invite=None) -> orgs.NewAccount:
         from models import auth_admin
         return orgs.create_account(self.client, auth_admin.from_settings(), org_id, email, full_name, org_role,
-                                   list(locations), is_app_admin=acct.is_admin)
+                                   list(locations), is_app_admin=acct.is_admin, invite=invite)
 
     def set_org_role(self, org_id, user_id, role):
         orgs.set_org_role(self.client, org_id, user_id, role)
@@ -383,10 +384,13 @@ class ApiBackend:
         self._org("POST", f"/{org_id}/people", json={"email": email, "org_role": org_role,
                                                       "locations": list(locations)})
 
-    def create_account(self, acct, org_id, email, full_name="", org_role="member", locations=()) -> orgs.NewAccount:
-        r = self._org("POST", f"/{org_id}/accounts", json={"email": email, "full_name": full_name,
-                                                            "org_role": org_role, "locations": list(locations)}).json()
-        return orgs.NewAccount(r["user_id"], r["email"], r["temporary_password"], r["existing"])
+    def create_account(self, acct, org_id, email, full_name="", org_role="member", locations=(),
+                       invite=None) -> orgs.NewAccount:
+        r = self._org("POST", f"/{org_id}/accounts", json={
+            "email": email, "full_name": full_name, "org_role": org_role, "locations": list(locations),
+            "send_invite": bool(invite), "redirect_to": (invite or {}).get("redirect_to")}).json()
+        return orgs.NewAccount(r["user_id"], r["email"], r["temporary_password"], r["existing"],
+                               r.get("email_sent", False))
 
     def set_org_role(self, org_id, user_id, role):
         self._org("PUT", f"/{org_id}/people/{user_id}/role", json={"role": role})

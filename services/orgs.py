@@ -133,10 +133,11 @@ class NewAccount:
     email: str
     temporary_password: str | None  # None when the email already had an account (they keep their password)
     existing: bool
+    email_sent: bool = False         # an invite / confirmation email went out (see AccountCreator.create)
 
 
 def create_account(client, creator, org_id: str, email: str, full_name: str = "", org_role: str = "member",
-                   locations: list[dict] = (), is_app_admin: bool = False) -> NewAccount:
+                   locations: list[dict] = (), is_app_admin: bool = False, invite: dict | None = None) -> NewAccount:
     """Create an account for someone (email + temporary password) and add them to the organisation and the given
     locations ([{business_id, role, permissions?}]). If the email already has an account, they are added instead.
 
@@ -155,9 +156,13 @@ def create_account(client, creator, org_id: str, email: str, full_name: str = ""
     if creator is None:
         raise OrgError("Creating accounts isn't set up on this server (it needs SUPABASE_SERVICE_ROLE_KEY). "
                        "Ask the person to sign up, then add them by email.")
-    password, existing = temporary_password(), False
+    password, existing, sent = temporary_password(), False, False
     try:
-        creator.create(valid, password, full_name.strip())
+        if invite:  # unconfirmed until they click the emailed link; the email can show the temporary password
+            creator.create(valid, password, full_name.strip(), invite)
+            sent = creator.send_confirmation(valid, invite.get("redirect_to"))
+        else:
+            creator.create(valid, password, full_name.strip())
     except AccountExists:
         password, existing = None, True
     except AdminAuthError as e:
@@ -170,4 +175,4 @@ def create_account(client, creator, org_id: str, email: str, full_name: str = ""
             raise
         raise OrgError(f"The account for {valid} was created, but adding them didn't work: {e} "
                        "Add them by email to try again.") from e
-    return NewAccount(uid, valid, password, existing)
+    return NewAccount(uid, valid, password, existing, sent)

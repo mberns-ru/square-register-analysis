@@ -353,4 +353,9 @@ STRINGS: dict[str, str] = {
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'इसलिए डैशबोर्ड उस दिन तक के दिन दिखाता है। इस सप्ताह को देखने के लिए डेटा पेज पर नए Square एक्सपोर्ट अपलोड करें।',
     'Today': 'आज',
     'Updating with the latest uploads…': 'नवीनतम अपलोड के साथ अपडेट हो रहा है…',
+    'Account created for': 'इसके लिए खाता बनाया गया:',
+    "Done, I've saved it": 'हो गया, मैंने सहेज लिया',
+    'Temporary password (copy it with the button on the right):': 'अस्थायी पासवर्ड (दाईं ओर के बटन से कॉपी करें):',
+    "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": 'पुष्टि ईमेल नहीं भेजा जा सका, इसलिए पासवर्ड खुद साझा करें। साइन इन के बाद वे अपना पासवर्ड चुनेंगे।',
+    "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "हमने उन्हें पुष्टि लिंक भी ईमेल किया है। साइन इन से पहले उन्हें उस पर क्लिक करना होगा; अगर आपका Supabase 'Confirm signup' टेम्पलेट इसे दिखाता है तो ईमेल में यह पासवर्ड भी होगा। साइन इन के बाद वे अपना पासवर्ड चुनेंगे।",
 }
