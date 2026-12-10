@@ -1,7 +1,5 @@
 streamlit>=1.50
 pandas>=2.0
-# Faster CSV reading (pandas' pyarrow engine; the app falls back to the default engine without it)
-pyarrow>=14
 plotly>=5.18
 # Number and currency formats for French and Chinese
 Babel>=2.14

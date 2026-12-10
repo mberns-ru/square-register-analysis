@@ -20,7 +20,6 @@ WINDOWS = [3, 7, 14, 28, 30, 60, 90]
 DEFAULT_WINDOW = 7
 DASHBOARD_PAST_DAYS = 45    # the Dashboard's chart: this many days before today (gray)...
 DASHBOARD_FUTURE_DAYS = 45  # ...then today and the days after it, forecast (orange)
-DASHBOARD_FRESH_DAYS = 7    # data older than this: the Dashboard shows the days up to the latest data instead
 
 
 def today() -> date:
@@ -33,13 +32,6 @@ def today() -> date:
     except Exception:  # noqa: BLE001 - no browser context (tests, bare mode)
         pass
     return date.today()
-
-
-def dashboard_anchor(max_d: date) -> date:
-    """The day the Dashboard is centred on: today while the data is recent (the few days since the latest upload are
-    forecast), else the latest day with data, so the Dashboard shows real sales rather than months of forecast."""
-    now = today()
-    return now if (now - max_d).days <= DASHBOARD_FRESH_DAYS else max_d
 
 
 def resolve(min_d: date, max_d: date, fixed: bool = False) -> tuple[date, date, int]:

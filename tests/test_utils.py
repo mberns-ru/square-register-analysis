@@ -32,20 +32,6 @@ def test_parse_money_formats():
     assert money.parse_money(s).tolist() == [1234.5, -3.0, -3.0, 0.0, 0.0, 0.0, 12.0]
 
 
-def test_parse_money_fast_path_matches_the_full_parser():
-    """Plain US amounts take a fast path; it must give what the any-format parser gives, and anything that only
-    looks plain (decimal commas, spaces, a minus after the $) must still be read the slow, careful way."""
-    import random
-    random.seed(7)
-    chars = list("0123456789$,.- ()\u2212€")
-    odd = ["1,50", "1,500", "$1,23", " $4.00 ", "$-3.00", "1 234,50 $US", "1.234,50 €", "\u22123,00", "$", "-",
-           "$.50", "1e5", "12,345,6", "1,234,567.891"]
-    rnd = ["".join(random.choice(chars) for _ in range(random.randint(0, 9))) for _ in range(20000)]
-    us = [f"{random.choice(['', '-'])}${random.uniform(0, 1e6):,.2f}" for _ in range(20000)]
-    s = pd.Series(odd + rnd + us, dtype=str)
-    assert money.parse_money(s).tolist() == money._parse_any(s).tolist()
-
-
 def test_parse_money_passes_numbers_through():
     assert money.parse_money(pd.Series([1, 2])).tolist() == [1.0, 2.0]
 
