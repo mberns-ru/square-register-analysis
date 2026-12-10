@@ -353,4 +353,6 @@ STRINGS: dict[str, str] = {
     'Temporary password (copy it with the button on the right):': '임시 비밀번호(오른쪽 버튼으로 복사):',
     "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": '확인 이메일을 보내지 못했으니 비밀번호를 직접 전달하세요. 로그인 후 본인 비밀번호를 정합니다.',
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "확인 링크도 이메일로 보냈습니다. 로그인하기 전에 링크를 눌러야 하며, Supabase 'Confirm signup' 템플릿이 보여 주도록 설정되어 있으면 이메일에 이 비밀번호도 들어 있습니다. 로그인 후 본인 비밀번호를 정합니다.",
+    "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": '항목 합계와 같은 동안에는 항목을 따라 바뀝니다. 영수증에 인쇄된 합계를 유지하려면 다른 금액을 입력하세요.',
+    'Not itemized': '항목 없음',
 }

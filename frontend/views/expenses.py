@@ -183,23 +183,44 @@ def _summary(d: dict) -> None:
                    icon=":material/info:")
 
 
+def _total_typed(d: dict) -> None:
+    """The receipt total was typed by hand: keep it as typed from now on (lines no longer move it)."""
+    d["total_follows_lines"] = False
+
+
 def _editor(d: dict) -> None:
-    """Everything about the purchase, editable (the "Change" view)."""
+    """Everything about the purchase, editable (the "Change" view). Totals update with every change to the table."""
     k = d["id"]
     c1, c2 = st.columns(2)
     d["vendor"] = c1.text_input(t("Vendor"), d["vendor"], key=f"dr_vendor_{k}")
     dt = d["date"] if pd.notna(d["date"]) else pd.Timestamp(date.today())
     d["date"] = pd.Timestamp(c2.date_input(t("Date"), dt.date(), key=f"dr_date_{k}"))
     d.setdefault("base", d["lines"])  # the editor's input stays fixed; its edits come back as d["lines"]
-    d["lines"] = st.data_editor(d["base"], num_rows="dynamic", hide_index=True, width="stretch",
-                                key=f"dr_lines_{k}_{d.get('v', 0)}", column_config={
-                                    "Qty": st.column_config.NumberColumn(min_value=0.0, step=1.0, format="%g"),
-                                    "Unit price": st.column_config.NumberColumn(format="$%.2f"),
-                                    "Category": st.column_config.SelectboxColumn(options=EXPENSE_CATEGORIES),
-                                    "Source": st.column_config.TextColumn(disabled=True)})
-    stated = st.number_input(t("Receipt total"), value=float(d["stated_total"] or 0.0), min_value=0.0,
-                             step=1.0, format="%.2f", key=f"dr_total_{k}")
+    if "total_follows_lines" not in d:  # an itemized receipt (lines = printed total): the total follows edits
+        d["total_follows_lines"] = (not d["stated_total"]
+                                    or abs(svc.lines_total(d["base"]) - float(d["stated_total"])) < 0.01)
+    edited = st.data_editor(d["base"], num_rows="dynamic", hide_index=True, width="stretch",
+                            key=f"dr_lines_{k}_{d.get('v', 0)}", column_config={
+                                "Qty": st.column_config.NumberColumn(min_value=0.0, step=1.0, format="%g"),
+                                "Unit price": st.column_config.NumberColumn(format="$%.2f"),
+                                "Category": st.column_config.SelectboxColumn(options=EXPENSE_CATEGORIES),
+                                "Source": st.column_config.TextColumn(disabled=True)})
+    d["lines"] = svc.tidy_draft_lines(edited)
+    items = round(svc.lines_total(d["lines"]), 2)
+    key = f"dr_total_{k}"
+    if d["total_follows_lines"]:
+        st.session_state[key] = items
+    st.session_state.setdefault(key, float(d["stated_total"] or 0.0))
+    stated = st.number_input(t("Receipt total"), min_value=0.0, step=1.0, format="%.2f", key=key,
+                             on_change=_total_typed, args=(d,),
+                             help=t("Follows the lines while they add up to it. Type a different amount to keep "
+                                    "the receipt's printed total."))
     d["stated_total"] = stated or None
+    gap = round((stated or 0.0) - items, 2)
+    st.markdown(f'<div class="legend" style="font-size:.85rem;margin:2px 0 8px 0">'
+                f'<span>{t("Items")}: <b>{T.money(items, 2)}</b></span>'
+                + (f'<span style="color:{T.BAD}">{t("Not itemized")}: <b>{T.money(gap, 2)}</b></span>'
+                   if stated and abs(gap) >= 0.01 else "") + "</div>", unsafe_allow_html=True)
 
 
 def _review_panel() -> None:
@@ -218,11 +239,13 @@ def _review_panel() -> None:
         if st.button(t("Done"), key=f"dr_done_{d['id']}", width="stretch", icon=":material/check:"):
             d["editing"] = False
             d["base"], d["v"] = d["lines"], d.get("v", 0) + 1  # a later Change starts from these edits
+            st.session_state.pop(f"dr_total_{d['id']}", None)
             st.rerun()
         return
     _summary(d)
     ready = _ready(d)
-    total = draft_summary(d["lines"], d["stated_total"])[0] + (draft_summary(d["lines"], d["stated_total"])[1] or 0)
+    priced, gap, _ = draft_summary(d["lines"], d["stated_total"])
+    total = priced if ready else priced + (gap or 0)  # an estimate books the remainder as one more line
     b1, b2, b3 = st.columns([1.4, 1, 1])
     b1.button(f"{t('Yes, add')} {T.money(total, 2)}" if ready else t("Add as estimate"), key=f"dr_yes_{d['id']}",
               type="primary", width="stretch", icon=":material/check:", disabled=not can,

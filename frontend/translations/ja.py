@@ -356,4 +356,6 @@ STRINGS: dict[str, str] = {
     'Temporary password (copy it with the button on the right):': '仮パスワード（右のボタンでコピー）：',
     "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": '確認メールを送信できなかったため、パスワードは直接伝えてください。サインイン後にご自身のパスワードを設定します。',
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": '確認リンクもメールで送りました。サインインする前にそのリンクをクリックする必要があります。Supabaseの「Confirm signup」テンプレートが表示する設定なら、メールにこのパスワードも含まれます。サインイン後にご自身のパスワードを設定します。',
+    "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": '明細の合計と一致している間は明細に合わせて変わります。レシートの印字合計を保つには別の金額を入力してください。',
+    'Not itemized': '明細なし',
 }

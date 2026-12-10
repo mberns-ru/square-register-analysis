@@ -361,4 +361,6 @@ STRINGS: dict[str, str] = {
     'Temporary password (copy it with the button on the right):': 'Mot de passe temporaire (copiez-le avec le bouton à droite) :',
     "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": "L'e-mail de confirmation n'a pas pu être envoyé : transmettez-lui vous-même le mot de passe. Il choisira le sien après s'être connecté.",
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "Nous lui avons aussi envoyé un lien de confirmation. Il doit cliquer dessus avant de pouvoir se connecter ; l'e-mail contient ce mot de passe si votre modèle Supabase « Confirm signup » l'affiche. Il choisira le sien après s'être connecté.",
+    "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": "Suit les lignes tant qu'elles donnent ce total. Saisissez un autre montant pour garder le total imprimé sur le reçu.",
+    'Not itemized': 'Non détaillé',
 }

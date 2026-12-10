@@ -357,4 +357,6 @@ STRINGS: dict[str, str] = {
     'Temporary password (copy it with the button on the right):': 'अस्थायी पासवर्ड (दाईं ओर के बटन से कॉपी करें):',
     "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": 'पुष्टि ईमेल नहीं भेजा जा सका, इसलिए पासवर्ड खुद साझा करें। साइन इन के बाद वे अपना पासवर्ड चुनेंगे।',
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "हमने उन्हें पुष्टि लिंक भी ईमेल किया है। साइन इन से पहले उन्हें उस पर क्लिक करना होगा; अगर आपका Supabase 'Confirm signup' टेम्पलेट इसे दिखाता है तो ईमेल में यह पासवर्ड भी होगा। साइन इन के बाद वे अपना पासवर्ड चुनेंगे।",
+    "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": 'जब तक पंक्तियाँ इस योग तक पहुँचती हैं, यह उनके साथ बदलता है। रसीद पर छपा योग रखने के लिए अलग राशि लिखें।',
+    'Not itemized': 'विवरण नहीं',
 }

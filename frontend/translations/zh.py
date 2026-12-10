@@ -349,4 +349,6 @@ STRINGS: dict[str, str] = {
     'Temporary password (copy it with the button on the right):': '临时密码（用右侧按钮复制）：',
     "The confirmation email couldn't be sent, so share the password with them yourself. They choose their own password after signing in.": '确认邮件未能发送，请自行把密码告诉对方。对方登录后会设置自己的密码。',
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": '我们还给对方发送了确认链接。对方必须先点击链接才能登录；如果你的 Supabase“Confirm signup”模板显示密码，邮件中也会包含此密码。对方登录后会设置自己的密码。',
+    "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": '只要各行加起来等于它，就会跟着各行变化。输入其他金额可保留收据上打印的总额。',
+    'Not itemized': '未分项',
 }

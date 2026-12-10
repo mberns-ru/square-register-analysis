@@ -180,3 +180,71 @@ def test_camera_starts_only_when_asked(data_dir):
     assert len(at.get("camera_input")) == 1
     at.button(key="exp_camera_close").click().run()
     assert not at.get("camera_input") and not at.exception
+
+
+def test_editing_a_read_receipt_updates_its_totals(data_dir, monkeypatch):
+    """After a receipt is read, changing a quantity in the table changes the line total, the receipt total (it
+    followed the lines, which added up to it) and what 'Yes, add' will book; a new row gets a quantity of 1."""
+    from frontend import session
+    from services import expenses
+    monkeypatch.setattr(session, "anthropic_ready", lambda: True)
+    monkeypatch.setattr(session, "anthropic_key", lambda: "sk-test")
+    monkeypatch.setattr(expenses, "read_purchases", lambda *a, **k: [
+        {"vendor": "Counter Culture", "date": "2026-08-03", "stated_total": 43.5,
+         "lines": [{"Item": "Espresso beans", "Qty": 3, "Unit price": 14.5, "Category": "Ingredients",
+                    "Source": "receipt"}]}])
+    at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
+    at.session_state["expenses"] = None
+    at.run()
+    at.text_area[0].input("beans from Counter Culture")
+    next(b for b in at.button if b.label == "Add expenses").click().run()
+    k = at.session_state["exp_queue"][0]["id"]
+    at.button(key=f"dr_change_{k}").click().run()
+    # edit the table: 6 bags instead of 3, plus a new line typed with a price but no quantity
+    at.session_state[f"dr_lines_{k}_0"] = {"edited_rows": {0: {"Qty": 6}},
+                                           "added_rows": [{"Item": "Filters", "Unit price": 4.0}], "deleted_rows": []}
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.number_input(key=f"dr_total_{k}").value == 91.0  # 6 × 14.50 + 1 × 4.00, followed the lines
+    assert any("$91.00" in m.value and "Items" in m.value for m in at.markdown)
+    at.button(key=f"dr_done_{k}").click().run()
+    assert at.button(key=f"dr_yes_{k}").label == "Yes, add $91.00"
+    at.button(key=f"dr_yes_{k}").click().run()
+    book = at.session_state["expenses"]
+    assert sorted(book["Amount"]) == [4.0, 87.0] and set(book["Status"]) == {"Confirmed"}
+
+
+def test_a_typed_receipt_total_stays_put(data_dir, monkeypatch):
+    """Typing the receipt total by hand keeps it, and the difference shows as not itemized."""
+    from frontend import session
+    from services import expenses
+    monkeypatch.setattr(session, "anthropic_ready", lambda: True)
+    monkeypatch.setattr(session, "anthropic_key", lambda: "sk-test")
+    monkeypatch.setattr(expenses, "read_purchases", lambda *a, **k: [
+        {"vendor": "Depot", "date": "2026-08-03", "stated_total": 20.0,
+         "lines": [{"Item": "Cups", "Qty": 2, "Unit price": 10.0, "Category": "Supplies", "Source": "receipt"}]}])
+    at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
+    at.session_state["expenses"] = None
+    at.run()
+    at.text_area[0].input("cups from Depot")
+    next(b for b in at.button if b.label == "Add expenses").click().run()
+    k = at.session_state["exp_queue"][0]["id"]
+    at.button(key=f"dr_change_{k}").click().run()
+    at.number_input(key=f"dr_total_{k}").set_value(25.0).run()  # the printed total, typed in
+    at.session_state[f"dr_lines_{k}_0"] = {"edited_rows": {0: {"Qty": 1}}, "added_rows": [], "deleted_rows": []}
+    at.run()
+    assert at.number_input(key=f"dr_total_{k}").value == 25.0  # not overwritten by the lines
+    assert any("Not itemized" in m.value and "$15.00" in m.value for m in at.markdown)
+
+
+def test_tidy_draft_lines():
+    import pandas as pd
+
+    from services.expenses import lines_total, tidy_draft_lines
+    raw = pd.DataFrame([{"Item": "Beans", "Qty": "3", "Unit price": "14.5", "Category": "Ingredients", "Source": "receipt"},
+                        {"Item": "Filters", "Qty": None, "Unit price": 4, "Category": None, "Source": None},
+                        {"Item": "", "Qty": None, "Unit price": None, "Category": None, "Source": None}])
+    df = tidy_draft_lines(raw)
+    assert list(df["Item"]) == ["Beans", "Filters"]  # the blank row is dropped
+    assert list(df["Qty"]) == [3.0, 1.0] and list(df["Category"]) == ["Ingredients", "Other"]
+    assert list(df["Source"]) == ["receipt", "manual"] and lines_total(df) == 47.5
