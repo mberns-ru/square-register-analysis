@@ -15,7 +15,9 @@
   "<div class=\"pbar\"><div class=\"row\"><span>Jun 2026</span><span>$16,220</span></div><div class=\"track\"><div class=\"fill\" style=\"width:90.3%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Jul 2026</span><span>$17,958</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Aug 2026</span><span>$17,958</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div>"
  ],
  "captions": [
-  "Nothing reaches the books until you say yes."
+  "Nothing reaches the books until you say yes.",
+  "Rent, payroll, utilities and other costs that repeat. They're added as estimates: change them in the expense book below once you have the bills.",
+  "6 estimated regular costs in the book, about $17,583 a month in all."
  ],
  "info": [],
  "dataframes": [
