@@ -23,8 +23,8 @@ def _features(idx: pd.DatetimeIndex, start: pd.Timestamp, s: pd.Series) -> pd.Da
 
 class GradientBoosting(Forecaster):
     name = "gradient_boosting"
-    description = ("Gradient-boosted trees on calendar features (weekday, month, time of year, trend) and the same "
-                   "weekday last year (scikit-learn). Learns non-linear patterns; harder to explain.")
+    description = ("Learns from your history which things go with busy and slow days (weekday, month, time of "
+                   "year, last year's sales) and combines them, including patterns that only show up together.")
     MIN_DAYS = 56
 
     def __init__(self, random_state: int = 0):

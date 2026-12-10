@@ -272,10 +272,10 @@ def test_analyst_models_and_choosing_one(api, people, monkeypatch):
 def test_forecast_models_over_the_api(api, people):
     h, base = bearer(people["viewer"]), f"/api/businesses/{people['bid']}"
     listed = api.client.get("/api/models").json()
-    assert set(listed["forecasters"]) == {"seasonal_blend", "holt_winters", "gradient_boosting", "sarima", "seasonal_naive",
-                                          "calendar_aware", "ensemble"}
+    assert set(listed["forecasters"]) == {"seasonal_blend", "gradient_boosting", "ensemble"}
     assert set(listed["detectors"]) == {"robust_zscore", "weekday_zscore"}
-    hw = api.client.get(f"{base}/forecast?model=holt_winters&horizon=14", headers=h)
-    assert hw.status_code == 200 and hw.json()["model"] == "holt_winters" and len(hw.json()["points"]) == 14
+    hw = api.client.get(f"{base}/forecast?model=ensemble&horizon=14", headers=h)
+    assert hw.status_code == 200 and hw.json()["model"] == "ensemble" and len(hw.json()["points"]) == 14
     table = api.client.get(f"{base}/forecast/compare", headers=h).json()
-    assert [r[0] for r in table["rows"]][-1] == "seasonal_naive" and len(table["rows"]) == 7
+    assert sorted(r[0] for r in table["rows"]) == ["ensemble", "gradient_boosting", "seasonal_blend"]
+    assert api.client.get(f"{base}/forecast?model=holt_winters", headers=h).status_code == 422  # no longer offered

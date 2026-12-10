@@ -5,28 +5,24 @@ from __future__ import annotations
 from services.ml.anomaly_robust import RobustZScore
 from services.ml.anomaly_zscore import WeekdayZScore
 from services.ml.base import AnomalyDetector, Forecaster
-from services.ml.calendar_aware import CalendarAware
 from services.ml.ensemble import Ensemble
 from services.ml.gradient_boosting import GradientBoosting
-from services.ml.holt_winters import HoltWinters
-from services.ml.sarima import Sarima
 from services.ml.seasonal_blend import SeasonalBlend
-from services.ml.seasonal_naive import SeasonalNaive
 
-FORECASTERS: dict[str, type[Forecaster]] = {c.name: c for c in (SeasonalBlend, HoltWinters, GradientBoosting,
-                                                                   Sarima, SeasonalNaive, CalendarAware, Ensemble)}
+# The models offered. (services/ml/seasonal_naive.py stays as the fallback for very short histories.)
+FORECASTERS: dict[str, type[Forecaster]] = {c.name: c for c in (SeasonalBlend, GradientBoosting, Ensemble)}
 DETECTORS: dict[str, type[AnomalyDetector]] = {c.name: c for c in (WeekdayZScore, RobustZScore)}
 
 DEFAULT_FORECASTER = SeasonalBlend.name
 
 # How each model is named on screen
-LABELS = {"seasonal_blend": "Seasonal blend", "holt_winters": "Holt-Winters", "gradient_boosting": "Gradient boosting",
-          "sarima": "SARIMA", "seasonal_naive": "Seasonal naive", "calendar_aware": "Calendar aware",
-          "ensemble": "Ensemble"}
+LABELS = {"seasonal_blend": "Seasonal blend", "gradient_boosting": "Gradient boosting", "ensemble": "Ensemble"}
 
 
 def model_label(name: str) -> str:
     return LABELS.get(name, name.replace("_", " ").capitalize())
+
+
 DEFAULT_DETECTOR = RobustZScore.name  # replaced weekday_zscore in Step 11 (it over-flagged)
 
 

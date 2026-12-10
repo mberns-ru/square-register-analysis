@@ -120,8 +120,6 @@ STRINGS: dict[str, str] = {
     "Demand forecast for prep and staffing": "Pronóstico de demanda para preparación y personal",
     "Upload transaction exports to forecast.": "Sube las exportaciones de transacciones para pronosticar.",
     "Model": "Modelo",
-    "How the forecast is made. The Compare models card below scores each one on your data.":
-        "Cómo se hace el pronóstico. La tarjeta Comparar modelos de abajo evalúa cada uno con tus datos.",
     "Horizon": "Horizonte",
     "Expected transactions": "Transacciones esperadas",
     "Busiest expected day": "Día de mayor actividad esperado",
@@ -132,7 +130,6 @@ STRINGS: dict[str, str] = {
     "Prep list: expected units next 7 days": "Lista de preparación: unidades esperadas en los próximos 7 días",
     "Upload item exports for an item-level prep list.":
         "Sube las exportaciones de artículos para obtener una lista de preparación por artículo.",
-    "Compare models": "Comparar modelos",
     # seasonality
     "Patterns by month, weekday and hour": "Patrones por mes, día de la semana y hora",
     "Upload transaction exports to see seasonality.": "Sube las exportaciones de transacciones para ver la estacionalidad.",
@@ -319,8 +316,6 @@ STRINGS: dict[str, str] = {
     'Your data': 'Tus datos',
     'since': 'desde',
     'without item sales': 'sin ventas de artículos',
-    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': 'Cada modelo pronostica los últimos cuatro tramos de hasta 28 días desde justo antes de cada uno y se compara con lo que realmente se vendió. Cuanto más bajo, mejor.',
-    'Tested on your data': 'Probado con tus datos',
     'Typical daily miss': 'Desvío diario típico',
     'You': 'Tú',
     'Pin to a page': 'Fijar en una página',
@@ -332,4 +327,8 @@ STRINGS: dict[str, str] = {
     'How this was calculated': 'Cómo se calculó',
     'Table': 'Tabla',
     "The analyst only uses approved calculations on this business's data, shows how each number was worked out, and logs every question.": 'El analista solo usa cálculos aprobados con los datos de este negocio, muestra cómo se obtuvo cada número y registra cada pregunta.',
+    'Each model is tested the way it is used: it learns from your first year of sales, forecasts the next four weeks, and the test moves forward a month at a time. None of the models know about the weather.': 'Cada modelo se prueba como se usa: aprende de tu primer año de ventas, pronostica las cuatro semanas siguientes y la prueba avanza un mes cada vez. Ninguno de los modelos conoce el clima.',
+    'How the forecast is made. The models are described at the bottom of the page.': 'Cómo se hace el pronóstico. Los modelos se describen al final de la página.',
+    'Listed from most to least accurate on your recent sales': 'De más a menos preciso con tus ventas recientes',
+    'The forecasting models': 'Los modelos de pronóstico',
 }

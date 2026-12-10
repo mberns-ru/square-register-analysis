@@ -5,7 +5,6 @@ plotly>=5.18
 Babel>=2.14
 numpy>=1.24
 # Forecasting models (Holt-Winters, SARIMA; gradient boosting)
-statsmodels>=0.14
 scikit-learn>=1.5
 # Accounts and database (optional: without Supabase keys the app runs in local mode)
 supabase>=2.10

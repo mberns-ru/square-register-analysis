@@ -118,8 +118,6 @@ STRINGS: dict[str, str] = {
     "Demand forecast for prep and staffing": "Prévision de la demande pour la préparation et le personnel",
     "Upload transaction exports to forecast.": "Importez les exports de transactions pour établir des prévisions.",
     "Model": "Modèle",
-    "How the forecast is made. The Compare models card below scores each one on your data.":
-        "Méthode de prévision. La carte Comparer les modèles ci-dessous évalue chacun sur vos données.",
     "Horizon": "Horizon",
     "Expected transactions": "Transactions attendues",
     "Busiest expected day": "Jour le plus chargé prévu",
@@ -130,7 +128,6 @@ STRINGS: dict[str, str] = {
         "Par jour et moment de la journée, pour le personnel et la préparation",
     "Prep list: expected units next 7 days": "Liste de préparation : unités attendues sur 7 jours",
     "Upload item exports for an item-level prep list.": "Importez les exports d'articles pour une liste par article.",
-    "Compare models": "Comparer les modèles",
     # seasonality
     "Patterns by month, weekday and hour": "Tendances par mois, jour et heure",
     "Upload transaction exports to see seasonality.": "Importez les exports de transactions pour voir la saisonnalité.",
@@ -317,8 +314,6 @@ STRINGS: dict[str, str] = {
     'Your data': 'Vos données',
     'since': 'depuis',
     'without item sales': "sans ventes d'articles",
-    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': "Chaque modèle prévoit les quatre dernières périodes de 28 jours au plus, depuis juste avant chacune, comparées à ce qui a réellement été vendu. Plus c'est bas, mieux c'est.",
-    'Tested on your data': 'Testé sur vos données',
     'Typical daily miss': 'Écart quotidien typique',
     'You': 'Vous',
     'Pin to a page': 'Épingler sur une page',
@@ -330,4 +325,8 @@ STRINGS: dict[str, str] = {
     'How this was calculated': "Comment c'est calculé",
     'Table': 'Tableau',
     "The analyst only uses approved calculations on this business's data, shows how each number was worked out, and logs every question.": "L'analyste n'utilise que des calculs approuvés sur les données de cet établissement, montre comment chaque chiffre est obtenu et enregistre chaque question.",
+    'Each model is tested the way it is used: it learns from your first year of sales, forecasts the next four weeks, and the test moves forward a month at a time. None of the models know about the weather.': "Chaque modèle est testé comme il est utilisé : il apprend de votre première année de ventes, prévoit les quatre semaines suivantes, puis le test avance d'un mois à la fois. Aucun modèle ne connaît la météo.",
+    'How the forecast is made. The models are described at the bottom of the page.': 'Comment la prévision est faite. Les modèles sont décrits en bas de la page.',
+    'Listed from most to least accurate on your recent sales': 'Du plus précis au moins précis sur vos ventes récentes',
+    'The forecasting models': 'Les modèles de prévision',
 }

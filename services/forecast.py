@@ -17,9 +17,9 @@ FALLBACK_REL_SD = 0.15  # band width when there isn't enough history to backtest
 MAX_BACKTEST_HORIZON = 28
 
 
-AUTO = "auto"
+INITIAL_TRAIN_DAYS = 365  # every test starts with a year of history to learn from, then walks forward
+TEST_WINDOWS = 12         # stretches tested, walking forward from the one-year mark (about a year of checks)
 SMOOTH_DAYS = 7  # the smoothed view: a centred 7-day average, so each point covers one of every weekday
-TRAIN_CHOICES = (None, 730, 365, 182)  # all history, 2 years, 1 year, 6 months (longest first: ties keep more)
 
 
 @dataclass
@@ -69,31 +69,21 @@ def training_window(s: pd.Series, origin: pd.Timestamp | None = None, train_days
     return out[out.index > origin - pd.Timedelta(days=train_days)] if train_days else out
 
 
-def choose_window(model: str, s: pd.Series, horizon: int) -> tuple[int | None, Backtest]:
-    """How much history `model` should learn from: each choice in TRAIN_CHOICES that is shorter than the history
-    is backtested on the same recent stretches, and the one that forecast them best wins (ties keep more history).
-    Recent shifts (a new menu, a move) favour a short window; terms and holidays need a year or more."""
-    fc, span = get_forecaster(model), (s.index.max() - s.index.min()).days + 1
-    best = None
-    for w in (c for c in TRAIN_CHOICES if c is None or c < span):
-        bt = backtest(fc, s, horizon, train_days=w)
-        if best is None or (pd.notna(bt.mape) and (pd.isna(best[1].mape) or bt.mape < best[1].mape)):
-            best = (w, bt)
-    return best
+def walk_forward(model: str, s: pd.Series, horizon: int, windows: int = TEST_WINDOWS) -> Backtest:
+    """Test a model the way it is used: the first test learns from the first year of history; each later one starts
+    where the previous ended and learns from everything before it. Up to `windows` stretches of `horizon` days,
+    the most recent ones (nothing is tested before a year of history exists)."""
+    return backtest(get_forecaster(model), s, horizon, windows=windows, min_history_days=INITIAL_TRAIN_DAYS)
 
 
 def sales_forecast(daily_all: pd.DataFrame, horizon: int, model: str = DEFAULT_FORECASTER,
-                   origin: pd.Timestamp | None = None, train_days: int | str | None = AUTO) -> SalesForecast:
-    """Forecast `horizon` days after `origin` (default: the last day of data). The model learns from the last
-    `train_days` days before it: AUTO picks the amount that forecast best recently (choose_window), None uses
-    all history. With an earlier origin, the days already sold come back as `actual` for comparison."""
+                   origin: pd.Timestamp | None = None, train_days: int | None = None) -> SalesForecast:
+    """Forecast `horizon` days after `origin` (default: the last day of data), learning from all history before it
+    (or the last `train_days` days). Its likely range and typical miss come from walk-forward tests that start with
+    a year of history. With an earlier origin, the days already sold come back as `actual` for comparison."""
     full = daily_all["Net Sales"]
     upto = training_window(full, origin)
-    bt_h = min(horizon, MAX_BACKTEST_HORIZON)
-    if train_days == AUTO:
-        train_days, bt = choose_window(model, upto, bt_h)
-    else:
-        bt = backtest(get_forecaster(model), upto, bt_h, train_days=train_days)
+    bt = walk_forward(model, training_window(upto, None, train_days), min(horizon, MAX_BACKTEST_HORIZON), windows=4)
     s = training_window(upto, None, train_days)
     origin = s.index.max()
     fc = get_forecaster(model)
@@ -152,15 +142,15 @@ def prep_list(items_all: pd.DataFrame, origin: pd.Timestamp, model: str = DEFAUL
 
 def compare_models(daily_all: pd.DataFrame, horizon: int = MAX_BACKTEST_HORIZON,
                    models: list[str] | None = None) -> pd.DataFrame:
-    """Backtest every forecaster the same way on this business's net sales (last 4 windows of `horizon` days).
-    Lower error is better; the seasonal_naive baseline shows what 'no model' achieves."""
+    """Every forecaster tested the same way on this business's net sales (walk_forward: a year of history first,
+    then month by month), most accurate first. The page shows the name and description; the error stays in the
+    table for the API and for ordering."""
     s = daily_all["Net Sales"]
     rows = []
     for name in models or list(FORECASTERS):
-        m = get_forecaster(name)
-        bt = backtest(m, s, min(horizon, MAX_BACKTEST_HORIZON))
+        bt = walk_forward(name, s, min(horizon, MAX_BACKTEST_HORIZON))
         rows.append({"Model": name, "Backtest error %": bt.mape, "Days scored": len(bt.errors),
-                     "Description": m.description})
+                     "Description": get_forecaster(name).description})
     return pd.DataFrame(rows).sort_values("Backtest error %", na_position="last").reset_index(drop=True)
 
 

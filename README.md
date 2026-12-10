@@ -350,29 +350,26 @@ parsed, voided transactions are excluded and duplicate payments are dropped. Rej
 - Recurring expenses (monthly, weekly, yearly) are spread evenly across days; one-time costs land on their date.
   Profit = net sales − processing fees − allocated expenses.
 - Refunds are netted against sales.
-- **Forecast**: five models, chosen on the Forecast page (default from `FORECAST_DEFAULT` in `config.py`), each
-  scored by the same backtest (forecast the last four stretches of up to 28 days from just before each; mean
-  absolute % error) in the page's *Compare models* table:
+- **Forecast**: three models, chosen on the Forecast page (default from `FORECAST_DEFAULT` in `config.py`):
 
   | Model | How it works |
   | --- | --- |
   | `seasonal_blend` (default) | half each weekday's median over the last 8 weeks × a seasonal month index, half the same weekday last year × recent growth |
   | `gradient_boosting` | scikit-learn gradient-boosted trees on calendar features and the same weekday last year |
-  | `holt_winters` | exponential smoothing with a damped trend and a weekly pattern (statsmodels) |
-  | `sarima` | seasonal ARIMA with a 7-day cycle (statsmodels) |
-  | `seasonal_naive` | the same weekday last week: the baseline every model should beat |
-  | `calendar_aware` | gradient-boosted trees on the academic calendar (term, finals, breaks, summer, move-in), public holidays and the business's events file |
-  | `ensemble` | the middle of seasonal_blend, gradient_boosting and calendar_aware each day |
+  | `ensemble` | the average of a Ridge and a Lasso regression (scikit-learn) on the weekday, time of year, the academic calendar, public holidays, the business's events and the same weekday last year, on a log scale with year-over-year growth added back |
 
-  A campus café's year follows the academic calendar more than the month, so `calendar_aware` knows approximate
+  Every model is tested walk-forward, the way it is used: the first test learns from the first year of history,
+  forecasts the next 28 days, and each later test moves on by 28 days and learns from everything before it (up to
+  12 tests, the most recent). That test gives the page's *typical daily miss*, the likely range around the forecast
+  and the order of the model list at the bottom of the page. Live forecasts learn from all history. With less than
+  a year of history (or 56 days for the fitted models) the models fall back to the same weekday last week.
+
+  A campus café's year follows the academic calendar more than the month, so `ensemble` knows approximate
   Rutgers–New Brunswick term dates and US holidays (`utils/academic_calendar.py`), plus anything listed in the CSV
   named by `EVENTS_FILE` (football games, closures, exact term dates). On a synthetic campus café
-  (`tests/fixtures/campus_cafe.py`), forecasting every two weeks across a year, `ensemble` cut weekly error from 17.3%
-  (seasonal_blend) to 13.5%; Holt-Winters and SARIMA, which only learn the weekly pattern, were about 31%. Compare on
-  your own exports with `python scripts/evaluate_forecasts.py --data data`.
-
-  The error band comes from the chosen model's backtest. Holt-Winters and SARIMA learn only the weekly pattern, so
-  they can't anticipate a seasonal jump (e.g. the start of a busy month) the way the year-over-year models can.
+  (`tests/fixtures/campus_cafe.py`), forecasting 28 days ahead every two weeks across a year, weekly error was
+  14.9% for `gradient_boosting`, 15.7% for `ensemble` and 17.3% for `seasonal_blend`; 90 days ahead, 10.5%, 10.9%
+  and 15.2%. Compare on your own exports with `python scripts/evaluate_forecasts.py --data data`.
 - **Unusual days** (the analyst's anomalies): each day against the median of at least the previous 12 same weekdays,
   with a robust spread (median absolute deviation); flagged beyond 3.5 robust standard deviations. On noise with
   one real spike this gives about 1 false alarm per 150 days, against about 26 for the earlier detector, which is

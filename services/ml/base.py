@@ -66,6 +66,17 @@ class Backtest:
     errors: pd.DataFrame  # f (forecast), a (actual), origin; one row per scored day
 
 
+def yearly_growth(log_s: pd.Series, max_rate: float = 0.5) -> float:
+    """Growth per year on a log scale: the median change from the same weekday 52 weeks earlier, over the last year
+    (0 without a year of history). Same weekday a year apart is mostly the same point in the calendar, so this
+    measures growth rather than seasonality."""
+    yoy = (log_s - log_s.shift(364, freq="D")).dropna()
+    yoy = yoy[yoy.index > log_s.index.max() - pd.Timedelta(days=365)]
+    if len(yoy) < 90:
+        return 0.0
+    return float(np.clip(yoy.median(), -max_rate, max_rate))
+
+
 def backtest(model: Forecaster, s: pd.Series, horizon: int, windows: int = 4,
              min_history_days: int = 90, train_days: int | None = None) -> Backtest:
     """Forecast the last `windows` stretches of `horizon` days from just before each, and compare with actuals.

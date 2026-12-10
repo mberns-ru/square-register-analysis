@@ -55,12 +55,14 @@ def test_steady_weekly_pattern_is_learned(name):
     assert np.allclose(f.to_numpy(), expected, rtol=0.05), (name, f.round(1).tolist())
 
 
-def test_comparison_ranks_every_model_and_the_baseline_loses(dataset):
+def test_comparison_ranks_every_model_after_a_year_of_history(dataset):
     table = forecast.compare_models(dataset["daily"])
     assert sorted(table["Model"]) == sorted(NAMES) and table["Backtest error %"].is_monotonic_increasing
-    errors = dict(zip(table["Model"], table["Backtest error %"]))
-    assert errors["seasonal_naive"] == max(errors.values())  # every model beats "same weekday last week"
-    assert errors["seasonal_blend"] == min(errors.values())  # the default is the best on this data
+    assert set(FORECASTERS) == {"seasonal_blend", "gradient_boosting", "ensemble"}
+    first = dataset["daily"].index.min()
+    bt = forecast.walk_forward("seasonal_blend", dataset["daily"]["Net Sales"], 28)
+    assert (bt.errors["origin"] - first).dt.days.min() >= forecast.INITIAL_TRAIN_DAYS  # a year to learn from first
+    assert bt.errors["origin"].nunique() == forecast.TEST_WINDOWS
     assert forecast.compare_models_cached(dataset).equals(table)
     assert forecast.compare_models_cached(dataset) is forecast.compare_models_cached(dataset)  # computed once
 
@@ -75,10 +77,10 @@ def test_forecasts_and_backtests_are_pinned(sales):
                          "rel_sd": bt.rel_sd}
         return out
     # Plain arithmetic: identical on every machine
-    assert_snapshot("ml_forecasters_exact", pinned(["seasonal_blend", "seasonal_naive"]))
-    # Iteratively fitted (statsmodels, scikit-learn): last digits differ between machines and math libraries,
-    # so these are pinned to within 1%, which still catches any real change to a model
-    assert_snapshot("ml_forecasters_fitted", pinned(["holt_winters", "gradient_boosting", "sarima"]), rel_tol=1e-2)
+    assert_snapshot("ml_forecasters_exact", pinned(["seasonal_blend"]))
+    # Fitted (scikit-learn): last digits differ between machines and math libraries, so these are pinned to within
+    # 1%, which still catches any real change to a model
+    assert_snapshot("ml_forecasters_fitted", pinned(["gradient_boosting", "ensemble"]), rel_tol=1e-2)
 
 
 # Anomalies ----------------------------------------------------------------------------------------

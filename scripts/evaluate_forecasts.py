@@ -2,9 +2,9 @@
 
     python scripts/evaluate_forecasts.py                 # the synthetic campus café (tests/fixtures/campus_cafe.py)
     python scripts/evaluate_forecasts.py --data data     # your own exports in data/transactions (git-ignored)
-    python scripts/evaluate_forecasts.py --events events.csv --models seasonal_blend,calendar_aware
+    python scripts/evaluate_forecasts.py --events events.csv --models seasonal_blend,ensemble
 
-Nothing leaves this machine. Lower weekly MAPE is better; seasonal_naive is the no-model baseline.
+Nothing leaves this machine. Lower weekly MAPE is better.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def main() -> None:
     models = {}
     for name in args.models.split(","):
         cls = FORECASTERS[name]
-        models[name] = cls(events=events) if name in ("calendar_aware", "ensemble") else cls()
+        models[name] = cls(events=events) if name == "ensemble" else cls()
     t = time.time()
     table = rolling_evaluation(models, s, horizon=args.horizon, step=args.step, transition_days=transitions)
     print(f"{source}: {s.index.min().date()} to {s.index.max().date()}, {args.horizon}-day forecasts every "

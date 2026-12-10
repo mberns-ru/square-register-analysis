@@ -165,6 +165,14 @@ section[data-testid="stSidebar"] [data-testid="stPopover"] button {{
   background: {SB_BTN} !important; border: 1px solid {SB_LINE} !important; border-radius: 999px; }}
 section[data-testid="stSidebar"] [data-testid="stPopover"] button * {{ color: {SB_TEXT} !important; }}
 section[data-testid="stSidebar"] [data-testid="stPopover"] button:hover {{ background: {SB_HOVER} !important; }}
+/* Every button on the rail, icon-only ones included (e.g. sign out): the rail's shade, the rail's text color */
+section[data-testid="stSidebar"] button[data-testid^="stBaseButton"] {{
+  background: {SB_BTN} !important; border: 1px solid {SB_LINE} !important; border-radius: 999px !important; }}
+section[data-testid="stSidebar"] button[data-testid^="stBaseButton"] *,
+section[data-testid="stSidebar"] button[data-testid^="stBaseButton"] svg {{ color: {SB_TEXT} !important;
+  fill: currentColor; }}
+section[data-testid="stSidebar"] button[data-testid^="stBaseButton"]:hover {{ background: {SB_HOVER} !important; }}
+section[data-testid="stSidebar"] div.st-key-sign_out button {{ min-width: 46px; }}
 
 /* Cards: any container whose key starts with "card" */
 div[class*="st-key-card"] {{

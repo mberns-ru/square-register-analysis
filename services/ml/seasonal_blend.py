@@ -19,8 +19,8 @@ def month_index(s: pd.Series) -> pd.Series:
 
 class SeasonalBlend(Forecaster):
     name = "seasonal_blend"
-    description = ("Half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half "
-                   "from the same weekday last year scaled by recent year-over-year growth.")
+    description = ("Half your recent weeks, half the same week last year, adjusted for the time of year and how "
+                   "much you've grown. Simple and steady.")
 
     def __init__(self, weeks: int = 8):
         self.weeks = weeks

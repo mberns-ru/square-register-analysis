@@ -108,15 +108,14 @@ def test_forecast_from_an_earlier_day_with_a_training_window(dataset):
     pd.testing.assert_series_equal(fc.sales, again.sales)
 
 
-def test_training_window_is_picked_automatically(dataset):
+def test_forecast_band_comes_from_tests_after_a_year_of_history(dataset):
     daily = dataset["daily"]
     fc = forecast.sales_forecast(daily, 30, "seasonal_blend")
-    w, bt = forecast.choose_window("seasonal_blend", daily["Net Sales"], 28)
-    assert fc.train_days == w and fc.mape == pytest.approx(bt.mape)
-    for other in forecast.TRAIN_CHOICES:  # no other choice forecast the recent stretches better
-        if other is None or other < len(daily):
-            assert backtest(SeasonalBlend(), daily["Net Sales"], 28, train_days=other).mape >= bt.mape - 1e-9
+    bt = forecast.walk_forward("seasonal_blend", daily["Net Sales"], 28, windows=4)
+    assert fc.train_start == daily.index.min() and fc.mape == pytest.approx(bt.mape)  # learns from all history
     assert fc.actual.isna().all() and np.isnan(fc.actual_mape)  # nothing has sold yet after the last day
+    short = forecast.sales_forecast(daily.iloc[-300:], 30, "seasonal_blend")  # under a year: nothing to test yet
+    assert np.isnan(short.mape) and (short.high > short.sales).all()  # a default band instead
 
 
 def test_recent_check_compares_with_what_sold(dataset):

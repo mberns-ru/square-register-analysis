@@ -116,8 +116,6 @@ STRINGS: dict[str, str] = {
     "Demand forecast for prep and staffing": "仕込みとシフトのための需要予測",
     "Upload transaction exports to forecast.": "予測するには取引エクスポートをアップロードしてください。",
     "Model": "モデル",
-    "How the forecast is made. The Compare models card below scores each one on your data.":
-        "予測の方法です。下の「モデルを比較」カードで、あなたのデータに対する各モデルの精度を確認できます。",
     "Horizon": "予測期間",
     "Expected transactions": "予想取引数",
     "Busiest expected day": "最も混雑が予想される日",
@@ -127,7 +125,6 @@ STRINGS: dict[str, str] = {
     "By weekday and daypart, for staffing and prep": "曜日と時間帯別（シフトと仕込み用）",
     "Prep list: expected units next 7 days": "仕込みリスト：今後 7 日間の予想数量",
     "Upload item exports for an item-level prep list.": "商品別の仕込みリストには商品エクスポートをアップロードしてください。",
-    "Compare models": "モデルを比較",
     # seasonality
     "Patterns by month, weekday and hour": "月・曜日・時間帯別の傾向",
     "Upload transaction exports to see seasonality.": "季節性を見るには取引エクスポートをアップロードしてください。",
@@ -312,8 +309,6 @@ STRINGS: dict[str, str] = {
     'Your data': 'あなたのデータ',
     'since': '開始',
     'without item sales': '商品売上なし',
-    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': '各モデルが直近4つの期間（最大28日）をそれぞれ直前から予測し、実際の売上と比べます。低いほど良好です。',
-    'Tested on your data': 'あなたのデータで検証',
     'Typical daily miss': '1日の典型的な誤差',
     'You': 'あなた',
     'Pin to a page': 'ページにピン留め',
@@ -325,4 +320,8 @@ STRINGS: dict[str, str] = {
     'How this was calculated': '計算方法',
     'Table': '表',
     "The analyst only uses approved calculations on this business's data, shows how each number was worked out, and logs every question.": 'アナリストはこのビジネスのデータに承認済みの計算だけを使い、各数字の求め方を示し、すべての質問を記録します。',
+    'Each model is tested the way it is used: it learns from your first year of sales, forecasts the next four weeks, and the test moves forward a month at a time. None of the models know about the weather.': '各モデルは実際の使い方どおりに検証されます。最初の1年分の売上から学び、次の4週間を予測し、検証は1か月ずつ進みます。天気を考慮するモデルはありません。',
+    'How the forecast is made. The models are described at the bottom of the page.': '予測の作り方。モデルの説明はページ下部にあります。',
+    'Listed from most to least accurate on your recent sales': '最近の売上での精度が高い順',
+    'The forecasting models': '予測モデル',
 }

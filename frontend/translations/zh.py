@@ -111,8 +111,6 @@ STRINGS: dict[str, str] = {
     "Demand forecast for prep and staffing": "用于备货和排班的需求预测",
     "Upload transaction exports to forecast.": "上传交易导出文件以进行预测。",
     "Model": "模型",
-    "How the forecast is made. The Compare models card below scores each one on your data.":
-        "预测方法。下方的“比较模型”卡片会用您的数据为每个模型打分。",
     "Horizon": "预测周期",
     "Expected transactions": "预计交易数",
     "Busiest expected day": "预计最繁忙的一天",
@@ -122,7 +120,6 @@ STRINGS: dict[str, str] = {
     "By weekday and daypart, for staffing and prep": "按星期和时段，用于排班和备货",
     "Prep list: expected units next 7 days": "备货清单：未来 7 天预计数量",
     "Upload item exports for an item-level prep list.": "上传商品导出文件以获得按商品的备货清单。",
-    "Compare models": "比较模型",
     # seasonality
     "Patterns by month, weekday and hour": "按月份、星期和小时的规律",
     "Upload transaction exports to see seasonality.": "上传交易导出文件以查看季节性。",
@@ -305,8 +302,6 @@ STRINGS: dict[str, str] = {
     'Your data': '你的数据',
     'since': '起始于',
     'without item sales': '无商品销售',
-    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': '每个模型从每段之前开始预测最近四段（每段最多 28 天），并与实际销售对比。越低越好。',
-    'Tested on your data': '用你的数据测试',
     'Typical daily miss': '典型日误差',
     'You': '你',
     'Pin to a page': '固定到页面',
@@ -318,4 +313,8 @@ STRINGS: dict[str, str] = {
     'How this was calculated': '计算方式',
     'Table': '表格',
     "The analyst only uses approved calculations on this business's data, shows how each number was worked out, and logs every question.": '分析师只对本商家的数据使用经批准的计算，展示每个数字的计算方式，并记录每个问题。',
+    'Each model is tested the way it is used: it learns from your first year of sales, forecasts the next four weeks, and the test moves forward a month at a time. None of the models know about the weather.': '每个模型都按实际使用方式测试：先从你第一年的销售中学习，预测接下来四周，然后每次向前推进一个月。所有模型都不了解天气。',
+    'How the forecast is made. The models are described at the bottom of the page.': '预测是如何做出的。模型说明见页面底部。',
+    'Listed from most to least accurate on your recent sales': '按对你近期销售的准确度从高到低排列',
+    'The forecasting models': '预测模型',
 }

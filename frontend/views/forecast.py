@@ -9,7 +9,7 @@ from frontend.i18n import t
 import config
 from services import forecast as svc
 from services.ml.base import mark_gaps
-from services.ml.registry import FORECASTERS, get_forecaster, model_label
+from services.ml.registry import FORECASTERS, model_label
 from services.ingestion import Ctx
 from utils.dates import fmt_date
 
@@ -26,7 +26,7 @@ def render(ctx: Ctx) -> None:
     names = list(FORECASTERS)
     model = c1.selectbox(t("Model"), names, index=names.index(config.get_settings().forecast_default), key="fc_model",
                          format_func=model_label,
-                         help=t("How the forecast is made. The Compare models card below scores each one on your data."))
+                         help=t("How the forecast is made. The models are described at the bottom of the page."))
     horizon = c2.segmented_control(t("Horizon"), [14, 30, 60, 90], default=30, format_func=lambda x: f"{x} days",
                                    key="fc_h") or 30
     smoothed = c3.toggle(t("Smoothed"), value=True, key="fc_smooth",
@@ -53,8 +53,8 @@ def render(ctx: Ctx) -> None:
 
     with st.container(key="card_fc"):
         T.card_header(t("Daily net sales forecast"),
-                      f"From {fmt_date(origin + pd.Timedelta(days=1), '%b %-d, %Y')}. Learns from "
-                      f"{_window_label(fc.train_days)}, the amount that forecast best recently. "
+                      f"From {fmt_date(origin + pd.Timedelta(days=1), '%b %-d, %Y')}. Learns from all your sales so "
+                      "far. "
                       + ("The line is a 7-day average; the shaded band is where 8 in 10 weeks land." if smoothed else
                          "The shaded band is where 8 in 10 days land."),
                       pill=model_label(model))
@@ -124,26 +124,14 @@ def render(ctx: Ctx) -> None:
         else:
             st.caption(t("Upload item exports for an item-level prep list."))
     with st.container(key="card_compare"):
-        T.card_header(t("Compare models"), t("Each model forecasts the last four stretches of up to 28 days from just before "
-                      "each, scored against what actually sold. Lower is better."), pill=t("Tested on your data"))
-        table = _compare(ctx.daily_all, min(horizon, svc.MAX_BACKTEST_HORIZON)).copy()
-        table["Model"] = table["Model"].map(model_label)
-        table = table.rename(columns={"Backtest error %": "Typical daily miss"})
-        st.dataframe(table, hide_index=True, width="stretch", column_config={
-            "Typical daily miss": st.column_config.NumberColumn(format="%.1f%%"),
-            "Description": st.column_config.TextColumn(width="large")})
-        st.caption("Seasonal naive (same weekday last week) is the baseline: a model that can't beat it isn't adding "
-                   "anything. Models that only learn the weekly pattern (Holt-Winters, SARIMA) can't anticipate a "
-                   "seasonal change they haven't seen in their window, such as the start of a busy month.")
-    knows = model in ("calendar_aware", "ensemble")
-    st.caption(f"Model: {get_forecaster(model).description}" +
-               ("" if knows else " It doesn't know about terms, holidays or events; Calendar aware does.") +
-               " None of the models know about weather yet.")
-
-
-def _window_label(days: int | None) -> str:
-    return {None: "all history", 730: "the last 2 years", 365: "the last year", 182: "the last 6 months"}.get(
-        days, f"the last {days} days")
+        T.card_header(t("The forecasting models"), t("Listed from most to least accurate on your recent sales"))
+        table = _compare(ctx.daily_all, min(horizon, svc.MAX_BACKTEST_HORIZON))
+        show = pd.DataFrame({"Model": table["Model"].map(model_label), "How it works": table["Description"]})
+        st.dataframe(show, hide_index=True, width="stretch",
+                     column_config={"How it works": st.column_config.TextColumn(width="large")})
+        st.caption(t("Each model is tested the way it is used: it learns from your first year of sales, forecasts "
+                     "the next four weeks, and the test moves forward a month at a time. None of the models know "
+                     "about the weather."))
 
 
 @st.cache_data(show_spinner=False, max_entries=16)

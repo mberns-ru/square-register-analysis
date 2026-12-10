@@ -118,8 +118,6 @@ STRINGS: dict[str, str] = {
     "Demand forecast for prep and staffing": "तैयारी और स्टाफ़िंग के लिए माँग का पूर्वानुमान",
     "Upload transaction exports to forecast.": "पूर्वानुमान के लिए लेन-देन एक्सपोर्ट अपलोड करें।",
     "Model": "मॉडल",
-    "How the forecast is made. The Compare models card below scores each one on your data.":
-        "पूर्वानुमान कैसे बनता है। नीचे 'मॉडलों की तुलना करें' कार्ड आपके डेटा पर हर मॉडल को अंक देता है।",
     "Horizon": "अवधि सीमा",
     "Expected transactions": "अपेक्षित लेन-देन",
     "Busiest expected day": "सबसे व्यस्त अपेक्षित दिन",
@@ -129,7 +127,6 @@ STRINGS: dict[str, str] = {
     "By weekday and daypart, for staffing and prep": "सप्ताह के दिन और दिन के हिस्से के अनुसार, स्टाफ़िंग और तैयारी के लिए",
     "Prep list: expected units next 7 days": "तैयारी सूची: अगले 7 दिनों की अपेक्षित इकाइयाँ",
     "Upload item exports for an item-level prep list.": "आइटम-वार तैयारी सूची के लिए आइटम एक्सपोर्ट अपलोड करें।",
-    "Compare models": "मॉडलों की तुलना करें",
     # seasonality
     "Patterns by month, weekday and hour": "महीने, सप्ताह के दिन और घंटे के अनुसार पैटर्न",
     "Upload transaction exports to see seasonality.": "मौसमी रुझान देखने के लिए लेन-देन एक्सपोर्ट अपलोड करें।",
@@ -313,8 +310,6 @@ STRINGS: dict[str, str] = {
     'Your data': 'आपका डेटा',
     'since': 'से',
     'without item sales': 'बिना आइटम बिक्री के',
-    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': 'हर मॉडल 28 दिनों तक की पिछली चार अवधियों का, हर एक से ठीक पहले से, पूर्वानुमान लगाता है और असल बिक्री से तुलना होती है। जितना कम, उतना बेहतर।',
-    'Tested on your data': 'आपके डेटा पर परखा गया',
     'Typical daily miss': 'सामान्य दैनिक चूक',
     'You': 'आप',
     'Pin to a page': 'किसी पेज पर पिन करें',
@@ -326,4 +321,8 @@ STRINGS: dict[str, str] = {
     'How this was calculated': 'यह कैसे गिना गया',
     'Table': 'तालिका',
     "The analyst only uses approved calculations on this business's data, shows how each number was worked out, and logs every question.": 'विश्लेषक केवल इस व्यवसाय के डेटा पर स्वीकृत गणनाएँ इस्तेमाल करता है, दिखाता है कि हर संख्या कैसे निकली, और हर सवाल दर्ज करता है।',
+    'Each model is tested the way it is used: it learns from your first year of sales, forecasts the next four weeks, and the test moves forward a month at a time. None of the models know about the weather.': 'हर मॉडल को वैसे ही परखा जाता है जैसे उसका उपयोग होता है: वह आपकी बिक्री के पहले साल से सीखता है, अगले चार हफ़्तों का पूर्वानुमान लगाता है, और परीक्षण एक-एक महीना आगे बढ़ता है। कोई भी मॉडल मौसम के बारे में नहीं जानता।',
+    'How the forecast is made. The models are described at the bottom of the page.': 'पूर्वानुमान कैसे बनता है। मॉडल पेज के नीचे बताए गए हैं।',
+    'Listed from most to least accurate on your recent sales': 'आपकी हाल की बिक्री पर सबसे सटीक से कम सटीक तक',
+    'The forecasting models': 'पूर्वानुमान मॉडल',
 }

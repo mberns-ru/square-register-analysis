@@ -115,8 +115,6 @@ STRINGS: dict[str, str] = {
     "Demand forecast for prep and staffing": "준비와 인력 배치를 위한 수요 예측",
     "Upload transaction exports to forecast.": "예측하려면 거래 내보내기 파일을 업로드하세요.",
     "Model": "모델",
-    "How the forecast is made. The Compare models card below scores each one on your data.":
-        "예측 방법입니다. 아래 '모델 비교' 카드에서 각 모델을 내 데이터로 평가합니다.",
     "Horizon": "예측 기간",
     "Expected transactions": "예상 거래 수",
     "Busiest expected day": "가장 바쁠 것으로 예상되는 날",
@@ -126,7 +124,6 @@ STRINGS: dict[str, str] = {
     "By weekday and daypart, for staffing and prep": "요일 및 시간대별, 인력 배치와 준비용",
     "Prep list: expected units next 7 days": "준비 목록: 향후 7일 예상 수량",
     "Upload item exports for an item-level prep list.": "상품별 준비 목록을 보려면 상품 내보내기 파일을 업로드하세요.",
-    "Compare models": "모델 비교",
     # seasonality
     "Patterns by month, weekday and hour": "월, 요일, 시간대별 패턴",
     "Upload transaction exports to see seasonality.": "계절성을 보려면 거래 내보내기 파일을 업로드하세요.",
@@ -309,8 +306,6 @@ STRINGS: dict[str, str] = {
     'Your data': '내 데이터',
     'since': '부터',
     'without item sales': '품목 판매 없음',
-    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': '각 모델이 최근 네 구간(최대 28일)을 각각 직전부터 예측해 실제 판매와 비교합니다. 낮을수록 좋습니다.',
-    'Tested on your data': '내 데이터로 검증',
     'Typical daily miss': '일반적인 하루 오차',
     'You': '나',
     'Pin to a page': '페이지에 고정',
@@ -322,4 +317,8 @@ STRINGS: dict[str, str] = {
     'How this was calculated': '계산 방법',
     'Table': '표',
     "The analyst only uses approved calculations on this business's data, shows how each number was worked out, and logs every question.": '분석가는 이 사업장의 데이터에 승인된 계산만 사용하고, 각 숫자를 어떻게 구했는지 보여 주며, 모든 질문을 기록합니다.',
+    'Each model is tested the way it is used: it learns from your first year of sales, forecasts the next four weeks, and the test moves forward a month at a time. None of the models know about the weather.': '각 모델은 실제로 쓰이는 방식대로 검증됩니다. 첫 1년치 매출로 학습하고 다음 4주를 예측하며, 검증은 한 달씩 앞으로 나아갑니다. 날씨를 아는 모델은 없습니다.',
+    'How the forecast is made. The models are described at the bottom of the page.': '예측 방법입니다. 모델 설명은 페이지 아래쪽에 있습니다.',
+    'Listed from most to least accurate on your recent sales': '최근 매출 기준 정확도가 높은 순',
+    'The forecasting models': '예측 모델',
 }
