@@ -346,11 +346,7 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': 'यह शायद समाप्त हो गया है या पहले ही इस्तेमाल हो चुका है: साइन इन करें, या नया लिंक पाने के लिए खाता फिर से बनाएँ।',
     "That confirmation link didn't work": 'वह पुष्टि लिंक काम नहीं किया',
     'Your email is confirmed. Sign in below to get started.': 'आपका ईमेल पुष्ट हो गया है। शुरू करने के लिए नीचे साइन इन करें।',
-    'Latest data': 'नवीनतम डेटा',
-    'Week of': 'सप्ताह',
     'Your latest sales data is from': 'आपका नवीनतम बिक्री डेटा इस तारीख का है:',
-    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'इसलिए डैशबोर्ड उस दिन तक के दिन दिखाता है। इस सप्ताह को देखने के लिए डेटा पेज पर नए Square एक्सपोर्ट अपलोड करें।',
-    'Today': 'आज',
     'Updating with the latest uploads…': 'नवीनतम अपलोड के साथ अपडेट हो रहा है…',
     'Account created for': 'इसके लिए खाता बनाया गया:',
     "Done, I've saved it": 'हो गया, मैंने सहेज लिया',
@@ -359,4 +355,6 @@ STRINGS: dict[str, str] = {
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "हमने उन्हें पुष्टि लिंक भी ईमेल किया है। साइन इन से पहले उन्हें उस पर क्लिक करना होगा; अगर आपका Supabase 'Confirm signup' टेम्पलेट इसे दिखाता है तो ईमेल में यह पासवर्ड भी होगा। साइन इन के बाद वे अपना पासवर्ड चुनेंगे।",
     "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": 'जब तक पंक्तियाँ इस योग तक पहुँचती हैं, यह उनके साथ बदलता है। रसीद पर छपा योग रखने के लिए अलग राशि लिखें।',
     'Not itemized': 'विवरण नहीं',
+    'The chart is centred on today, so the days since then are estimated; the totals, highlights and categories use your latest real sales. Upload newer Square exports on the Data page to see what really sold.': 'चार्ट आज पर केंद्रित है, इसलिए तब से के दिन अनुमानित हैं; कुल योग, मुख्य बातें और श्रेणियाँ आपकी नवीनतम वास्तविक बिक्री दिखाती हैं। असल में क्या बिका यह देखने के लिए डेटा पेज पर नए Square एक्सपोर्ट अपलोड करें।',
+    'Today': 'आज',
 }

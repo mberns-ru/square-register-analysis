@@ -345,11 +345,7 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': '期限切れか、すでに使用された可能性があります。サインインするか、もう一度アカウントを作成して新しいリンクを受け取ってください。',
     "That confirmation link didn't work": 'その確認リンクは無効でした',
     'Your email is confirmed. Sign in below to get started.': 'メールアドレスが確認されました。下からサインインして始めましょう。',
-    'Latest data': '最新データ',
-    'Week of': '週の開始',
     'Your latest sales data is from': '最新の売上データの日付は',
-    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'のため、ダッシュボードはその日までを表示しています。今週を見るには、データページで新しいSquareのエクスポートをアップロードしてください。',
-    'Today': '今日',
     'Updating with the latest uploads…': '最新のアップロードで更新しています…',
     'Account created for': 'アカウントを作成しました：',
     "Done, I've saved it": '完了、保存しました',
@@ -358,4 +354,6 @@ STRINGS: dict[str, str] = {
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": '確認リンクもメールで送りました。サインインする前にそのリンクをクリックする必要があります。Supabaseの「Confirm signup」テンプレートが表示する設定なら、メールにこのパスワードも含まれます。サインイン後にご自身のパスワードを設定します。',
     "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": '明細の合計と一致している間は明細に合わせて変わります。レシートの印字合計を保つには別の金額を入力してください。',
     'Not itemized': '明細なし',
+    'The chart is centred on today, so the days since then are estimated; the totals, highlights and categories use your latest real sales. Upload newer Square exports on the Data page to see what really sold.': 'グラフは今日を中心に表示しているため、それ以降の日は推定値です。合計・ハイライト・カテゴリは最新の実際の売上を使っています。実際の売上を見るには、データページで新しいSquareのエクスポートをアップロードしてください。',
+    'Today': '今日',
 }

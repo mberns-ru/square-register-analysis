@@ -43,10 +43,13 @@ def render(ctx: Ctx) -> None:
     Two views: the week at a glance (this week, Monday to Sunday, the rest of it forecast) and the 45 days before
     today next to the 45 days from today (forecast). Days after the latest upload are forecast in both."""
     from frontend.views.login import dashboard_title
-    today = pd.Timestamp(ctx.end)  # today, or the latest data when that's over a week old (controls.dashboard_anchor)
-    on_data = (controls.today() - today.date()).days > controls.DASHBOARD_FRESH_DAYS
-    now_label = t("Latest data") if on_data else t("Today")
+    # The charts are centred on today. The totals, highlights and categories cover the days up to `today`: today,
+    # or the latest data when that's over a week old (controls.dashboard_anchor), so they show real sales.
+    now = pd.Timestamp(controls.today())
+    today = pd.Timestamp(ctx.end)
+    on_data = (now - today).days > controls.DASHBOARD_FRESH_DAYS
     week_start = today - pd.Timedelta(days=today.weekday())
+    now_week = now - pd.Timedelta(days=now.weekday())
     if ctx.tx_all.empty:
         T.page_header(dashboard_title(), ctx.range_label())
         st.info(t("Upload transaction exports in the sidebar to see the overview."))
@@ -54,11 +57,12 @@ def render(ctx: Ctx) -> None:
 
     labels = {WEEK: t("Week at a glance"), AROUND: t("Last 45 days and next 45 days")}
     view = st.session_state.get("dash_view") or WEEK
-    if view == WEEK:  # totals: Monday through today; chart: the whole week
-        start, chart_start, chart_end = week_start, week_start, week_start + pd.Timedelta(days=6)
-    else:
-        start, chart_start = pd.Timestamp(ctx.start), pd.Timestamp(ctx.start)
-        chart_end = today + pd.Timedelta(days=controls.DASHBOARD_FUTURE_DAYS - 1)
+    if view == WEEK:  # totals: Monday through today; chart: this whole week
+        start, chart_start, chart_end = week_start, now_week, now_week + pd.Timedelta(days=6)
+    else:  # chart: the 45 days before today and the 45 from today
+        start = pd.Timestamp(ctx.start)
+        chart_start = now - pd.Timedelta(days=controls.DASHBOARD_PAST_DAYS)
+        chart_end = now + pd.Timedelta(days=controls.DASHBOARD_FUTURE_DAYS - 1)
     T.page_header(dashboard_title(), range_label(chart_start.date(), chart_end.date()))
     st.segmented_control(t("View"), list(labels), format_func=labels.get, key="dash_view", default=WEEK,
                          help="Week at a glance: this week, Monday to Sunday. The other view: the 45 days before "
@@ -67,7 +71,7 @@ def render(ctx: Ctx) -> None:
     # Days after the latest upload are filled in with a forecast, through the end of the chart
     last = ctx.daily_all.index.max()
     model = config.get_settings().forecast_default
-    daily_all = _extend(ctx.daily_all, max(chart_end, today), model)
+    daily_all = _extend(ctx.daily_all, max(chart_end, today, now), model)
     d = _days(daily_all, start, today)  # the totals: through today
     is_fc = d["Forecast"].astype(bool)
     h = svc.headline(d, daily_all, start.date(), today.date(), session.expense_book())
@@ -79,7 +83,7 @@ def render(ctx: Ctx) -> None:
     ticket, p_ticket = (net / txns if txns else 0), (p_net / p_txns if p_txns else 0)
     pc = svc.pace(h)
     c = _days(daily_all, chart_start, chart_end)  # the chart
-    ahead = c[c.index > today]
+    ahead = c[c.index > now]
 
     if view == WEEK and not ahead.empty:
         fourth = T.tile(t("Rest of the week"), T.money(ahead["Net Sales"].sum()),
@@ -109,28 +113,25 @@ def render(ctx: Ctx) -> None:
                  + " Upload newer Square exports on the Data page to replace them with what sold.")
     st.caption(note)
     if on_data:
-        st.info(f"{t('Your latest sales data is from')} {fmt_date(today, '%b %-d, %Y')}, "
-                + t("so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to "
-                    "see this week."), icon=":material/history:")
+        st.info(f"{t('Your latest sales data is from')} {fmt_date(today, '%b %-d, %Y')}. "
+                + t("The chart is centred on today, so the days since then are estimated; the totals, highlights "
+                    "and categories use your latest real sales. Upload newer Square exports on the Data page to "
+                    "see what really sold."), icon=":material/history:")
     st.markdown("")
 
     with st.container(key="card_trend"):
         if view == WEEK:
-            T.card_header(f"{t('Week of')} {fmt_date(week_start, '%b %-d')}" if on_data else t("This week, day by day"),
-                          "Gray: days with sales. Orange: the rest of the week, forecast." if on_data else
+            T.card_header(t("This week, day by day"),
                           "Gray: days already past. Orange: today and the rest of the week, forecast.",
                           pill=f"{fmt_date(chart_start, '%b %-d')}–{fmt_date(chart_end, '%b %-d')}")
-            fig = _week_chart(c, ctx.daily_all, today, now_label)
+            fig = _week_chart(c, ctx.daily_all, now)
             T.chart(fig, 360, key="ov_week")
         else:
             T.card_header(t("Net sales trend"),
-                          (f"Gray: the {controls.DASHBOARD_PAST_DAYS} days up to your latest data. Orange: the "
-                           f"{controls.DASHBOARD_FUTURE_DAYS - 1} days after it, forecast." if on_data else
-                           f"Gray: the {controls.DASHBOARD_PAST_DAYS} days before today. Orange: today and the next "
-                           f"{controls.DASHBOARD_FUTURE_DAYS - 1} days, forecast.")
-                          + f" Lines are {ctx.window}-day averages.",
+                          f"Gray: the {controls.DASHBOARD_PAST_DAYS} days before today. Orange: today and the next "
+                          f"{controls.DASHBOARD_FUTURE_DAYS - 1} days, forecast. Lines are {ctx.window}-day averages.",
                           pill=f"{ctx.window}-day")
-            fig = _around_chart(c, daily_all, ctx.daily_all, today, ctx.window, now_label)
+            fig = _around_chart(c, daily_all, ctx.daily_all, now, ctx.window)
             T.chart(fig, 360, key="ov_trend")
 
     tx, items = filter_range(ctx.tx_all, start.date(), today.date()), filter_range(ctx.items_all, start.date(),
@@ -185,11 +186,11 @@ def _days(daily_all: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp) -> pd
     return daily_all.reindex(pd.date_range(start, end)).fillna({"Forecast": False}).fillna(0)
 
 
-def _mark_today(fig: go.Figure, today: pd.Timestamp, label: str = "Today") -> None:
+def _mark_today(fig: go.Figure, today: pd.Timestamp, label: str | None = None) -> None:
     """A vertical line through today (or the latest data), labelled with the date at the top of the plot."""
     fig.add_vline(x=today, layer="below", line=dict(color=T.INK, width=1.5, dash="dash"))
     fig.add_annotation(x=today, y=1, yref="paper", yanchor="top", showarrow=False, yshift=-2,
-                       text=f"<b>{label}</b> · {fmt_date(today, '%a, %b %-d')}", font=dict(color=T.INK, size=12),
+                       text=f"<b>{label or t('Today')}</b> · {fmt_date(today, '%a, %b %-d')}", font=dict(color=T.INK, size=12),
                        bgcolor=T.CARD, bordercolor=T.INK, borderwidth=1, borderpad=3)
 
 
@@ -200,7 +201,7 @@ def _segments(c: pd.DataFrame, today: pd.Timestamp) -> tuple[np.ndarray, np.ndar
     return past & ~fc, past & fc, ~past
 
 
-def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp, label: str = "Today") -> go.Figure:
+def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp, label: str | None = None) -> go.Figure:
     """One bar per day of the week, each labelled with its net sales; the same weekday last year as a marker."""
     sold, est, fut = _segments(c, today)
     fig = go.Figure()
@@ -227,7 +228,7 @@ def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp
 
 
 def _around_chart(c: pd.DataFrame, daily_all: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp,
-                  window: int, label: str = "Today") -> go.Figure:
+                  window: int, label: str | None = None) -> go.Figure:
     """Daily bars and the rolling average: gray before today, orange from today; last year dotted."""
     sold, est, fut = _segments(c, today)
     roll = svc.rolling(daily_all["Net Sales"], window).reindex(c.index)

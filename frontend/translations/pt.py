@@ -350,11 +350,7 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': 'Ele pode ter expirado ou já ter sido usado: entre, ou crie a conta de novo para receber outro link.',
     "That confirmation link didn't work": 'Esse link de confirmação não funcionou',
     'Your email is confirmed. Sign in below to get started.': 'Seu e-mail está confirmado. Entre abaixo para começar.',
-    'Latest data': 'Dados mais recentes',
-    'Week of': 'Semana de',
     'Your latest sales data is from': 'Seus dados de vendas mais recentes são de',
-    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'então o Painel mostra os dias até essa data. Envie exportações mais recentes da Square na página Dados para ver esta semana.',
-    'Today': 'Hoje',
     'Updating with the latest uploads…': 'Atualizando com os envios mais recentes…',
     'Account created for': 'Conta criada para',
     "Done, I've saved it": 'Pronto, já salvei',
@@ -363,4 +359,6 @@ STRINGS: dict[str, str] = {
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "Também enviamos um link de confirmação por e-mail. É preciso clicar nele antes de entrar; o e-mail inclui esta senha se o seu modelo 'Confirm signup' do Supabase a mostrar. A pessoa escolhe a própria senha ao entrar.",
     "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": 'Acompanha as linhas enquanto elas somarem esse total. Digite outro valor para manter o total impresso no recibo.',
     'Not itemized': 'Não detalhado',
+    'The chart is centred on today, so the days since then are estimated; the totals, highlights and categories use your latest real sales. Upload newer Square exports on the Data page to see what really sold.': 'O gráfico está centrado em hoje, então os dias desde então são estimados; os totais, destaques e categorias usam suas vendas reais mais recentes. Envie exportações mais recentes da Square na página Dados para ver o que realmente foi vendido.',
+    'Today': 'Hoje',
 }

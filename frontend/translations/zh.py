@@ -338,11 +338,7 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': '链接可能已过期或已被使用：请登录，或重新创建账户以获取新链接。',
     "That confirmation link didn't work": '该确认链接无效',
     'Your email is confirmed. Sign in below to get started.': '你的邮箱已确认。请在下方登录开始使用。',
-    'Latest data': '最新数据',
-    'Week of': '周：',
     'Your latest sales data is from': '你最新的销售数据日期为',
-    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': '所以仪表盘显示到那天为止。在“数据”页面上传更新的 Square 导出文件即可查看本周。',
-    'Today': '今天',
     'Updating with the latest uploads…': '正在用最新上传的数据更新…',
     'Account created for': '已为以下用户创建账户：',
     "Done, I've saved it": '好了，我已保存',
@@ -351,4 +347,6 @@ STRINGS: dict[str, str] = {
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": '我们还给对方发送了确认链接。对方必须先点击链接才能登录；如果你的 Supabase“Confirm signup”模板显示密码，邮件中也会包含此密码。对方登录后会设置自己的密码。',
     "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": '只要各行加起来等于它，就会跟着各行变化。输入其他金额可保留收据上打印的总额。',
     'Not itemized': '未分项',
+    'The chart is centred on today, so the days since then are estimated; the totals, highlights and categories use your latest real sales. Upload newer Square exports on the Data page to see what really sold.': '图表以今天为中心，因此此后的日子为估算值；总计、要点和类别使用你最新的实际销售。在“数据”页面上传更新的 Square 导出文件即可查看实际销售。',
+    'Today': '今天',
 }

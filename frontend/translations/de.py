@@ -350,11 +350,7 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': 'Er ist vielleicht abgelaufen oder wurde schon benutzt: Melde dich an oder lege das Konto erneut an, um einen neuen Link zu erhalten.',
     "That confirmation link didn't work": 'Dieser Bestätigungslink hat nicht funktioniert',
     'Your email is confirmed. Sign in below to get started.': 'Deine E-Mail ist bestätigt. Melde dich unten an, um loszulegen.',
-    'Latest data': 'Neueste Daten',
-    'Week of': 'Woche vom',
     'Your latest sales data is from': 'Deine neuesten Umsatzdaten sind vom',
-    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'daher zeigt das Dashboard die Tage bis dahin. Lade auf der Seite Daten neuere Square-Exporte hoch, um diese Woche zu sehen.',
-    'Today': 'Heute',
     'Updating with the latest uploads…': 'Wird mit den neuesten Uploads aktualisiert…',
     'Account created for': 'Konto erstellt für',
     "Done, I've saved it": 'Fertig, ich habe es gespeichert',
@@ -363,4 +359,6 @@ STRINGS: dict[str, str] = {
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": 'Wir haben außerdem einen Bestätigungslink gemailt. Er muss angeklickt werden, bevor die Anmeldung möglich ist; die E-Mail enthält dieses Passwort, wenn deine Supabase-Vorlage „Confirm signup“ es anzeigt. Nach der Anmeldung wird ein eigenes Passwort gewählt.',
     "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": 'Folgt den Zeilen, solange sie diese Summe ergeben. Gib einen anderen Betrag ein, um die gedruckte Summe des Belegs beizubehalten.',
     'Not itemized': 'Nicht aufgeschlüsselt',
+    'The chart is centred on today, so the days since then are estimated; the totals, highlights and categories use your latest real sales. Upload newer Square exports on the Data page to see what really sold.': 'Das Diagramm ist auf heute zentriert, die Tage seitdem sind also geschätzt; Summen, Highlights und Kategorien nutzen deine letzten echten Umsätze. Lade auf der Seite Daten neuere Square-Exporte hoch, um zu sehen, was wirklich verkauft wurde.',
+    'Today': 'Heute',
 }

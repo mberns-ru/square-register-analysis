@@ -342,11 +342,7 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': '만료되었거나 이미 사용되었을 수 있습니다. 로그인하거나, 새 링크를 받으려면 계정을 다시 만드세요.',
     "That confirmation link didn't work": '그 확인 링크가 작동하지 않았습니다',
     'Your email is confirmed. Sign in below to get started.': '이메일이 확인되었습니다. 아래에서 로그인해 시작하세요.',
-    'Latest data': '최근 데이터',
-    'Week of': '주간 시작',
     'Your latest sales data is from': '최근 매출 데이터 날짜는',
-    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': '이므로 대시보드는 그날까지를 보여 줍니다. 이번 주를 보려면 데이터 페이지에서 최신 Square 내보내기를 업로드하세요.',
-    'Today': '오늘',
     'Updating with the latest uploads…': '최신 업로드로 업데이트하는 중…',
     'Account created for': '다음 사용자의 계정을 만들었습니다:',
     "Done, I've saved it": '완료, 저장했습니다',
@@ -355,4 +351,6 @@ STRINGS: dict[str, str] = {
     "We also emailed them a confirmation link. They must click it before they can sign in; the email includes this password if your Supabase 'Confirm signup' template shows it. They choose their own password after signing in.": "확인 링크도 이메일로 보냈습니다. 로그인하기 전에 링크를 눌러야 하며, Supabase 'Confirm signup' 템플릿이 보여 주도록 설정되어 있으면 이메일에 이 비밀번호도 들어 있습니다. 로그인 후 본인 비밀번호를 정합니다.",
     "Follows the lines while they add up to it. Type a different amount to keep the receipt's printed total.": '항목 합계와 같은 동안에는 항목을 따라 바뀝니다. 영수증에 인쇄된 합계를 유지하려면 다른 금액을 입력하세요.',
     'Not itemized': '항목 없음',
+    'The chart is centred on today, so the days since then are estimated; the totals, highlights and categories use your latest real sales. Upload newer Square exports on the Data page to see what really sold.': '차트는 오늘을 중심으로 하므로 그 이후의 날은 추정치입니다. 합계, 하이라이트, 카테고리는 최근 실제 매출을 사용합니다. 실제 판매를 보려면 데이터 페이지에서 최신 Square 내보내기를 업로드하세요.',
+    'Today': '오늘',
 }

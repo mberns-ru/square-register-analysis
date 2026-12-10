@@ -4,9 +4,9 @@
   "<div class=\"tile\"><div class=\"lbl\" title=\"Net sales\">Net sales</div><div class=\"num\">$171</div><div class=\"dlt pos\" title=\"+4.4% vs same days last week\">+4.4% vs same days last week</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Transactions\">Transactions</div><div class=\"num\">23</div><div class=\"dlt pos\" title=\"+4.5% vs same days last week\">+4.5% vs same days last week</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Average ticket\">Average ticket</div><div class=\"num\">$7.45</div><div class=\"dlt neg\" title=\"-0.2% vs same days last week\">-0.2% vs same days last week</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Rest of the week\">Rest of the week</div><div class=\"num\">$2,095</div><div class=\"dlt \" title=\"forecast, Tue–Sun\">forecast, Tue–Sun</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Rest of the week\">Rest of the week</div><div class=\"num\">$1,766</div><div class=\"dlt \" title=\"forecast, Wed–Sun\">forecast, Wed–Sun</div></div>",
   "",
-  "<p class=\"card-title\">Week of Aug 31<span class=\"pill\">Aug 31–Sep 6</span></p><p class=\"card-sub\">Gray: days with sales. Orange: the rest of the week, forecast.</p>",
+  "<p class=\"card-title\">This week, day by day<span class=\"pill\">Aug 31–Sep 6</span></p><p class=\"card-sub\">Gray: days already past. Orange: today and the rest of the week, forecast.</p>",
   "<p class=\"card-title\">Highlights</p><p class=\"card-sub\">What stood out in this period</p>",
   "<div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Best day</div><div class=\"card-sub\" style=\"margin:0 !important\">Monday, Aug 31</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">$171</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Slowest day</div><div class=\"card-sub\" style=\"margin:0 !important\">Monday, Aug 31</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">$171</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Busiest hour</div><div class=\"card-sub\" style=\"margin:0 !important\">$52 in the period</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">8–9 am</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">How customers pay</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">Card 80% · Cash 18%</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Dining</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">For Here 43% · To Go 39%</div></div>",
   "<p class=\"card-title\">Top categories</p><p class=\"card-sub\">Share of item net sales</p>",
@@ -15,18 +15,21 @@
  "captions": [
   "Totals cover Aug 31, 2026 – Aug 31, 2026."
  ],
- "info": [
-  "Your latest sales data is from Aug 31, 2026, so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week."
- ],
+ "info": [],
  "dataframes": [],
  "charts": [
   {
-   "sha": "237cc1cfd5b2caf3",
+   "sha": "b60fc75817490afb",
    "traces": [
     {
      "type": "bar",
+     "name": "Sold",
+     "n": 1
+    },
+    {
+     "type": "bar",
      "name": "Forecast",
-     "n": 7
+     "n": 6
     },
     {
      "type": "scatter",

@@ -23,6 +23,14 @@ DATA_PAGES = ["overview", "items", "expenses", "refunds", "forecast", "seasonali
 
 
 @pytest.fixture(autouse=True)
+def _fixed_today(monkeypatch):
+    """The Dashboard's chart is centred on today: pin today to the day after the test data ends, so the recording
+    doesn't change from one day to the next."""
+    from frontend import controls
+    monkeypatch.setattr(controls, "today", lambda: DATA_MAX + timedelta(days=1))
+
+
+@pytest.fixture(autouse=True)
 def _exact_forecasts(monkeypatch):
     """Record pages with the seasonal blend, which is plain arithmetic: the fitted models (gradient boosting, the
     default in the app) differ in their last digits from one computer to the next, which changes formatted
