@@ -45,7 +45,7 @@
  ],
  "charts": [
   {
-   "sha": "4703c6797e5bc7c5",
+   "sha": "cbf2a2057fdf4c5e",
    "traces": [
     {
      "type": "bar",
@@ -85,7 +85,7 @@
    ]
   },
   {
-   "sha": "87073cf7d8ae77fb",
+   "sha": "8fd5a8a1983bcbeb",
    "traces": [
     {
      "type": "heatmap",

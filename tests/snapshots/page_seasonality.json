@@ -16,7 +16,7 @@
  "dataframes": [],
  "charts": [
   {
-   "sha": "27ab5b2ac53cb779",
+   "sha": "10cf67754d5974ed",
    "traces": [
     {
      "type": "scatter",
@@ -41,7 +41,7 @@
    ]
   },
   {
-   "sha": "611e1f9026bb3242",
+   "sha": "043445ac699e9310",
    "traces": [
     {
      "type": "bar",
@@ -51,7 +51,7 @@
    ]
   },
   {
-   "sha": "d98babd126a5561d",
+   "sha": "ac1a73747309c460",
    "traces": [
     {
      "type": "heatmap",
@@ -61,7 +61,7 @@
    ]
   },
   {
-   "sha": "f4b3c5d8c28a6e6b",
+   "sha": "c2b277441c0aaf0c",
    "traces": [
     {
      "type": "bar",
