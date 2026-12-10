@@ -68,3 +68,12 @@ def _no_real_secrets(tmp_path_factory):
         os.environ.pop("DATABASED_SECRETS_FILE", None)
     else:
         os.environ["DATABASED_SECRETS_FILE"] = old
+
+
+@pytest.fixture(autouse=True)
+def _fresh_shared_datasets():
+    """Data loaded by one test isn't served to the next (frontend/upload_jobs.SHARED is per server process)."""
+    from frontend.upload_jobs import SHARED
+    SHARED.clear()
+    yield
+    SHARED.clear()

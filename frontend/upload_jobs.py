@@ -57,6 +57,68 @@ def new_job(business_id: str, tx_sources: list, item_sources: list, signature: t
     return UploadJob(business_id, files, signature)
 
 
+class SharedDatasets:
+    """Loaded business data shared by every session on this server, so a second person (or a page refresh) doesn't
+    download the whole history again. An entry is keyed by the business and its newest upload's stamp
+    (models/repositories/uploads.latest_stamp): any upload, re-upload or replacement changes the stamp, so the next
+    load misses and reads fresh data. Entries also expire after `ttl` seconds, for changes made outside an upload
+    (a business's time zone, data edited in the database by hand).
+
+    Only a load with a stamp is shared. Reading the stamp goes through the caller's own sign-in, so getting one
+    proves the caller can read that business's uploads, and every member reads the same sales and item rows (the
+    database's read rules for those tables go by membership alone). A business with no uploads yet has no stamp and
+    is simply loaded for each session.
+
+    People who arrive while a business is being loaded wait for that load instead of starting their own. Each caller
+    gets its own copy, so one session's changes to its frames never reach another's."""
+
+    def __init__(self, max_entries: int = 8, ttl: float = 3600.0):
+        self.max_entries, self.ttl = max_entries, ttl
+        self._lock = threading.Lock()
+        self._entries: dict[tuple[str, str], tuple[float, dict]] = {}  # key -> (time stored, dataset)
+        self._loading: dict[tuple[str, str], threading.Event] = {}
+
+    def get(self, business_id: str, stamp: str | None, load) -> dict:
+        """The business's data for this stamp: from the cache, from a load already running, or from load()."""
+        import copy
+        import time
+
+        if stamp is None:
+            return load()
+        key = (business_id, stamp)
+        while True:
+            with self._lock:
+                hit = self._entries.get(key)
+                if hit is not None and time.monotonic() - hit[0] < self.ttl:
+                    self._entries[key] = self._entries.pop(key)  # most recently used goes last
+                    return copy.deepcopy(hit[1])
+                running = self._loading.get(key)
+                if running is None:  # nobody is loading it: this caller does
+                    running = self._loading[key] = threading.Event()
+                    break
+            running.wait()  # someone else is loading it; then look again (if their load failed, try ourselves)
+        try:
+            data = load()
+            with self._lock:
+                for k in [k for k in self._entries if k[0] == business_id]:  # older stamps of this business
+                    del self._entries[k]
+                self._entries[key] = (time.monotonic(), data)
+                while len(self._entries) > self.max_entries:
+                    del self._entries[next(iter(self._entries))]  # least recently used
+            return copy.deepcopy(data)
+        finally:
+            with self._lock:
+                self._loading.pop(key, None)
+            running.set()
+
+    def clear(self) -> None:
+        with self._lock:
+            self._entries.clear()
+
+
+SHARED = SharedDatasets()
+
+
 @dataclass
 class LoadJob:
     """Loading a business's saved data in a worker thread, so signing in lands on the dashboard straight away and
@@ -82,7 +144,8 @@ class LoadJob:
                 self.stamp = None
             for attempt in (1, 2):
                 try:
-                    self.result = backend.load_dataset(self.business_id)
+                    self.result = SHARED.get(self.business_id, self.stamp,
+                                             lambda: backend.load_dataset(self.business_id))
                     return
                 except (httpx.TimeoutException, httpx.NetworkError) as e:
                     if attempt == 2:

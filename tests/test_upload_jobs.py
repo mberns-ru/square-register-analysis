@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import threading
 
+import pytest
+
 from frontend.upload_jobs import new_job
 from services.dataset import UploadResult
 
@@ -132,3 +134,72 @@ def test_new_uploads_load_in_the_background_while_the_current_data_stays(monkeyp
     at.run()  # the new data swaps in
     assert at.session_state["_seen"] == {"version": 2} and at.session_state["_db_stamp"] == ("b1", "upload-2")
     assert "_refresh_job" not in at.session_state
+
+
+# Loaded data shared across sessions ---------------------------------------------------------------------------
+def test_shared_data_loads_once_per_upload_and_each_caller_gets_a_copy():
+    from frontend.upload_jobs import SharedDatasets
+    shared, loads = SharedDatasets(), []
+
+    def load():
+        loads.append(1)
+        return {"rows": [1, 2, 3]}
+
+    a = shared.get("b1", "upload-1", load)
+    b = shared.get("b1", "upload-1", load)  # a second person, or a refresh
+    assert len(loads) == 1 and a == b == {"rows": [1, 2, 3]}
+    a["rows"].append(4)  # one session changing its data doesn't touch anyone else's
+    assert shared.get("b1", "upload-1", load) == {"rows": [1, 2, 3]}
+
+    shared.get("b1", "upload-2", load)  # someone uploaded: fresh data
+    shared.get("b2", "upload-1", load)  # another business has its own data
+    assert len(loads) == 3
+    shared.get("b1", None, load)  # no uploads yet (no stamp): never shared
+    shared.get("b1", None, load)
+    assert len(loads) == 5
+
+
+def test_people_arriving_mid_load_wait_for_it_instead_of_loading_again():
+    from frontend.upload_jobs import SharedDatasets
+    shared, gate, loads = SharedDatasets(), threading.Event(), []
+
+    def load():
+        loads.append(1)
+        gate.wait(5)
+        return {"ok": True}
+
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(shared.get("b1", "s", load))) for _ in range(3)]
+    for th in threads:
+        th.start()
+    gate.set()
+    for th in threads:
+        th.join(5)
+    assert len(loads) == 1 and results == [{"ok": True}] * 3
+
+
+def test_a_failed_load_isnt_shared_and_the_next_caller_tries_again():
+    from frontend.upload_jobs import SharedDatasets
+    shared, calls = SharedDatasets(), []
+
+    def load():
+        calls.append(1)
+        if len(calls) == 1:
+            raise TimeoutError("database busy")
+        return {"ok": True}
+
+    with pytest.raises(TimeoutError):
+        shared.get("b1", "s", load)
+    assert shared.get("b1", "s", load) == {"ok": True} and len(calls) == 2
+
+
+def test_shared_data_expires(monkeypatch):
+    import time
+
+    from frontend.upload_jobs import SharedDatasets
+    shared, loads, now = SharedDatasets(ttl=60), [], [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    shared.get("b1", "s", lambda: loads.append(1) or {})
+    now[0] += 61
+    shared.get("b1", "s", lambda: loads.append(1) or {})
+    assert len(loads) == 2
