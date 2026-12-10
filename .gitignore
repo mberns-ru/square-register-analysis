@@ -3,3 +3,6 @@ __pycache__/
 .streamlit/secrets.toml
 .venv/
 .pytest_cache/
+
+# Database backups (contain business data; never commit)
+backups/
