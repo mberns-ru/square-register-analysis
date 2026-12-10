@@ -43,9 +43,7 @@ def render(ctx: Ctx) -> None:
     Two views: the week at a glance (this week, Monday to Sunday, the rest of it forecast) and the 45 days before
     today next to the 45 days from today (forecast). Days after the latest upload are forecast in both."""
     from frontend.views.login import dashboard_title
-    today = pd.Timestamp(ctx.end)  # today, or the latest data when that's over a week old (controls.dashboard_anchor)
-    on_data = (controls.today() - today.date()).days > controls.DASHBOARD_FRESH_DAYS
-    now_label = t("Latest data") if on_data else t("Today")
+    today = pd.Timestamp(ctx.end)
     week_start = today - pd.Timedelta(days=today.weekday())
     if ctx.tx_all.empty:
         T.page_header(dashboard_title(), ctx.range_label())
@@ -108,29 +106,21 @@ def render(ctx: Ctx) -> None:
                  + (" That's a long way past your data, so treat them as a rough guide." if far else "")
                  + " Upload newer Square exports on the Data page to replace them with what sold.")
     st.caption(note)
-    if on_data:
-        st.info(f"{t('Your latest sales data is from')} {fmt_date(today, '%b %-d, %Y')}, "
-                + t("so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to "
-                    "see this week."), icon=":material/history:")
     st.markdown("")
 
     with st.container(key="card_trend"):
         if view == WEEK:
-            T.card_header(f"{t('Week of')} {fmt_date(week_start, '%b %-d')}" if on_data else t("This week, day by day"),
-                          "Gray: days with sales. Orange: the rest of the week, forecast." if on_data else
+            T.card_header(t("This week, day by day"),
                           "Gray: days already past. Orange: today and the rest of the week, forecast.",
                           pill=f"{fmt_date(chart_start, '%b %-d')}–{fmt_date(chart_end, '%b %-d')}")
-            fig = _week_chart(c, ctx.daily_all, today, now_label)
+            fig = _week_chart(c, ctx.daily_all, today)
             T.chart(fig, 360, key="ov_week")
         else:
             T.card_header(t("Net sales trend"),
-                          (f"Gray: the {controls.DASHBOARD_PAST_DAYS} days up to your latest data. Orange: the "
-                           f"{controls.DASHBOARD_FUTURE_DAYS - 1} days after it, forecast." if on_data else
-                           f"Gray: the {controls.DASHBOARD_PAST_DAYS} days before today. Orange: today and the next "
-                           f"{controls.DASHBOARD_FUTURE_DAYS - 1} days, forecast.")
-                          + f" Lines are {ctx.window}-day averages.",
+                          f"Gray: the {controls.DASHBOARD_PAST_DAYS} days before today. Orange: today and the next "
+                          f"{controls.DASHBOARD_FUTURE_DAYS - 1} days, forecast. Lines are {ctx.window}-day averages.",
                           pill=f"{ctx.window}-day")
-            fig = _around_chart(c, daily_all, ctx.daily_all, today, ctx.window, now_label)
+            fig = _around_chart(c, daily_all, ctx.daily_all, today, ctx.window)
             T.chart(fig, 360, key="ov_trend")
 
     tx, items = filter_range(ctx.tx_all, start.date(), today.date()), filter_range(ctx.items_all, start.date(),
@@ -185,11 +175,11 @@ def _days(daily_all: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp) -> pd
     return daily_all.reindex(pd.date_range(start, end)).fillna({"Forecast": False}).fillna(0)
 
 
-def _mark_today(fig: go.Figure, today: pd.Timestamp, label: str = "Today") -> None:
-    """A vertical line through today (or the latest data), labelled with the date at the top of the plot."""
+def _mark_today(fig: go.Figure, today: pd.Timestamp) -> None:
+    """A vertical line through today, labelled with the date at the top of the plot (under the legend)."""
     fig.add_vline(x=today, layer="below", line=dict(color=T.INK, width=1.5, dash="dash"))
     fig.add_annotation(x=today, y=1, yref="paper", yanchor="top", showarrow=False, yshift=-2,
-                       text=f"<b>{label}</b> · {fmt_date(today, '%a, %b %-d')}", font=dict(color=T.INK, size=12),
+                       text=f"<b>Today</b> · {fmt_date(today, '%a, %b %-d')}", font=dict(color=T.INK, size=12),
                        bgcolor=T.CARD, bordercolor=T.INK, borderwidth=1, borderpad=3)
 
 
@@ -200,7 +190,7 @@ def _segments(c: pd.DataFrame, today: pd.Timestamp) -> tuple[np.ndarray, np.ndar
     return past & ~fc, past & fc, ~past
 
 
-def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp, label: str = "Today") -> go.Figure:
+def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp) -> go.Figure:
     """One bar per day of the week, each labelled with its net sales; the same weekday last year as a marker."""
     sold, est, fut = _segments(c, today)
     fig = go.Figure()
@@ -218,7 +208,7 @@ def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp
         fig.add_scatter(x=c.index, y=ly.values, name="Same weekday last year", mode="markers",
                         marker=dict(symbol="line-ew", size=26, line=dict(color=T.INDIGO, width=2.5)),
                         hovertemplate="%{y:$,.0f}")
-    _mark_today(fig, today, label)
+    _mark_today(fig, today)
     fig.update_xaxes(tickformat="%a<br>%b %-d", dtick=86400000, showgrid=False)
     top = max(float(c["Net Sales"].max()), float(ly.max()) if ly.notna().any() else 0.0)
     fig.update_yaxes(tickprefix="$", range=[0, top * 1.35 or 1])  # room for the bar labels and Today
@@ -227,7 +217,7 @@ def _week_chart(c: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp
 
 
 def _around_chart(c: pd.DataFrame, daily_all: pd.DataFrame, daily_actual: pd.DataFrame, today: pd.Timestamp,
-                  window: int, label: str = "Today") -> go.Figure:
+                  window: int) -> go.Figure:
     """Daily bars and the rolling average: gray before today, orange from today; last year dotted."""
     sold, est, fut = _segments(c, today)
     roll = svc.rolling(daily_all["Net Sales"], window).reindex(c.index)
@@ -261,7 +251,7 @@ def _around_chart(c: pd.DataFrame, daily_all: pd.DataFrame, daily_actual: pd.Dat
         fig.add_scatter(x=ly.index, y=ly.values, name="Same days last year", mode="lines",
                         line=dict(color=T.INDIGO, width=1.8, dash="dot", shape="spline", smoothing=0.8),
                         hovertemplate="%{y:$,.0f}")
-    _mark_today(fig, today, label)
+    _mark_today(fig, today)
     fig.update_yaxes(tickprefix="$", range=[0, float(c["Net Sales"].max()) * 1.18 or 1])  # room for Today
     fig.update_layout(hovermode="x unified", bargap=0.2, barmode="overlay")
     return fig
