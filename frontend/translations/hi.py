@@ -183,7 +183,6 @@ STRINGS: dict[str, str] = {
     "Is this right?": "क्या यह सही है?",
     "No": "नहीं",
     "Nothing reaches the books until you say yes.": "जब तक आप हां नहीं कहते, बही में कुछ नहीं जाता।",
-    "Read it": "पढ़ें",
     "Reading…": "पढ़ रहे हैं…",
     "Receipt photo": "रसीद की फ़ोटो",
     "Receipt total": "रसीद का कुल",

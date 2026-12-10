@@ -77,7 +77,7 @@ def _capture_panel(ctx: Ctx) -> None:
                                         "and paper towels and dish soap at Target, $22 total.")
         files = st.file_uploader(t("Receipts"), type=["png", "jpg", "jpeg", "webp", "gif", "pdf"],
                                  accept_multiple_files=True, label_visibility="collapsed")
-        go_ = st.form_submit_button(t("Read it"), width="stretch", icon=":material/auto_awesome:")
+        go_ = st.form_submit_button(t("Add expenses"), width="stretch", icon=":material/add_circle:")
     # The camera widget asks the browser for the camera as soon as it's drawn, so draw it only after a click.
     if not st.session_state.get("exp_camera_on"):
         if st.button(t("Take a photo"), key="exp_camera_open", type="secondary", width="stretch",

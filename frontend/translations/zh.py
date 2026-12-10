@@ -175,7 +175,6 @@ STRINGS: dict[str, str] = {
     "Is this right?": "这样对吗？",
     "No": "否",
     "Nothing reaches the books until you say yes.": "在你确认之前，不会记入账本。",
-    "Read it": "识别",
     "Reading…": "正在识别…",
     "Receipt photo": "收据照片",
     "Receipt total": "收据总额",

@@ -107,7 +107,7 @@ def test_expense_draft_and_post(data_dir):
     at.run()
     at.text_area[0].input("Went to Costco and bought 3 cases of cups for $24 each and a dozen eggs, "
                           "spent about $95")
-    next(b for b in at.button if b.label == "Read it").click().run()
+    next(b for b in at.button if b.label == "Add expenses").click().run()
     assert not at.exception, [e.value for e in at.exception]
     draft = at.session_state["exp_queue"][0]
     chat_after_draft = list(at.session_state["exp_chat"])
@@ -140,7 +140,7 @@ def test_receipts_queue_for_yes_or_no(data_dir, monkeypatch):
     at.session_state["expenses"] = None
     at.run()
     at.text_area[0].input("towels at Target, beans from Counter Culture")
-    next(b for b in at.button if b.label == "Read it").click().run()
+    next(b for b in at.button if b.label == "Add expenses").click().run()
     first, second = at.session_state["exp_queue"]
     assert at.button(key="dr_all").label == "Add all 2"
     at.button(key=f"dr_no_{first['id']}").click().run()
@@ -156,7 +156,7 @@ def test_changes_survive_a_second_change(data_dir):
     at.session_state["expenses"] = None
     at.run()
     at.text_area[0].input("bought 2 bags of flour for $18 each")
-    next(b for b in at.button if b.label == "Read it").click().run()
+    next(b for b in at.button if b.label == "Add expenses").click().run()
     k = at.session_state["exp_queue"][0]["id"]
     at.button(key=f"dr_change_{k}").click().run()
     at.text_input(key=f"dr_vendor_{k}").input("Restaurant Depot")

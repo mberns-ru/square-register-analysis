@@ -179,7 +179,6 @@ STRINGS: dict[str, str] = {
     "Is this right?": "맞나요?",
     "No": "아니요",
     "Nothing reaches the books until you say yes.": "‘예’라고 하기 전에는 장부에 아무것도 기록되지 않습니다.",
-    "Read it": "읽기",
     "Reading…": "읽는 중…",
     "Receipt photo": "영수증 사진",
     "Receipt total": "영수증 합계",

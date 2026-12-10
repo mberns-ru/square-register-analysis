@@ -182,7 +182,6 @@ STRINGS: dict[str, str] = {
     "Is this right?": "これで合っていますか？",
     "No": "いいえ",
     "Nothing reaches the books until you say yes.": "「はい」と答えるまで帳簿には何も入りません。",
-    "Read it": "読み取る",
     "Reading…": "読み取り中…",
     "Receipt photo": "レシートの写真",
     "Receipt total": "レシートの合計",

@@ -189,7 +189,6 @@ STRINGS: dict[str, str] = {
     "Is this right?": "¿Es correcto?",
     "No": "No",
     "Nothing reaches the books until you say yes.": "Nada llega a los libros hasta que digas que sí.",
-    "Read it": "Leer",
     "Reading…": "Leyendo…",
     "Receipt photo": "Foto del recibo",
     "Receipt total": "Total del recibo",
