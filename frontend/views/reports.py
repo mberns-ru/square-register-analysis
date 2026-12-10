@@ -55,10 +55,13 @@ def render(ctx: Ctx) -> None:
     with a, st.container(key="card_pltable"):
         T.card_header(t("Monthly P&L table"))
         show = m.copy()
-        show.index = show.index.strftime("%Y-%m")
+        show.index = show.index.strftime("%b %Y")
+        show.index.name = "Month"
+        show = show.rename(columns={"Net Sales": "Net sales", "Processing Fees": "Processing fees",
+                                    "Operating Expenses": "Operating expenses", "Margin %": "Margin"})
         st.dataframe(show, width="stretch", column_config={
-            c: st.column_config.NumberColumn(format="dollar") for c in show.columns if c != "Margin %"
-        } | {"Margin %": st.column_config.NumberColumn(format="%.1f%%")})
+            c: st.column_config.NumberColumn(format="dollar") for c in show.columns if c != "Margin"
+        } | {"Margin": st.column_config.NumberColumn(format="%.1f%%")})
     with b, st.container(key="card_downloads"):
         T.card_header(t("Downloads"), t("Exports for your accountant or your records"))
         st.download_button(t("Monthly P&L (CSV)"), to_csv_bytes(show, index=True), "monthly_pl.csv", "text/csv",

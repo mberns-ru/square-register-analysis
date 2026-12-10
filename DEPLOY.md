@@ -14,6 +14,7 @@ automatically: each step is done by someone with access to that service.
    - `20261208000000_faster_reads.sql`: row-level security checked once per query instead of once per row
    - `20261209000000_organisations.sql`: organisations with locations, per-person permissions; every existing
      business becomes a location in its own organisation, and everyone at a location can now upload sales data
+   - `20261210000000_pinned_insights.sql`: charts and tables pinned from the AI Analyst, saved per location
 2. **Project Settings → Data API → Exposed schemas** must include `public`, `core` and `analytics` (not `raw`).
 3. **Advisors → Security Advisor** should show no new issues.
 4. Make the first app admin: `update public.profiles set app_role = 'admin' where id = '<user id>';`

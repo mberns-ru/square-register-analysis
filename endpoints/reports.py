@@ -13,15 +13,17 @@ from models.schemas import DateRange, LoadReportOut, PnlOut, QualityOut, TableOu
 from services import expenses
 from services import reports as svc
 from services.ingestion import Ctx
-from utils.colors import mix
+from utils.colors import mix, readable
 from utils.export import to_csv_bytes
 
 router = APIRouter(prefix="/businesses/{business_id}/reports", tags=["reports"])
 
 # The app's default (Lavender) scheme, computed the same way frontend/theme.py builds it
 _PRIMARY = "#5B5BD6"
-REPORT_COLORS = {"GOOD": "#3BA776", "BAD": "#E0644A", "MUTED": mix(_PRIMARY, "#8A8A8A", 0.8), "CANVAS": "#E6EAFB",
-                 "INK": mix(_PRIMARY, "#1A1A1A", 0.8), "GRID": mix(_PRIMARY, "#FFFFFF", 0.91)}
+_BGS = ["#E6EAFB", mix(_PRIMARY, "#FFFFFF", 0.93), "#FFFFFF"]  # canvas, tint, card: text must read on all three
+REPORT_COLORS = {"GOOD": "#3BA776", "BAD": "#E0644A", "MUTED": readable(mix(_PRIMARY, "#8A8A8A", 0.8), _BGS),
+                 "CANVAS": "#E6EAFB", "INK": readable(mix(_PRIMARY, "#1A1A1A", 0.8), _BGS, target=7),
+                 "GRID": mix(_PRIMARY, "#FFFFFF", 0.91)}
 
 
 @router.get("/pnl", response_model=PnlOut)

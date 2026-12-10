@@ -120,7 +120,6 @@ STRINGS: dict[str, str] = {
     "Horizon": "예측 기간",
     "Expected transactions": "예상 거래 수",
     "Busiest expected day": "가장 바쁠 것으로 예상되는 날",
-    "Backtest error (MAPE)": "백테스트 오차(MAPE)",
     "Last stretch: forecast vs sold": "최근 기간: 예측 대비 판매",
     "Daily net sales forecast": "일별 순매출 예측",
     "Next week: expected transactions": "다음 주 예상 거래 수",
@@ -128,8 +127,6 @@ STRINGS: dict[str, str] = {
     "Prep list: expected units next 7 days": "준비 목록: 향후 7일 예상 수량",
     "Upload item exports for an item-level prep list.": "상품별 준비 목록을 보려면 상품 내보내기 파일을 업로드하세요.",
     "Compare models": "모델 비교",
-    "Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower error is better.":
-        "각 모델이 최근 4개 구간(각 최대 28일)을 각 구간 직전 시점에서 예측하고, 실제 판매와 비교해 점수를 매깁니다. 오차가 작을수록 좋습니다.",
     # seasonality
     "Patterns by month, weekday and hour": "월, 요일, 시간대별 패턴",
     "Upload transaction exports to see seasonality.": "계절성을 보려면 거래 내보내기 파일을 업로드하세요.",
@@ -322,4 +319,8 @@ STRINGS: dict[str, str] = {
     'Your data': '내 데이터',
     'since': '부터',
     'without item sales': '품목 판매 없음',
+    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': '각 모델이 최근 네 구간(최대 28일)을 각각 직전부터 예측해 실제 판매와 비교합니다. 낮을수록 좋습니다.',
+    'Tested on your data': '내 데이터로 검증',
+    'Typical daily miss': '일반적인 하루 오차',
+    'You': '나',
 }

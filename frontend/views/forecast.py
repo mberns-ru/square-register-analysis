@@ -9,7 +9,7 @@ from frontend.i18n import t
 import config
 from services import forecast as svc
 from services.ml.base import mark_gaps
-from services.ml.registry import FORECASTERS, get_forecaster
+from services.ml.registry import FORECASTERS, get_forecaster, model_label
 from services.ingestion import Ctx
 from utils.dates import fmt_date
 
@@ -25,7 +25,7 @@ def render(ctx: Ctx) -> None:
     c1, c2, c3 = st.columns([2.2, 1.5, 0.9], vertical_alignment="bottom")
     names = list(FORECASTERS)
     model = c1.selectbox(t("Model"), names, index=names.index(config.get_settings().forecast_default), key="fc_model",
-                         format_func=lambda n: n.replace("_", " ").capitalize(),
+                         format_func=model_label,
                          help=t("How the forecast is made. The Compare models card below scores each one on your data."))
     horizon = c2.segmented_control(t("Horizon"), [14, 30, 60, 90], default=30, format_func=lambda x: f"{x} days",
                                    key="fc_h") or 30
@@ -43,21 +43,21 @@ def render(ctx: Ctx) -> None:
                f"{T.pct(f.sum(), ly.sum()):+.1f}% vs same days last year" if ly.sum() else None,
                bool(f.sum() >= ly.sum()) if ly.sum() else None),
         T.tile(t("Expected transactions"), f"{ft.sum():,.0f}", f"~{ft.mean():,.0f} per day"),
-        T.tile(t("Busiest expected day"), f"{fmt_date(f.idxmax(), '%a %b %-d')}", T.money(f.max())),
+        T.tile(t("Busiest expected day"), f"{fmt_date(f.idxmax(), '%a, %b %-d')}", T.money(f.max())),
         T.tile(t("Last stretch: forecast vs sold"), f"{check.actual_mape:.0f}%",
-               f"avg daily miss, forecast made {horizon} days ago") if check is not None and pd.notna(check.actual_mape) else
-        T.tile(t("Backtest error (MAPE)"), f"{mape:.0f}%" if pd.notna(mape) else "–",
-               "avg daily miss over the last 4 windows"),
+               f"average daily miss of the forecast made {horizon} days ago") if check is not None and pd.notna(check.actual_mape) else
+        T.tile(t("Typical daily miss"), f"{mape:.0f}%" if pd.notna(mape) else "–",
+               "tested on the last 4 stretches of your data"),
     ])
     st.markdown("")
 
     with st.container(key="card_fc"):
         T.card_header(t("Daily net sales forecast"),
                       f"From {fmt_date(origin + pd.Timedelta(days=1), '%b %-d, %Y')}. Learns from "
-                      f"{_window_label(fc.train_days)} (picked automatically: what forecast best recently). "
-                      + ("Smoothed: 7-day average; band = typical miss on a week (80%)." if smoothed else
-                         "Band shows the typical miss on a day (80%)."),
-                      pill=model.replace("_", " "))
+                      f"{_window_label(fc.train_days)}, the amount that forecast best recently. "
+                      + ("The line is a 7-day average; the shaded band is where 8 in 10 weeks land." if smoothed else
+                         "The shaded band is where 8 in 10 days land."),
+                      pill=model_label(model))
         hist = mark_gaps(s)[s.index > origin - pd.Timedelta(days=max(90, horizon + 14))]  # months never uploaded show as a gap, not $0
         hist = hist[hist.first_valid_index():]  # don't open on empty space
         fig = go.Figure()
@@ -115,7 +115,7 @@ def render(ctx: Ctx) -> None:
         fig.update_yaxes(autorange="reversed", showgrid=False, dtick=1, ticks="")
         T.chart(fig, 300, key="fc_heat")
     with b, st.container(key="card_prep"):
-        T.card_header(t("Prep list: expected units next 7 days"), f"Top items, {model.replace('_', ' ')} model")
+        T.card_header(t("Prep list: expected units next 7 days"), f"Top items · {model_label(model)} model")
         if ctx.has_items:
             rows = svc.prep_list(ctx.items_all, last, model)
             mx = max(v for _, v in rows) or 1
@@ -125,10 +125,12 @@ def render(ctx: Ctx) -> None:
             st.caption(t("Upload item exports for an item-level prep list."))
     with st.container(key="card_compare"):
         T.card_header(t("Compare models"), t("Each model forecasts the last four stretches of up to 28 days from just before "
-                      "each, scored against what actually sold. Lower error is better."), pill="backtest")
-        table = _compare(ctx.daily_all, min(horizon, svc.MAX_BACKTEST_HORIZON))
+                      "each, scored against what actually sold. Lower is better."), pill=t("Tested on your data"))
+        table = _compare(ctx.daily_all, min(horizon, svc.MAX_BACKTEST_HORIZON)).copy()
+        table["Model"] = table["Model"].map(model_label)
+        table = table.rename(columns={"Backtest error %": "Typical daily miss"})
         st.dataframe(table, hide_index=True, width="stretch", column_config={
-            "Backtest error %": st.column_config.NumberColumn(format="%.1f%%"),
+            "Typical daily miss": st.column_config.NumberColumn(format="%.1f%%"),
             "Description": st.column_config.TextColumn(width="large")})
         st.caption("Seasonal naive (same weekday last week) is the baseline: a model that can't beat it isn't adding "
                    "anything. Models that only learn the weekly pattern (Holt-Winters, SARIMA) can't anticipate a "

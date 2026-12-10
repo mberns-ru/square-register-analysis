@@ -24,7 +24,7 @@ def render(ctx: Ctx) -> None:
     amt, p_amt, gross, match_rate, partial = sm.amount, sm.prior_amount, sm.payments_net, sm.match_rate, sm.partial_refunds
 
     T.tiles([
-        T.tile(t("Refunded"), T.money(amt, 2), f"{T.pct(amt, p_amt):+.0f}% vs prior" if p_amt else None,
+        T.tile(t("Refunded"), T.money(amt, 2), f"{T.pct(amt, p_amt):+.0f}% vs prior period" if p_amt else None,
                (amt <= p_amt) if p_amt else None),
         T.tile(t("Refunds"), f"{sm.count:,}", f"{sm.prior_count:,} in prior period"),
         T.tile(t("Refund rate"), f"{amt / gross * 100:.2f}%" if gross else "–", "of net sales"),

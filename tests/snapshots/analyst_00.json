@@ -1,7 +1,7 @@
 {
  "question": "Why was August slow?",
  "answer": {
-  "text": "August 2026 net sales were **$7,919**, up **16.6%** on July 2026 ($6,794). So the period was not slower overall. By daypart, the part that fell most was **Midday (11am–1pm)**, down 7.2%, $1,639 → $1,521. Morning added the most ($875, up 28.4%).",
+  "text": "August 2026 net sales were **$7,919**, up **16.6%** on July 2026 ($6,794). So the period was not slower overall. By daypart, the part that fell most was **Midday (11 am–1 pm)**, down 7.2%, $1,639 → $1,521. Morning added the most ($875, up 28.4%).",
   "calls": [
    "compare_periods(metric=net_sales, a_start=2026-08-01, a_end=2026-08-31, b_start=2026-07-01, b_end=2026-07-31, by=daypart)",
    "item_movers(a_start=2026-08-01, a_end=2026-08-31, b_start=2026-07-01, b_end=2026-07-31, n=6)"

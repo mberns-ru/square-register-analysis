@@ -19,6 +19,7 @@ import config
 from endpoints import api_router
 from services.auth import AuthError, NotSignedIn
 from services.orgs import OrgError
+from services.pins import PinError
 from services.users import TeamError
 from utils.logging import configure as configure_logging
 from utils.logging import get_logger
@@ -28,9 +29,13 @@ log = get_logger("api")
 
 
 def _team_status(msg: str) -> int:
-    """HTTP status for a team or organisation refusal (the messages come from services/ and the database)."""
+    """HTTP status for a team, organisation or pin refusal (the messages come from services/ and the database)."""
     if msg.startswith(("Only ", "Admins only", "You can't", "You can only", "You don't")):
         return status.HTTP_403_FORBIDDEN
+    if msg.startswith("Pins can't be saved yet"):
+        return status.HTTP_503_SERVICE_UNAVAILABLE
+    if msg.startswith("Pins go on"):
+        return status.HTTP_422_UNPROCESSABLE_CONTENT
     if "isn't set up on this server" in msg:
         return status.HTTP_503_SERVICE_UNAVAILABLE
     if "already" in msg:
@@ -62,6 +67,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(TeamError)
     @app.exception_handler(OrgError)
+    @app.exception_handler(PinError)
     async def _team_error(_: Request, e: Exception):
         return JSONResponse({"detail": str(e)}, _team_status(str(e)))
 

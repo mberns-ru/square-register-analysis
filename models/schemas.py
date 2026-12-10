@@ -255,6 +255,26 @@ class NewAccountOut(BaseModel):
     existing: bool
 
 
+class PinTable(BaseModel):
+    title: str = ""
+    columns: list[str]
+    rows: list[list[Any]]
+
+
+class PinRequest(BaseModel):
+    page: Literal["Overview", "Items", "Refunds", "Seasonality", "Forecast", "Expenses", "Reports"]
+    question: str = Field(min_length=1, max_length=1000)
+    answer_text: str = Field("", max_length=20000)
+    bars: list[tuple[str, float]] = Field(default_factory=list)
+    tables: list[PinTable] = Field(default_factory=list, max_length=10)
+
+
+class PinOut(PinRequest):
+    pin_id: str
+    created_by: str | None = None
+    created_at: datetime
+
+
 class OrgRoleRequest(BaseModel):
     role: OrgRole
 

@@ -1,7 +1,7 @@
 {
  "question": "How did July 2026 compare to July 2025?",
  "answer": {
-  "text": "July 2026 net sales were **$6,794**, up **5.3%** on July 2025 ($6,454). By daypart, the part that fell most was **Afternoon (1pm–5pm)**, down 11.3%, $1,673 → $1,483. Midday added the most ($229, up 16.3%).",
+  "text": "July 2026 net sales were **$6,794**, up **5.3%** on July 2025 ($6,454). By daypart, the part that fell most was **Afternoon (1–5 pm)**, down 11.3%, $1,673 → $1,483. Midday added the most ($229, up 16.3%).",
   "calls": [
    "compare_periods(metric=net_sales, a_start=2026-07-01, a_end=2026-07-31, b_start=2025-07-01, b_end=2025-07-31, by=daypart)"
   ],

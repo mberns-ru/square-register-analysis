@@ -27,7 +27,7 @@ def render(ctx: Ctx) -> None:
         T.tile(t("Units sold"), f"{tbl['Units'].sum():,.0f}"),
         T.tile(t("Item net sales"), T.money(tbl["Net"].sum())),
         T.tile(t("Est. item margin"), T.money(tbl["Est. margin"].sum()),
-               f"{tbl['Est. margin'].sum() / tbl['Net'].sum() * 100:.0f}% of net" if tbl["Net"].sum() else None, True),
+               f"{tbl['Est. margin'].sum() / tbl['Net'].sum() * 100:.0f}% of item sales" if tbl["Net"].sum() else None, True),
         T.tile(t("Distinct items"), f"{len(tbl):,}"),
         T.tile(t("Flagged items"), f"{int(tbl['Flag'].sum())}", "sell well, earn little", False),
     ])
@@ -106,11 +106,11 @@ def render(ctx: Ctx) -> None:
             st.dataframe(show, width="stretch", hide_index=True, height=380, column_config={
                 "Units": st.column_config.NumberColumn(format="%d"),
                 "Avg price": st.column_config.NumberColumn(format="$%.2f"),
-                "Net": st.column_config.NumberColumn(format="$%.0f"),
+                "Net": st.column_config.NumberColumn("Net sales", format="$%.0f"),
                 "Discounts": st.column_config.NumberColumn(format="$%.0f"),
                 "Est. margin": st.column_config.NumberColumn(format="$%.0f"),
                 "Margin / unit": st.column_config.NumberColumn(format="$%.2f"),
-                "Flag": st.column_config.CheckboxColumn("Low margin flag"),
+                "Flag": st.column_config.CheckboxColumn("Low margin"),
             })
         with t2:
             st.caption(t("Ingredient and packaging cost as a share of each category's net sales. Square exports don't "

@@ -15,18 +15,18 @@
  "dataframes": [
   {
    "columns": [
-    "Net Sales",
+    "Net sales",
     "Refunds",
     "Tips",
-    "Processing Fees",
-    "Operating Expenses",
+    "Processing fees",
+    "Operating expenses",
     "Profit",
-    "Margin %"
+    "Margin"
    ],
    "index": [
-    "2026-06",
-    "2026-07",
-    "2026-08"
+    "Jun 2026",
+    "Jul 2026",
+    "Aug 2026"
    ],
    "data": [
     [
@@ -61,7 +61,7 @@
  ],
  "charts": [
   {
-   "sha": "abe798eb7ce69920",
+   "sha": "4c3116470e07c4a2",
    "traces": [
     {
      "type": "bar",

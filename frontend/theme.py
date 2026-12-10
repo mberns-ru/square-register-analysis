@@ -10,7 +10,7 @@ from pathlib import Path
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.colors import luminance, mix, rgba  # noqa: F401  (T.mix etc. used by pages)
+from utils.colors import best_text, luminance, mix, readable, rgba  # noqa: F401  (T.mix etc. used by pages)
 from utils.formatting import esc
 from frontend.i18n import money  # noqa: F401  (T.money: dollars in the session's language)
 from utils.money import pct_change as pct  # noqa: F401  (T.pct)
@@ -52,10 +52,21 @@ def build_palette(primary: str, accent: str, canvas: str, sidebar: str) -> dict:
         "BAD": "#E0644A",
         "SIDEBAR": sidebar,
     }
+    # Text must stay readable (WCAG 4.5:1) whatever colors a scheme picks: adjust the derived colors until it is.
+    p["INDIGO"] = readable(primary, ["#FFFFFF", p["TINT"]])        # white button text on it; it as text on tints
+    p["INDIGO_DARK"] = mix(p["INDIGO"], "#000000", 0.15)
+    p["MUTED"] = readable(p["MUTED"], [canvas, p["TINT"], "#FFFFFF"])  # captions on cards, page and disabled buttons
+    p["INK"] = readable(p["INK"], [canvas, p["TINT"], "#FFFFFF"], target=7)
     light_sidebar = luminance(sidebar) > 0.45
-    p["SB_TEXT"] = p["INK"] if light_sidebar else "#F6F6FF"
-    p["SB_ACTIVE_BG"] = primary if light_sidebar else "rgba(255,255,255,.95)"
-    p["SB_ACTIVE_TEXT"] = "#FFFFFF" if light_sidebar else (primary if luminance(primary) < 0.6 else p["INK"])
+    p["SB_TEXT"] = best_text(sidebar, "#F6F6FF", p["INK"])
+    light_text = p["SB_TEXT"] == "#F6F6FF"
+    # Buttons and the account card on the rail: a shade of the rail that keeps the rail's text readable
+    p["SB_BTN"] = readable(mix(sidebar, "#000000" if light_text else "#FFFFFF", 0.12), [p["SB_TEXT"]],
+                           toward="#000000" if light_text else "#FFFFFF")
+    p["SB_CARD"] = readable(mix(sidebar, "#000000" if light_text else "#FFFFFF", 0.08), [p["SB_TEXT"]],
+                            toward="#000000" if light_text else "#FFFFFF")
+    p["SB_ACTIVE_BG"] = p["INDIGO"] if light_sidebar else "#FFFFFF"
+    p["SB_ACTIVE_TEXT"] = "#FFFFFF" if light_sidebar else readable(primary, ["#FFFFFF"])
     p["SB_HOVER"] = "rgba(0,0,0,.06)" if light_sidebar else "rgba(255,255,255,.12)"
     p["SB_LINE"] = "rgba(0,0,0,.15)" if light_sidebar else "rgba(255,255,255,.25)"
     p["SERIES"] = [primary, accent, p["LAVENDER"], p["PEACH"], "#7FC8C2", "#C9A4E6", "#9AA0B8"]
@@ -98,6 +109,7 @@ def css() -> str:
     TINT, LINE, SIDEBAR, ACCENT_TINT = c["TINT"], c["LINE"], c["SIDEBAR"], c["ACCENT_TINT"]
     SB_TEXT, SB_ACTIVE_BG, SB_ACTIVE_TEXT, SB_HOVER, SB_LINE = (c[k] for k in
                                                                 ("SB_TEXT", "SB_ACTIVE_BG", "SB_ACTIVE_TEXT", "SB_HOVER", "SB_LINE"))
+    SB_BTN, SB_CARD = c["SB_BTN"], c["SB_CARD"]
     SHADOW = rgba(INDIGO, 0.08)
     return f"""
 <style>
@@ -148,6 +160,11 @@ section[data-testid="stSidebar"] [data-testid="stFileChipName"],
 section[data-testid="stSidebar"] [data-testid="stFileChipName"] *,
 section[data-testid="stSidebar"] [data-testid="stFileChipName"] ~ * {{ color: {INK} !important; }}
 section[data-testid="stSidebar"] hr {{ border-color: {SB_LINE}; }}
+/* Menus opened from the sidebar (e.g. Switch business): the button matches the sidebar's own buttons */
+section[data-testid="stSidebar"] [data-testid="stPopover"] button {{
+  background: {SB_BTN} !important; border: 1px solid {SB_LINE} !important; border-radius: 999px; }}
+section[data-testid="stSidebar"] [data-testid="stPopover"] button * {{ color: {SB_TEXT} !important; }}
+section[data-testid="stSidebar"] [data-testid="stPopover"] button:hover {{ background: {SB_HOVER} !important; }}
 
 /* Cards: any container whose key starts with "card" */
 div[class*="st-key-card"] {{
@@ -157,9 +174,9 @@ div[class*="st-key-card"] {{
 div[class*="st-key-card"] [data-testid="stPlotlyChart"] {{ margin-bottom: -6px; }}
 div.st-key-analyst_thread .stPlotlyChart .main-svg {{ background: transparent !important; }}
 section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{
-  background: rgba(255,255,255,.14) !important; border: 1px solid {SB_LINE} !important; }}
+  background: {SB_BTN} !important; border: 1px solid {SB_LINE} !important; }}
 section[data-testid="stSidebar"] .stButton > button[kind="secondary"] * {{ color: {SB_TEXT} !important; }}
-div.st-key-sb_account {{ background: rgba(255,255,255,.10); border: 1px solid {SB_LINE}; border-radius: 14px;
+div.st-key-sb_account {{ background: {SB_CARD}; border: 1px solid {SB_LINE}; border-radius: 14px;
                          padding: 14px; gap: 12px; }}
 div.st-key-sb_account .sb-who {{ display: flex; align-items: center; gap: 12px; padding: 0 4px; }}
 div.st-key-sb_account .sb-biz {{ font-weight: 700; font-size: 1.05rem; padding: 0 4px 2px 4px; line-height: 1.25; }}
@@ -284,6 +301,16 @@ div.st-key-analyst_thread .stButton button * {{ color: {INDIGO} !important; }}
 }}
 .stButton > button:hover, .stDownloadButton > button:hover {{ background: {INDIGO_DARK}; color: #fff; }}
 .stButton > button[kind="secondary"] {{ background: {TINT}; color: {INDIGO}; }}
+.stButton > button[kind="secondary"] *, .stDownloadButton > button[kind="secondary"] * {{ color: {INDIGO}; }}
+.stButton > button[kind="primary"] *, .stFormSubmitButton > button * {{ color: #fff; }}
+/* Disabled buttons: muted text on a light background, never white on white */
+.stButton > button:disabled, .stDownloadButton > button:disabled, .stFormSubmitButton > button:disabled {{
+  background: {TINT} !important; color: {MUTED} !important; opacity: 1 !important; }}
+.stButton > button:disabled *, .stDownloadButton > button:disabled *, .stFormSubmitButton > button:disabled * {{
+  color: {MUTED} !important; }}
+/* Menus (popovers) and their buttons render outside the sidebar, on white: dark text */
+div[data-testid="stPopoverBody"] {{ color: {INK}; }}
+div[data-testid="stPopoverBody"] .stButton > button[kind="secondary"] {{ background: {TINT}; }}
 [data-testid="stDataFrame"] {{ border-radius: 12px; overflow: hidden; }}
 div[data-baseweb="tab-list"] {{ gap: 6px; }}
 button[data-baseweb="tab"] {{ border-radius: 999px; padding: 4px 14px; background: #fff; }}
@@ -292,7 +319,9 @@ div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] {{ display: no
 /* Recolor native widgets that otherwise use the config.toml primary color */
 span[data-baseweb="tag"] {{ background: {INDIGO} !important; }}
 div[role="slider"] {{ background: {INDIGO} !important; }}
-div[data-testid="stSliderThumbValue"] {{ color: {SB_TEXT} !important; }}
+div[data-testid="stSliderThumbValue"], div[data-testid="stSliderThumbValue"] * {{ color: {INK} !important; }}
+section[data-testid="stSidebar"] div[data-testid="stSliderThumbValue"],
+section[data-testid="stSidebar"] div[data-testid="stSliderThumbValue"] * {{ color: {SB_TEXT} !important; }}
 button[kind="segmented_controlActive"] {{ background: {TINT} !important; border-color: {INDIGO} !important; color: {INDIGO} !important; }}
 button[kind="segmented_controlActive"] * {{ color: {INDIGO} !important; }}
 [data-testid="stChatInput"] button {{ background: {INDIGO} !important; }}

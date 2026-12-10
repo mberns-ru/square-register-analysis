@@ -18,9 +18,9 @@ from services.analyst.routes import Route, routes
 from services.analyst.service import HISTORY_TURNS, N_FUNCTIONS, Answer
 from services.ingestion import Ctx
 from services.metrics import REGISTRY, Metrics
-from utils.constants import METRIC_LABEL
 from utils.dates import Period, fmt_date
 from utils.export import to_csv_bytes
+from utils.formatting import heading
 
 
 MEMORY = HISTORY_TURNS // 2  # earlier exchanges sent with each new message, so follow-ups make sense
@@ -48,9 +48,7 @@ def _for_display(df: pd.DataFrame) -> pd.DataFrame:
     for c in out.columns:
         if pd.api.types.is_datetime64_any_dtype(out[c]) and (out[c].dropna().dt.normalize() == out[c].dropna()).all():
             out[c] = out[c].dt.date
-    names = {c: (METRIC_LABEL.get(c) or c.replace("_", " ")).capitalize() for c in out.columns
-             if isinstance(c, str) and c == c.lower()}
-    return out.rename(columns=names)
+    return out.rename(columns={c: heading(c) for c in out.columns})
 
 
 def _numbers(a: Answer) -> None:
@@ -146,6 +144,7 @@ def _pin_menu(a: Answer, i: int, goto: list[Route]) -> None:
             elif st.button(f"{t('Pin to')} {label}", key=f"pin_{i}_{page}", width="stretch"):
                 pins.pin(page, q, a)
                 st.rerun()
+    pins.show_error()
 
 
 def floating_button() -> None:

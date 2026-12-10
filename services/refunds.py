@@ -29,7 +29,7 @@ def summary(tx: pd.DataFrame, tx_all: pd.DataFrame, start: date, end: date) -> R
     pay = tx[tx["Event Type"].eq("Payment")]
     ref = tx[tx["Event Type"].eq("Refund")].copy()
     ref["Amount"] = -ref["Net Sales"]
-    ref["Reason"] = ref["Refund Reason"].replace("", "(no reason)")
+    ref["Reason"] = ref["Refund Reason"].replace("", "No reason given")
 
     prior = filter_range(tx_all, *prior_range(start, end))
     p_ref = prior[prior["Event Type"].eq("Refund")]

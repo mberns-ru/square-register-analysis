@@ -3,7 +3,7 @@
   "<div class=\"page-h\"><h1>Item performance</h1><span class=\"sub\">Jun 3, 2026 – Aug 31, 2026</span></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Units sold\">Units sold</div><div class=\"num\">4,611</div><div class=\"dlt\">&nbsp;</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Item net sales\">Item net sales</div><div class=\"num\">$22,027</div><div class=\"dlt\">&nbsp;</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Est. item margin\">Est. item margin</div><div class=\"num\">$15,419</div><div class=\"dlt pos\" title=\"70% of net\">70% of net</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Est. item margin\">Est. item margin</div><div class=\"num\">$15,419</div><div class=\"dlt pos\" title=\"70% of item sales\">70% of item sales</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Distinct items\">Distinct items</div><div class=\"num\">13</div><div class=\"dlt\">&nbsp;</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Flagged items\">Flagged items</div><div class=\"num\">1</div><div class=\"dlt neg\" title=\"sell well, earn little\">sell well, earn little</div></div>",
   "",
@@ -236,7 +236,7 @@
  ],
  "charts": [
   {
-   "sha": "175de24064e18041",
+   "sha": "fad92fd7d7113704",
    "traces": [
     {
      "type": "bar",
@@ -246,7 +246,7 @@
    ]
   },
   {
-   "sha": "9c4b18b7f206174f",
+   "sha": "98026d2ff28e683a",
    "traces": [
     {
      "type": "pie",
@@ -256,7 +256,7 @@
    ]
   },
   {
-   "sha": "e85da76c2826ea16",
+   "sha": "81ca359b9a88e422",
    "traces": [
     {
      "type": "scatter",

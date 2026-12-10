@@ -123,7 +123,6 @@ STRINGS: dict[str, str] = {
     "Horizon": "अवधि सीमा",
     "Expected transactions": "अपेक्षित लेन-देन",
     "Busiest expected day": "सबसे व्यस्त अपेक्षित दिन",
-    "Backtest error (MAPE)": "बैकटेस्ट त्रुटि (MAPE)",
     "Last stretch: forecast vs sold": "पिछली अवधि: पूर्वानुमान बनाम बिक्री",
     "Daily net sales forecast": "दैनिक शुद्ध बिक्री का पूर्वानुमान",
     "Next week: expected transactions": "अगला सप्ताह: अपेक्षित लेन-देन",
@@ -131,9 +130,6 @@ STRINGS: dict[str, str] = {
     "Prep list: expected units next 7 days": "तैयारी सूची: अगले 7 दिनों की अपेक्षित इकाइयाँ",
     "Upload item exports for an item-level prep list.": "आइटम-वार तैयारी सूची के लिए आइटम एक्सपोर्ट अपलोड करें।",
     "Compare models": "मॉडलों की तुलना करें",
-    "Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower error is better.":
-        "हर मॉडल पिछले चार हिस्सों (हर एक 28 दिन तक) का पूर्वानुमान उनके ठीक पहले से लगाता है, और वास्तविक बिक्री से "
-        "तुलना करके अंक पाता है। कम त्रुटि बेहतर है।",
     # seasonality
     "Patterns by month, weekday and hour": "महीने, सप्ताह के दिन और घंटे के अनुसार पैटर्न",
     "Upload transaction exports to see seasonality.": "मौसमी रुझान देखने के लिए लेन-देन एक्सपोर्ट अपलोड करें।",
@@ -327,4 +323,8 @@ STRINGS: dict[str, str] = {
     'Your data': 'आपका डेटा',
     'since': 'से',
     'without item sales': 'बिना आइटम बिक्री के',
+    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': 'हर मॉडल 28 दिनों तक की पिछली चार अवधियों का, हर एक से ठीक पहले से, पूर्वानुमान लगाता है और असल बिक्री से तुलना होती है। जितना कम, उतना बेहतर।',
+    'Tested on your data': 'आपके डेटा पर परखा गया',
+    'Typical daily miss': 'सामान्य दैनिक चूक',
+    'You': 'आप',
 }

@@ -3,8 +3,8 @@
   "<div class=\"page-h\"><h1>Seasonality</h1><span class=\"sub\">Patterns by month, weekday and hour</span></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Strongest month\">Strongest month</div><div class=\"num\">October</div><div class=\"dlt pos\" title=\"+17% vs a typical month\">+17% vs a typical month</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Softest month\">Softest month</div><div class=\"num\">July</div><div class=\"dlt neg\" title=\"-26% vs a typical month\">-26% vs a typical month</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Best weekday\">Best weekday</div><div class=\"num\">Saturday</div><div class=\"dlt \" title=\"$335 avg\">$335 avg</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Biggest daypart\">Biggest daypart</div><div class=\"num\">Morning</div><div class=\"dlt \" title=\"47% of sales · before 11am\">47% of sales · before 11am</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Best weekday\">Best weekday</div><div class=\"num\">Saturday</div><div class=\"dlt \" title=\"$335 on average\">$335 on average</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Biggest daypart\">Biggest daypart</div><div class=\"num\">Morning</div><div class=\"dlt \" title=\"47% of sales · before 11 am\">47% of sales · before 11 am</div></div>",
   "",
   "<p class=\"card-title\">Year over year</p><p class=\"card-sub\">Monthly net sales for each year in the data</p>",
   "<p class=\"card-title\">Seasonal index</p><p class=\"card-sub\">Each month vs the yearly average (100 = typical)</p>",
@@ -16,7 +16,7 @@
  "dataframes": [],
  "charts": [
   {
-   "sha": "aa8554d1801bd48a",
+   "sha": "27ab5b2ac53cb779",
    "traces": [
     {
      "type": "scatter",
@@ -41,7 +41,7 @@
    ]
   },
   {
-   "sha": "1d9571fe105fe5d6",
+   "sha": "611e1f9026bb3242",
    "traces": [
     {
      "type": "bar",
@@ -51,7 +51,7 @@
    ]
   },
   {
-   "sha": "d9fcf59d55a4c826",
+   "sha": "d98babd126a5561d",
    "traces": [
     {
      "type": "heatmap",
@@ -61,7 +61,7 @@
    ]
   },
   {
-   "sha": "7a04f82505e777b3",
+   "sha": "f4b3c5d8c28a6e6b",
    "traces": [
     {
      "type": "bar",

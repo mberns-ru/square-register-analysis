@@ -175,8 +175,8 @@ def test_settings_admin_section(team, accounts_env):
     at = settings_page(team, "admin")
     assert any("Admin: all accounts" in m.value for m in at.markdown)
     shown = at.dataframe[0].value
-    assert f"owner-{team['tag']}@example.com" in set(shown["email"])
+    assert f"owner-{team['tag']}@example.com" in set(shown["Email"]) and "App role" in shown.columns
     at.selectbox(key="admin_user").select(team["owner"])
     at.selectbox(key="admin_role").select("admin")
     next(b for b in at.button if b.label == "Save").click().run()
-    assert any("App role set to admin" in s.value for s in at.success)
+    assert any("App role set to Admin" in s.value for s in at.success)

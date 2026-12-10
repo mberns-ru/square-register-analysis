@@ -88,7 +88,7 @@ def test_sign_in_then_sign_out(backend):
     _click(at, "Sign in")
     assert _signed_in(at)
     sidebar = _sidebar(at)
-    assert "Robin Park" in sidebar and "Elm Street Cafe" in sidebar and "owner" in sidebar
+    assert "Robin Park" in sidebar and "Elm Street Cafe" in sidebar and "Owner" in sidebar
     _click(at, "Sign out")
     assert _on_sign_in_page(at)
     assert "account" not in at.session_state

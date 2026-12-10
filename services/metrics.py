@@ -208,7 +208,7 @@ class Metrics:
         r = t[t["Event Type"].eq("Refund")] if not t.empty else t
         if r.empty:
             return pd.DataFrame(columns=["Reason", "Count", "Amount"])
-        g = r.assign(Reason=r["Refund Reason"].replace("", "(no reason)")).groupby("Reason")
+        g = r.assign(Reason=r["Refund Reason"].replace("", "No reason given")).groupby("Reason")
         out = pd.DataFrame({"Count": g.size(), "Amount": -g["Net Sales"].sum()})
         return out.sort_values("Amount", ascending=False).reset_index()
 

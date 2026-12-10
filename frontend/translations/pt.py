@@ -124,7 +124,6 @@ STRINGS: dict[str, str] = {
     "Horizon": "Horizonte",
     "Expected transactions": "Transações esperadas",
     "Busiest expected day": "Dia de maior movimento esperado",
-    "Backtest error (MAPE)": "Erro de backtest (MAPE)",
     "Last stretch: forecast vs sold": "Último período: previsão vs vendas",
     "Daily net sales forecast": "Previsão de vendas líquidas diárias",
     "Next week: expected transactions": "Próxima semana: transações esperadas",
@@ -132,9 +131,6 @@ STRINGS: dict[str, str] = {
     "Prep list: expected units next 7 days": "Lista de preparo: unidades esperadas nos próximos 7 dias",
     "Upload item exports for an item-level prep list.": "Envie as exportações de itens para ter uma lista de preparo por item.",
     "Compare models": "Comparar modelos",
-    "Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower error is better.":
-        "Cada modelo prevê os últimos quatro trechos de até 28 dias a partir de logo antes de cada um, comparando com o "
-        "que realmente foi vendido. Quanto menor o erro, melhor.",
     # seasonality
     "Patterns by month, weekday and hour": "Padrões por mês, dia da semana e hora",
     "Upload transaction exports to see seasonality.": "Envie as exportações de transações para ver a sazonalidade.",
@@ -331,4 +327,8 @@ STRINGS: dict[str, str] = {
     'Your data': 'Seus dados',
     'since': 'desde',
     'without item sales': 'sem vendas de itens',
+    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': 'Cada modelo prevê os últimos quatro períodos de até 28 dias a partir de logo antes de cada um, comparados com o que realmente foi vendido. Quanto menor, melhor.',
+    'Tested on your data': 'Testado com seus dados',
+    'Typical daily miss': 'Erro diário típico',
+    'You': 'Você',
 }

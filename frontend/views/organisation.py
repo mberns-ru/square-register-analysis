@@ -15,6 +15,7 @@ from frontend import theme as T
 from frontend.i18n import t
 from frontend.views.team import ERRORS, ROLE_HELP, perm_label
 from services import auth
+from utils.formatting import label as nice
 from utils.security import BUSINESS_ROLES, ORG_ROLES, role_preset
 
 ORG_ROLE_HELP = {"owner": "runs everything, incl. owners", "admin": "runs every location and its people",
@@ -49,7 +50,7 @@ def _set_org_role(org_id: str, uid: str, old: str) -> None:
     role = st.session_state[f"orgrole_{uid}"]
     try:
         session.backend().set_org_role(org_id, uid, role)
-        _done("ok", f"Organisation role changed to {role}.")
+        _done("ok", f"Organisation role changed to {nice(role)}.")
     except ERRORS as e:
         st.session_state[f"orgrole_{uid}"] = old
         _say("err", str(e))
@@ -148,7 +149,7 @@ def render_org() -> None:
     org_id, me = org["org_id"], session.current_account().user_id
     with st.container(key="card_org"):
         T.card_header(t("Organisation"), t("Everyone in it and their access at each location"),
-                      pill=f"you: {org['role'] or 'app admin'}")
+                      pill=f"{t('You')}: {nice(org['role'] or 'app admin')}")
         msg = st.session_state.pop("org_msg", None)
         if msg:
             (st.success if msg[0] == "ok" else st.error)(msg[1])
@@ -171,12 +172,12 @@ def render_org() -> None:
             if editable:
                 st.session_state.setdefault(f"orgrole_{uid}", p["org_role"])
                 c2.selectbox(t("Organisation role"), ORG_ROLES, key=f"orgrole_{uid}", label_visibility="collapsed",
-                             format_func=lambda r: f"{r} · {ORG_ROLE_HELP[r]}", on_change=_set_org_role,
+                             format_func=lambda r: f"{nice(r)} · {ORG_ROLE_HELP[r]}", on_change=_set_org_role,
                              args=(org_id, uid, p["org_role"]))
                 c4.button(t("Remove"), key=f"orgrm_{uid}", type="tertiary", on_click=_remove, args=(org_id, uid, label))
             else:
-                c2.markdown(p["org_role"])
-            where = [f"{T.esc(loc['name'])} ({loc['role']}: "
+                c2.markdown(nice(p["org_role"]))
+            where = [f"{T.esc(loc['name'])} ({nice(loc['role'])}: "
                      f"{', '.join(perm_label(x) for x in loc['permissions']) or t('sales data only')})"
                      for loc in p["locations"]]
             c3.markdown("<br>".join(where) if where else (
@@ -187,7 +188,7 @@ def render_org() -> None:
                 with c3.popover(t("Add to a location")):
                     st.selectbox(t("Location"), missing, format_func=names.get, key=f"give_loc_{uid}")
                     st.selectbox(t("Role"), BUSINESS_ROLES, index=2, key=f"give_role_{uid}",
-                                 format_func=lambda r: f"{r} · {ROLE_HELP[r]}")
+                                 format_func=lambda r: f"{nice(r)} · {ROLE_HELP[r]}")
                     st.button(t("Add"), key=f"give_{uid}", on_click=_give_location, args=(org_id, uid))
         st.caption(t("Change someone's permission switches at a location in Team above (pick that location in "
                      "the sidebar)."))
@@ -201,7 +202,7 @@ def render_org() -> None:
             b.text_input(t("Full name"), key="new_name")
             roles = ORG_ROLES if org["role"] == "owner" or session.is_admin() else ("admin", "member")
             c.selectbox(t("Organisation role"), roles, index=len(roles) - 1, key="new_org_role",
-                        format_func=lambda r: f"{r} · {ORG_ROLE_HELP[r]}")
+                        format_func=lambda r: f"{nice(r)} · {ORG_ROLE_HELP[r]}")
             st.markdown(f"**{t('Locations')}** "
                         f"<span class='card-sub'>{t('(owners and admins of the organisation get every location)')}"
                         "</span>", unsafe_allow_html=True)
@@ -210,7 +211,7 @@ def render_org() -> None:
                 x, y = st.columns([2.2, 3.4], vertical_alignment="center")
                 x.checkbox(loc["name"], key=f"new_loc_{bid}")
                 y.selectbox(t("Role"), BUSINESS_ROLES, index=2, key=f"new_role_{bid}", label_visibility="collapsed",
-                            format_func=lambda r: f"{r} · {', '.join(perm_label(p) for p in role_preset(r))}")
+                            format_func=lambda r: f"{nice(r)} · {', '.join(perm_label(p) for p in role_preset(r))}")
             st.form_submit_button(t("Add person"), type="primary", on_click=_add_person, args=(org_id,),
                                   width="stretch")
         st.caption(t("Everyone at a location sees its sales data and can upload. Switch other permissions per "

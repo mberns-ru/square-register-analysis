@@ -90,7 +90,7 @@ def test_without_a_secret_key_existing_accounts_are_still_added(team, accounts_e
 def test_org_roles_locations_and_rename(team, accounts_env, committed):  # noqa: F811
     at = settings_page(team, "owner")
     at.selectbox(key=f"orgrole_{team['manager']}").select("admin").run()
-    assert any("Organisation role changed to admin" in s.value for s in at.success)
+    assert any("Organisation role changed to Admin" in s.value for s in at.success)
     at.text_input(key="new_location").input(f"Campus {team['tag']}")
     _click(at, "Add location")
     assert any("Location Campus" in s.value for s in at.success), [e.value for e in at.error]

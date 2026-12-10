@@ -29,7 +29,7 @@ def render(ctx: Ctx) -> None:
         T.tile(t("Strongest month"), calendar.month_name[peak], f"{(midx[peak] - 1) * 100:+.0f}% vs a typical month", True),
         T.tile(t("Softest month"), calendar.month_name[low], f"{(midx[low] - 1) * 100:+.0f}% vs a typical month", False),
         T.tile(t("Best weekday"), sm.best_weekday or "–",
-               T.money(sm.best_weekday_avg) + " avg" if sm.best_weekday else None),
+               T.money(sm.best_weekday_avg) + " on average" if sm.best_weekday else None),
         T.tile(t("Biggest daypart"), sm.top_daypart,
                f"{sm.top_daypart_share * 100:.0f}% of sales · {DAYPART_HOURS[sm.top_daypart]}"),
     ])

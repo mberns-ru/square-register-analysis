@@ -116,7 +116,6 @@ STRINGS: dict[str, str] = {
     "Horizon": "预测周期",
     "Expected transactions": "预计交易数",
     "Busiest expected day": "预计最繁忙的一天",
-    "Backtest error (MAPE)": "回测误差（MAPE）",
     "Last stretch: forecast vs sold": "最近一段：预测与实际销售",
     "Daily net sales forecast": "每日净销售额预测",
     "Next week: expected transactions": "下周：预计交易数",
@@ -124,8 +123,6 @@ STRINGS: dict[str, str] = {
     "Prep list: expected units next 7 days": "备货清单：未来 7 天预计数量",
     "Upload item exports for an item-level prep list.": "上传商品导出文件以获得按商品的备货清单。",
     "Compare models": "比较模型",
-    "Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower error is better.":
-        "每个模型对最近四段（每段最多 28 天）进行预测，并与实际销售对比。误差越小越好。",
     # seasonality
     "Patterns by month, weekday and hour": "按月份、星期和小时的规律",
     "Upload transaction exports to see seasonality.": "上传交易导出文件以查看季节性。",
@@ -318,4 +315,8 @@ STRINGS: dict[str, str] = {
     'Your data': '你的数据',
     'since': '起始于',
     'without item sales': '无商品销售',
+    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': '每个模型从每段之前开始预测最近四段（每段最多 28 天），并与实际销售对比。越低越好。',
+    'Tested on your data': '用你的数据测试',
+    'Typical daily miss': '典型日误差',
+    'You': '你',
 }

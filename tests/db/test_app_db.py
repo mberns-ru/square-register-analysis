@@ -84,7 +84,7 @@ def test_signed_in_overview_shows_the_saved_data_exactly_like_the_csvs(accounts_
     register(accounts_on, saved["owner"], "roundtrip@example.com", "Robin Park")
     db_app = sign_in("roundtrip@example.com")
     sidebar = html.unescape(" ".join(m.value for m in db_app.sidebar.markdown))
-    assert "Round Trip Cafe" in sidebar and "owner" in sidebar
+    assert "Round Trip Cafe" in sidebar and "Owner" in sidebar
 
     import services.ingestion as ingestion  # the same app in local mode, reading the CSVs
     for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY"):

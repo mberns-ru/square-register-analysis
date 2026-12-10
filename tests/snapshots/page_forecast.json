@@ -3,14 +3,14 @@
   "<div class=\"page-h\"><h1>Forecast</h1><span class=\"sub\">Demand forecast for prep and staffing</span></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Forecast net sales, next 30 days\">Forecast net sales, next 30 days</div><div class=\"num\">$10,635</div><div class=\"dlt pos\" title=\"+4.7% vs same days last year\">+4.7% vs same days last year</div></div>",
   "<div class=\"tile\"><div class=\"lbl\" title=\"Expected transactions\">Expected transactions</div><div class=\"num\">1,325</div><div class=\"dlt \" title=\"~44 per day\">~44 per day</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Busiest expected day\">Busiest expected day</div><div class=\"num\">Sat Sep 19</div><div class=\"dlt \" title=\"$546\">$546</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Last stretch: forecast vs sold\">Last stretch: forecast vs sold</div><div class=\"num\">21%</div><div class=\"dlt \" title=\"avg daily miss, forecast made 30 days ago\">avg daily miss, forecast made 30 days ago</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Busiest expected day\">Busiest expected day</div><div class=\"num\">Sat, Sep 19</div><div class=\"dlt \" title=\"$546\">$546</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Last stretch: forecast vs sold\">Last stretch: forecast vs sold</div><div class=\"num\">21%</div><div class=\"dlt \" title=\"average daily miss of the forecast made 30 days ago\">average daily miss of the forecast made 30 days ago</div></div>",
   "",
-  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">seasonal blend</span></p><p class=\"card-sub\">From Sep 1, 2026. Learns from all history (picked automatically: what forecast best recently). Smoothed: 7-day average; band = typical miss on a week (80%).</p>",
+  "<p class=\"card-title\">Daily net sales forecast<span class=\"pill\">Seasonal blend</span></p><p class=\"card-sub\">From Sep 1, 2026. Learns from all history, the amount that forecast best recently. The line is a 7-day average; the shaded band is where 8 in 10 weeks land.</p>",
   "<p class=\"card-title\">Next week: expected transactions</p><p class=\"card-sub\">By weekday and daypart, for staffing and prep</p>",
-  "<p class=\"card-title\">Prep list: expected units next 7 days</p><p class=\"card-sub\">Top items, seasonal blend model</p>",
+  "<p class=\"card-title\">Prep list: expected units next 7 days</p><p class=\"card-sub\">Top items · Seasonal blend model</p>",
   "<div class=\"pbar\"><div class=\"row\"><span>Latte</span><span>~54</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Drip Coffee</span><span>~42</span></div><div class=\"track\"><div class=\"fill\" style=\"width:79.4%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Americano</span><span>~37</span></div><div class=\"track\"><div class=\"fill\" style=\"width:69.2%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Croissant</span><span>~34</span></div><div class=\"track\"><div class=\"fill\" style=\"width:62.6%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Cold Brew</span><span>~26</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.5%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Chai Latte</span><span>~23</span></div><div class=\"track\"><div class=\"fill\" style=\"width:43.0%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Breakfast Sandwich</span><span>~24</span></div><div class=\"track\"><div class=\"fill\" style=\"width:44.9%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Blueberry Muffin</span><span>~22</span></div><div class=\"track\"><div class=\"fill\" style=\"width:40.2%;background:#ADADEA\"></div></div></div>",
-  "<p class=\"card-title\">Compare models<span class=\"pill\">backtest</span></p><p class=\"card-sub\">Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower error is better.</p>"
+  "<p class=\"card-title\">Compare models<span class=\"pill\">Tested on your data</span></p><p class=\"card-sub\">Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.</p>"
  ],
  "captions": [
   "Seasonal naive (same weekday last week) is the baseline: a model that can't beat it isn't adding anything. Models that only learn the weekly pattern (Holt-Winters, SARIMA) can't anticipate a seasonal change they haven't seen in their window, such as the start of a busy month.",
@@ -21,7 +21,7 @@
   {
    "columns": [
     "Model",
-    "Backtest error %",
+    "Typical daily miss",
     "Days scored",
     "Description"
    ],
@@ -36,43 +36,43 @@
    ],
    "data": [
     [
-     "seasonal_blend",
+     "Seasonal blend",
      20.13257,
      112,
      "Half from each weekday's median over the last 8 weeks scaled by the seasonal month index, half from the same weekday last year scaled by recent year-over-year growth."
     ],
     [
-     "ensemble",
+     "Ensemble",
      21.01215,
      112,
      "The middle of three models' forecasts each day (seasonal blend, gradient boosting, calendar-aware), which cancels much of each one's error."
     ],
     [
-     "gradient_boosting",
+     "Gradient boosting",
      23.560525,
      112,
      "Gradient-boosted trees on calendar features (weekday, month, time of year, trend) and the same weekday last year (scikit-learn). Learns non-linear patterns; harder to explain."
     ],
     [
-     "holt_winters",
+     "Holt-Winters",
      24.487426,
      112,
      "Exponential smoothing: a level, a damped trend and an additive day-of-week pattern, fitted to the last year of data (statsmodels)."
     ],
     [
-     "calendar_aware",
+     "Calendar aware",
      24.768198,
      112,
      "Gradient-boosted trees on the academic calendar (term, finals, breaks, summer, move-in), public holidays and the business's own events, plus weekday, with year-over-year growth on top; learned from the business's history on a log scale."
     ],
     [
-     "sarima",
+     "SARIMA",
      26.97644,
      112,
      "Seasonal ARIMA(1,0,1)(1,1,1) with a 7-day cycle, fitted to the last 6 months (statsmodels). Slower than the others."
     ],
     [
-     "seasonal_naive",
+     "Seasonal naive",
      28.305616,
      112,
      "Baseline: each day repeats the same weekday from the last week of data. Other models should beat it."
@@ -82,7 +82,7 @@
  ],
  "charts": [
   {
-   "sha": "9524292ff5985e34",
+   "sha": "4c560e342b88a0ed",
    "traces": [
     {
      "type": "bar",
@@ -122,7 +122,7 @@
    ]
   },
   {
-   "sha": "39e8e360b97985b8",
+   "sha": "87073cf7d8ae77fb",
    "traces": [
     {
      "type": "heatmap",

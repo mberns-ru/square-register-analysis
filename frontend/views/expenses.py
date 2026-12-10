@@ -285,8 +285,8 @@ def render(ctx: Ctx) -> None:
                                     "Category": st.column_config.SelectboxColumn(options=EXPENSE_CATEGORIES, required=True),
                                     "Amount": st.column_config.NumberColumn(format="$%.2f", min_value=0.0, step=10.0),
                                     "Frequency": st.column_config.SelectboxColumn(options=FREQUENCIES, required=True),
-                                    "Start Date": st.column_config.DateColumn(),
-                                    "End Date": st.column_config.DateColumn(),
+                                    "Start Date": st.column_config.DateColumn("Start date"),
+                                    "End Date": st.column_config.DateColumn("End date"),
                                     "Status": st.column_config.SelectboxColumn(options=STATUSES, required=True),
                                     "Receipt": st.column_config.TextColumn(
                                         disabled=True, help="Stored receipt file (open it below)"),

@@ -21,8 +21,9 @@ def _render(data_dir, model):
 def test_forecast_page_with_each_model(data_dir, model):
     at = _render(data_dir, model)
     text = " ".join(m.value for m in at.markdown)
-    assert model.replace("_", " ") in text and "Compare models" in text
-    assert list(at.dataframe[-1].value["Model"])[-1] == "seasonal_naive"  # the baseline ranks last
+    from services.ml.registry import model_label
+    assert model_label(model) in text and "Compare models" in text
+    assert list(at.dataframe[-1].value["Model"])[-1] == "Seasonal naive"  # the baseline ranks last
 
 
 def test_picking_a_model_changes_the_forecast(data_dir):

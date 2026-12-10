@@ -18,6 +18,15 @@ FORECASTERS: dict[str, type[Forecaster]] = {c.name: c for c in (SeasonalBlend, H
 DETECTORS: dict[str, type[AnomalyDetector]] = {c.name: c for c in (WeekdayZScore, RobustZScore)}
 
 DEFAULT_FORECASTER = SeasonalBlend.name
+
+# How each model is named on screen
+LABELS = {"seasonal_blend": "Seasonal blend", "holt_winters": "Holt-Winters", "gradient_boosting": "Gradient boosting",
+          "sarima": "SARIMA", "seasonal_naive": "Seasonal naive", "calendar_aware": "Calendar aware",
+          "ensemble": "Ensemble"}
+
+
+def model_label(name: str) -> str:
+    return LABELS.get(name, name.replace("_", " ").capitalize())
 DEFAULT_DETECTOR = RobustZScore.name  # replaced weekday_zscore in Step 11 (it over-flagged)
 
 

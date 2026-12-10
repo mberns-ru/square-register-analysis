@@ -7,6 +7,7 @@ import streamlit as st
 from frontend import session
 from frontend import theme as T
 from frontend.i18n import t
+from utils.formatting import label as nice
 from services import auth
 
 MODES = {"signin": "Sign in", "signup": "Create account"}
@@ -225,7 +226,7 @@ def sidebar_account() -> None:
             f'{T.esc(initials)}</div>'
             f'<div style="line-height:1.25;min-width:0"><div style="font-weight:500;font-size:.84rem;'
             f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{T.esc(acct.full_name or acct.email)}</div>'
-            f'<div style="font-size:.72rem;opacity:.8">{T.esc(biz["role"]) if biz else ""}</div></div></div>',
+            f'<div style="font-size:.72rem;opacity:.85">{T.esc(nice(biz["role"])) if biz else ""}</div></div></div>',
             unsafe_allow_html=True)
         a, b = st.columns(2) if len(acct.businesses) > 1 else (None, st.container())
         if a is not None:

@@ -121,7 +121,6 @@ STRINGS: dict[str, str] = {
     "Horizon": "予測期間",
     "Expected transactions": "予想取引数",
     "Busiest expected day": "最も混雑が予想される日",
-    "Backtest error (MAPE)": "バックテスト誤差（MAPE）",
     "Last stretch: forecast vs sold": "直近期間：予測と実売上",
     "Daily net sales forecast": "日別純売上の予測",
     "Next week: expected transactions": "来週の予想取引数",
@@ -129,8 +128,6 @@ STRINGS: dict[str, str] = {
     "Prep list: expected units next 7 days": "仕込みリスト：今後 7 日間の予想数量",
     "Upload item exports for an item-level prep list.": "商品別の仕込みリストには商品エクスポートをアップロードしてください。",
     "Compare models": "モデルを比較",
-    "Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower error is better.":
-        "各モデルで直近の 4 区間（各最大 28 日）を、それぞれの直前の時点から予測し、実際の売上と比べて採点します。誤差が小さいほど良いモデルです。",
     # seasonality
     "Patterns by month, weekday and hour": "月・曜日・時間帯別の傾向",
     "Upload transaction exports to see seasonality.": "季節性を見るには取引エクスポートをアップロードしてください。",
@@ -325,4 +322,8 @@ STRINGS: dict[str, str] = {
     'Your data': 'あなたのデータ',
     'since': '開始',
     'without item sales': '商品売上なし',
+    'Each model forecasts the last four stretches of up to 28 days from just before each, scored against what actually sold. Lower is better.': '各モデルが直近4つの期間（最大28日）をそれぞれ直前から予測し、実際の売上と比べます。低いほど良好です。',
+    'Tested on your data': 'あなたのデータで検証',
+    'Typical daily miss': '1日の典型的な誤差',
+    'You': 'あなた',
 }

@@ -11,7 +11,7 @@ from datetime import date
 import httpx
 import pandas as pd
 
-from services import auth, dataset, orgs, users
+from services import auth, dataset, orgs, pins, users
 from services import expenses as expense_svc
 from services.analyst.answer import Answer
 from services.analyst.llm.router import LLMRouter
@@ -104,6 +104,16 @@ class DirectBackend:
 
     def set_access(self, bid, user_id, role=None, permissions=None):
         orgs.set_access(self.client, bid, user_id, role, permissions)
+
+    # pins
+    def list_pins(self, bid):
+        return pins.list_pins(self.client, bid)
+
+    def add_pin(self, bid, page, question, answer_text, bars, tables_json):
+        pins.pin(self.client, bid, page, question, answer_text, bars, tables_json)
+
+    def remove_pin(self, bid, pin_id):
+        pins.unpin(self.client, pin_id)
 
     # organisations
     def my_organisations(self):
@@ -320,6 +330,30 @@ class ApiBackend:
 
     def set_app_role(self, user_id, role):
         self._team("PUT", f"/admin/users/{user_id}/role", json={"role": role})
+
+    # pins
+    def _pins(self, method, path, **kw):
+        try:
+            return self._send(method, path, **kw)
+        except ApiError as e:
+            raise pins.PinError(str(e)) from e
+
+    def list_pins(self, bid):
+        from models.repositories.pins import table_from_json
+        out = self._pins("GET", f"/businesses/{bid}/pins").json()
+        for p in out:
+            p["bars"] = [tuple(b) for b in p.get("bars") or []]
+            p["tables"] = [table_from_json(t) for t in p.get("tables") or []]
+        return out
+
+    def add_pin(self, bid, page, question, answer_text, bars, tables_json):
+        self._pins("POST", f"/businesses/{bid}/pins", json={"page": page, "question": question,
+                                                             "answer_text": answer_text,
+                                                             "bars": [list(b) for b in bars or []],
+                                                             "tables": tables_json})
+
+    def remove_pin(self, bid, pin_id):
+        self._pins("DELETE", f"/businesses/{bid}/pins/{pin_id}")
 
     def set_access(self, bid, user_id, role=None, permissions=None):
         self._team("PATCH", f"/businesses/{bid}/team/{user_id}", json={"role": role, "permissions": permissions})

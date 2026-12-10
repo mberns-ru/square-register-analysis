@@ -85,7 +85,7 @@ def load_dataset(signature: tuple, _tx_sources: list, _item_sources: list) -> di
 # Accounts -----------------------------------------------------------------------------------
 # Cleared on sign-out, so the next person using this browser starts clean (incl. cached business data).
 _SESSION_KEYS = ("_sb", "_backend", "account", "business_id", "auth_mode", "analyst_log", "_db_ds", "_load_job",
-                 "_saved_sig", "upload_results", "_upload_job", "_upload_pending", "_exp_bid", "expenses", "exp_queue", "exp_chat", "analyst_model")
+                 "_pins_db", "_saved_sig", "upload_results", "_upload_job", "_upload_pending", "_exp_bid", "expenses", "exp_queue", "exp_chat", "analyst_model")
 
 
 def db():

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 # Time of day -------------------------------------------------------------------------------
 DAYPARTS = ["Morning", "Midday", "Afternoon", "Evening"]
-DAYPART_HOURS = {"Morning": "before 11am", "Midday": "11am–1pm", "Afternoon": "1pm–5pm", "Evening": "5pm on"}
+DAYPART_HOURS = {"Morning": "before 11 am", "Midday": "11 am–1 pm", "Afternoon": "1–5 pm", "Evening": "after 5 pm"}
 DAYPART_BINS = [-1, 10, 12, 16, 24]  # hour edges for DAYPARTS: (-1,10] (10,12] (12,16] (16,24]
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
