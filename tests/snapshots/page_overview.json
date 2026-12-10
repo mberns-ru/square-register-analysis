@@ -13,7 +13,7 @@
   "<div class=\"pbar\"><div class=\"row\"><span>Coffee</span><span>56%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Bakery</span><span>14%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:25.3%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>(none)</span><span>11%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:18.9%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Food</span><span>10%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:18.3%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Tea</span><span>6%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:10.5%;background:#5B5BD6\"></div></div></div>"
  ],
  "captions": [
-  "Totals cover Aug 31, 2026 – Aug 31, 2026."
+  "Totals cover the sales uploaded for Aug 31, 2026 – Aug 31, 2026. From today on, the chart shows a forecast (Seasonal blend)."
  ],
  "info": [],
  "dataframes": [],

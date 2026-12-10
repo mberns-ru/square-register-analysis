@@ -256,3 +256,48 @@ def test_tidy_draft_lines():
     assert list(df["Item"]) == ["Beans", "Filters"]  # the blank row is dropped
     assert list(df["Qty"]) == [3.0, 1.0] and list(df["Category"]) == ["Ingredients", "Other"]
     assert list(df["Source"]) == ["receipt", "manual"] and lines_total(df) == 47.5
+
+
+def _stale_dashboard(data_dir: str, root: str) -> None:
+    """The Dashboard on Dec 10 with sales uploaded only through Aug 31."""
+    import sys
+    from datetime import date, timedelta
+    from pathlib import Path
+    sys.path.insert(0, root)
+    import streamlit as st
+
+    from frontend import controls
+    from frontend import theme as T
+    from frontend.session import load_dataset
+    from frontend.views import overview
+    from services.ingestion import signature
+    from tests.conftest import build_ctx
+    d = Path(data_dir)
+    tx = [(p.name, p) for p in sorted((d / "transactions").glob("*.csv"))]
+    it = [(p.name, p) for p in sorted((d / "items").glob("*.csv"))]
+    ds = load_dataset((signature(tx), signature(it)), tx, it)
+    today = date(2026, 12, 10)
+    controls.today = lambda: today
+    st.session_state.setdefault("dash_view", st.session_state.get("_view", "week"))
+    T.inject()
+    overview.render(build_ctx(ds, today - timedelta(days=45), today))
+
+
+def test_before_today_only_real_sales_are_shown(data_dir):
+    from frontend import controls
+    real_today = controls.today
+    try:
+        for view in ("week", "around"):
+            at = AppTest.from_function(_stale_dashboard, args=(str(data_dir), str(ROOT)), default_timeout=TIMEOUT)
+            at.session_state["_view"] = view
+            at.run()
+            assert not at.exception, [e.value for e in at.exception]
+            chart = json.loads(at.get("plotly_chart")[0].proto.spec)
+            names = [tr.get("name", "") for tr in chart["data"]]
+            assert not any("stimated" in n for n in names), names  # nothing before today is an estimate
+            assert "No sales uploaded" in names and any("orecast" in n for n in names)
+            tiles = " ".join(m.value for m in at.markdown)
+            assert "no sales uploaded yet" in tiles  # not $0
+            assert any("left out, not estimated" in c.value for c in at.caption)
+    finally:
+        controls.today = real_today
