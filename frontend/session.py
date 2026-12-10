@@ -290,6 +290,9 @@ def watch_for_new_data(check_every: float = 60.0) -> None:
                 st.rerun()  # the whole app, which swaps in the new data (business_dataset)
             st.caption(t("Updating with the latest uploads…"))
             return
+        up = upload_job()
+        if up is not None and not up.finished:
+            return  # mid-upload every saved file is "new data": reload once, when the whole upload is done
         if time.monotonic() - st.session_state.get("_last_upload_check", 0.0) < check_every:
             return
         st.session_state._last_upload_check = time.monotonic()

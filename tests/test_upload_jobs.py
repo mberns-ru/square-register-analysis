@@ -136,6 +136,63 @@ def test_new_uploads_load_in_the_background_while_the_current_data_stays(monkeyp
     assert "_refresh_job" not in at.session_state
 
 
+def test_no_reload_starts_while_an_upload_is_still_saving(monkeypatch):
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    from frontend import session
+    be = VersionedBackend()
+    monkeypatch.setattr(session, "business_id", lambda: "b1")
+    monkeypatch.setattr(session, "using_database", lambda: True)
+    monkeypatch.setattr(session, "backend", lambda: be)
+    at = AppTest.from_function(_app_script, args=(str(Path(__file__).resolve().parents[1]),))
+    at.run()
+    be.gate.release()
+    at.session_state["_load_job"].wait(5)
+    at.run()
+
+    up = new_job("b1", [("jan.csv", b"t"), ("feb.csv", b"t")], [], ("sig",))
+    up.done = 1  # jan.csv is saved (the newest upload changed), feb.csv is still going
+    at.session_state["_upload_job"] = up
+    be.version = 2
+    at.run()
+    assert "_refresh_job" not in at.session_state  # one reload when the whole upload is done, not one per file
+
+    up.finished = True
+    del at.session_state["_upload_job"]
+    at.run()
+    assert "_refresh_job" in at.session_state
+    be.gate.release()
+    at.session_state["_refresh_job"].wait(5)
+
+
+def test_a_timed_out_save_is_tried_once_more(monkeypatch, data_dir):
+    import httpx
+
+    from services import dataset
+    calls = []
+
+    def ingest(*args, **kw):
+        calls.append(1)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("The read operation timed out")
+        return {"saved": 5, "rejected": 0, "replaced_uploads": 1}
+
+    monkeypatch.setattr(dataset.uploads, "ingest", ingest)
+    path = sorted((data_dir / "items").glob("*.csv"))[0]
+    res = dataset.save_upload(object(), "b1", path.name, path, "items")
+    assert res.error is None and res.saved == 5 and len(calls) == 2
+
+    calls.clear()
+    monkeypatch.setattr(dataset.uploads, "ingest", lambda *a, **k: (calls.append(1), ingest_fail())[1])
+
+    def ingest_fail():
+        raise httpx.ReadTimeout("The read operation timed out")
+    res = dataset.save_upload(object(), "b1", path.name, path, "items")
+    assert res.error == "The read operation timed out" and len(calls) == 2  # gives up after the second try
+
+
 # Loaded data shared across sessions ---------------------------------------------------------------------------
 def test_shared_data_loads_once_per_upload_and_each_caller_gets_a_copy():
     from frontend.upload_jobs import SharedDatasets

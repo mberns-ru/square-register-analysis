@@ -93,6 +93,19 @@ class UploadResult:
 NO_SALE_YET = "Item rows whose sale isn't uploaded yet (upload that month's transactions export, then the items again)"
 
 
+def _ingest_retrying(ingest, attempts: int = 2):
+    """Save, trying once more if the database is too busy to answer in time. Safe to repeat: saving a file again
+    replaces what the first try saved (same period, or same file name), so a try that finished unseen isn't doubled."""
+    import httpx
+
+    for attempt in range(attempts):
+        try:
+            return ingest()
+        except httpx.TimeoutException:
+            if attempt == attempts - 1:
+                raise
+
+
 def save_upload(client, business_id: str, name: str, src, kind: str) -> UploadResult:
     """Clean one export file and save it (all or nothing). Errors are returned, not raised."""
     try:
@@ -100,8 +113,9 @@ def save_upload(client, business_id: str, name: str, src, kind: str) -> UploadRe
         rows, extra_rejected = _unsupported_events(p)
         records = transaction_records(rows) if kind == "transactions" else item_records(rows)
         rejected = p.rejected + extra_rejected
-        res = uploads.ingest(client, business_id, kind, name, p.period_start, p.period_end,
-                             [{k: _value(v) for k, v in r.items()} for r in p.raw], rejected, records)
+        raw = [{k: _value(v) for k, v in r.items()} for r in p.raw]
+        res = _ingest_retrying(lambda: uploads.ingest(client, business_id, kind, name, p.period_start, p.period_end,
+                                                      raw, rejected, records))
         reasons = dict(Counter(r["reason"] for r in rejected))
         if (unmatched := res["rejected"] - len(rejected)) > 0:  # set aside by the database itself
             reasons[NO_SALE_YET] = unmatched

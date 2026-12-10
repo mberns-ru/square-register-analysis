@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from models import db
 
-COLUMNS = ("transaction_id, sold_at, event_type, item_name, category, price_point, quantity, gross_sales, "
+COLUMNS = ("line_item_id, transaction_id, sold_at, event_type, item_name, category, price_point, quantity, gross_sales, "
            "discounts, net_sales, tax, dining_option")
 
 
