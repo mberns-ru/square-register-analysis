@@ -356,4 +356,5 @@ STRINGS: dict[str, str] = {
     'Your latest sales data is from': 'Seus dados de vendas mais recentes são de',
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'então o Painel mostra os dias até essa data. Envie exportações mais recentes da Square na página Dados para ver esta semana.',
     'Today': 'Hoje',
+    'Updating with the latest uploads…': 'Atualizando com os envios mais recentes…',
 }

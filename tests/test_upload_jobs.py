@@ -76,3 +76,59 @@ def test_sidebar_shows_progress_then_reloads_when_done():
     assert not at.exception
     assert "_upload_job" not in at.session_state and "_db_ds" not in at.session_state  # reloads with the new rows
     assert [r.saved for r in at.session_state["upload_results"]] == [10, 12]
+
+
+class VersionedBackend:
+    """Data that changes when someone uploads; each load waits for the test to let it through."""
+
+    def __init__(self):
+        self.version, self.gate = 1, threading.Semaphore(0)
+
+    def latest_upload(self, bid):
+        return f"upload-{self.version}"
+
+    def load_dataset(self, bid):
+        self.gate.acquire(timeout=5)
+        return {"version": self.version}
+
+
+def _app_script(root: str):
+    import sys
+    sys.path.insert(0, root)
+    import streamlit as st
+
+    from frontend import session
+    st.session_state["_seen"] = session.business_dataset([], [])
+    session.watch_for_new_data(check_every=0)
+
+
+def test_new_uploads_load_in_the_background_while_the_current_data_stays(monkeypatch):
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    from frontend import session
+    be = VersionedBackend()
+    monkeypatch.setattr(session, "business_id", lambda: "b1")
+    monkeypatch.setattr(session, "using_database", lambda: True)
+    monkeypatch.setattr(session, "backend", lambda: be)
+    at = AppTest.from_function(_app_script, args=(str(Path(__file__).resolve().parents[1]),))
+
+    at.run()  # first visit: loading in the background, nothing to show yet
+    assert at.session_state["_seen"] is None
+    be.gate.release()
+    at.session_state["_load_job"].wait(5)
+    at.run()
+    assert at.session_state["_seen"] == {"version": 1} and at.session_state["_db_stamp"] == ("b1", "upload-1")
+
+    be.version = 2  # a teammate uploads
+    at.run()  # the watcher notices and reloads in the background...
+    assert "_refresh_job" in at.session_state
+    assert at.session_state["_seen"] == {"version": 1}  # ...while the pages keep the data they have
+    assert any("Updating with the latest uploads" in c.value for c in at.caption)
+
+    be.gate.release()
+    at.session_state["_refresh_job"].wait(5)
+    at.run()  # the new data swaps in
+    assert at.session_state["_seen"] == {"version": 2} and at.session_state["_db_stamp"] == ("b1", "upload-2")
+    assert "_refresh_job" not in at.session_state

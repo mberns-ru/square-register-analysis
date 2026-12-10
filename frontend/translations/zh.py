@@ -344,4 +344,5 @@ STRINGS: dict[str, str] = {
     'Your latest sales data is from': '你最新的销售数据日期为',
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': '所以仪表盘显示到那天为止。在“数据”页面上传更新的 Square 导出文件即可查看本周。',
     'Today': '今天',
+    'Updating with the latest uploads…': '正在用最新上传的数据更新…',
 }

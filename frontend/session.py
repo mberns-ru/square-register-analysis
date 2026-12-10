@@ -18,6 +18,8 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from frontend.i18n import t
+
 import config
 from services import auth, ingestion
 from services.analyst.llm.anthropic import AnthropicProvider
@@ -85,7 +87,7 @@ def load_dataset(signature: tuple, _tx_sources: list, _item_sources: list) -> di
 # Accounts -----------------------------------------------------------------------------------
 # Cleared on sign-out, so the next person using this browser starts clean (incl. cached business data).
 _SESSION_KEYS = ("_sb", "_backend", "account", "business_id", "auth_mode", "analyst_log", "_db_ds", "_load_job",
-                 "_pins_db", "_saved_sig", "upload_results", "_upload_job", "_upload_pending", "_exp_bid", "expenses", "exp_queue", "exp_chat", "analyst_model")
+                 "_refresh_job", "_db_stamp", "_last_upload_check", "_pins_db", "_saved_sig", "upload_results", "_upload_job", "_upload_pending", "_exp_bid", "expenses", "exp_queue", "exp_chat", "analyst_model")
 
 
 def db():
@@ -240,7 +242,7 @@ def upload_progress() -> bool:
         return False
     st.session_state.upload_results = job.results
     st.session_state.pop("_upload_job", None)
-    st.session_state.pop("_db_ds", None)
+    refresh_in_background()  # the pages keep showing the current data until the new data is in
     pending = st.session_state.pop("_upload_pending", None)
     if pending is not None:
         _start_upload(*pending)
@@ -250,6 +252,56 @@ def upload_progress() -> bool:
 def load_job():
     """The background load of the selected business's data, if one has started."""
     return st.session_state.get("_load_job")
+
+
+def refresh_job():
+    """A background reload of data already showing (after an upload, or a teammate's), if one is running."""
+    return st.session_state.get("_refresh_job")
+
+
+def refresh_in_background() -> None:
+    """Reload the business's data in the background while the pages keep showing what's loaded; the pages switch
+    to the new data on the next run after it arrives (see watch_for_new_data)."""
+    bid = business_id()
+    cached = st.session_state.get("_db_ds")
+    if cached is None or cached[0] != bid:  # nothing showing yet: an ordinary first load will happen
+        st.session_state.pop("_db_ds", None)
+        return
+    job = refresh_job()
+    if job is None or job.business_id != bid:
+        from frontend.upload_jobs import LoadJob
+        st.session_state._refresh_job = LoadJob(bid).start(backend())
+
+
+def watch_for_new_data(check_every: float = 60.0) -> None:
+    """While signed in: switch the pages to freshly loaded data as soon as a background reload finishes, and about
+    once a minute check whether anyone at the business uploaded since this session's data was loaded (if so,
+    reload in the background). Runs as a small fragment; the whole app reruns only when there's new data."""
+    import time
+
+    if not using_database():
+        return
+
+    @st.fragment(run_every=3.0)
+    def _watch():
+        job = refresh_job()
+        if job is not None:
+            if job.finished:
+                st.rerun()  # the whole app, which swaps in the new data (business_dataset)
+            st.caption(t("Updating with the latest uploads…"))
+            return
+        if time.monotonic() - st.session_state.get("_last_upload_check", 0.0) < check_every:
+            return
+        st.session_state._last_upload_check = time.monotonic()
+        loaded = st.session_state.get("_db_stamp")
+        try:
+            newest = backend().latest_upload(business_id())
+        except Exception:  # noqa: BLE001 - a missed check just waits for the next one
+            return
+        if loaded is not None and loaded[0] == business_id() and newest != loaded[1]:
+            refresh_in_background()
+            st.caption(t("Updating with the latest uploads…"))
+    _watch()
 
 
 def business_dataset(tx_sources: list, item_sources: list) -> dict | None:
@@ -269,6 +321,14 @@ def business_dataset(tx_sources: list, item_sources: list) -> dict | None:
                 _start_upload(bid, tx_sources, item_sources, sig)
     cached = st.session_state.get("_db_ds")
     if cached is not None and cached[0] == bid:
+        rj = refresh_job()
+        if rj is not None and rj.finished and rj.business_id == bid:  # fresher data arrived in the background
+            st.session_state.pop("_refresh_job", None)
+            if rj.error:
+                get_logger(__name__).warning("background refresh failed: %s", rj.error)
+            else:
+                st.session_state._db_ds = cached = (bid, rj.result)
+                st.session_state._db_stamp = (bid, rj.stamp)
         return cached[1]
     job = load_job()
     if job is None or job.business_id != bid:  # load in the background; the app is usable meanwhile
@@ -282,15 +342,17 @@ def business_dataset(tx_sources: list, item_sources: list) -> dict | None:
         st.error(job.error, icon=":material/hourglass_empty:")
         st.stop()
     st.session_state._db_ds = (bid, job.result)
+    st.session_state._db_stamp = (bid, job.stamp)
     return job.result
 
 
 def business_dataset_now(tx_sources: list, item_sources: list, timeout: float = 120) -> dict | None:
-    """business_dataset(), waiting for a background load to finish (for scripts and tests)."""
+    """business_dataset(), waiting for a background load or refresh to finish (for scripts and tests)."""
     ds = business_dataset(tx_sources, item_sources)
-    if ds is None and load_job() is not None:
-        load_job().wait(timeout)
-        ds = business_dataset(tx_sources, item_sources)
+    for job in (load_job(), refresh_job()):
+        if job is not None and not job.finished:
+            job.wait(timeout)
+            ds = business_dataset(tx_sources, item_sources)
     return ds
 
 

@@ -59,6 +59,10 @@ class DirectBackend:
     def load_dataset(self, bid) -> dict:
         return dataset.load_business_dataset(self.client, bid)
 
+    def latest_upload(self, bid) -> str | None:
+        from models.repositories import uploads
+        return uploads.latest_stamp(self.client, bid)
+
     def load_book(self, bid) -> pd.DataFrame:
         return expense_svc.load_book(self.client, bid)
 
@@ -255,6 +259,9 @@ class ApiBackend:
             return [UploadResult(n, k, error=str(e)) for k, srcs in (("transactions", tx_sources), ("items", item_sources))
                     for n, _ in srcs]
         return [UploadResult(**r) for r in rows]
+
+    def latest_upload(self, bid) -> str | None:
+        return self._send("GET", f"/businesses/{bid}/uploads/latest").json().get("stamp")
 
     def load_dataset(self, bid) -> dict:
         def part(kind):

@@ -65,6 +65,7 @@ class LoadJob:
     result: dict | None = None
     error: str | None = None
     finished: bool = False
+    stamp: str | None = None  # the newest upload when loading began (models/repositories/uploads.latest_stamp)
     _thread: threading.Thread | None = field(default=None, repr=False)
 
     def start(self, backend) -> LoadJob:
@@ -75,6 +76,10 @@ class LoadJob:
     def _run(self, backend) -> None:
         import httpx
         try:
+            try:  # read before the data, so an upload landing mid-load is still picked up next time
+                self.stamp = backend.latest_upload(self.business_id)
+            except Exception:  # noqa: BLE001 - only used to spot newer uploads; loading goes on without it
+                self.stamp = None
             for attempt in (1, 2):
                 try:
                     self.result = backend.load_dataset(self.business_id)

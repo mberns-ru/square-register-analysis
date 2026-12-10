@@ -110,6 +110,8 @@ if session.using_database():  # signed in: the business's saved data (the Data p
     if nav.url_path != "data":  # a save keeps going while you use other pages; its progress shows in the sidebar
         with st.sidebar:
             login.upload_progress()
+    with st.sidebar:
+        session.watch_for_new_data()  # newer uploads (yours or a teammate's) load in the background
 else:  # local mode: files loaded on the Data page, else the data/ folder, kept in this session only
     tx_src, it_src = st.session_state.get("_local_sources") or ([], [])
     tx_src = tx_src or local_sources("transactions")

@@ -34,6 +34,13 @@ async def upload(transactions: list[UploadFile] = File(default=[]), items: list[
     return [UploadResultOut(**vars(r)) for r in results]
 
 
+@router.get("/latest")
+def latest(access: Access = Depends(business_access)) -> dict:
+    """A fingerprint of the newest upload: clients compare it with the one their data was loaded at and reload
+    when it changes (someone uploaded)."""
+    return {"stamp": upload_repo.latest_stamp(access.client, access.business_id)}
+
+
 @router.get("")
 def history(access: Access = Depends(business_access)) -> list[dict]:
     """Every saved upload, with rejected-row counts by reason."""

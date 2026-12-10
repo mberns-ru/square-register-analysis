@@ -348,4 +348,5 @@ STRINGS: dict[str, str] = {
     'Your latest sales data is from': '최근 매출 데이터 날짜는',
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': '이므로 대시보드는 그날까지를 보여 줍니다. 이번 주를 보려면 데이터 페이지에서 최신 Square 내보내기를 업로드하세요.',
     'Today': '오늘',
+    'Updating with the latest uploads…': '최신 업로드로 업데이트하는 중…',
 }

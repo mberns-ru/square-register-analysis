@@ -21,3 +21,11 @@ def ingest(client, business_id: str, kind: str, file_name: str, period_start: da
 def history(client, business_id: str) -> list[dict]:
     return db.fetch_all(lambda: db.table(client, "core.upload_history").select("*").eq("business_id", business_id),
                         order=["uploaded_at", "batch_id"])
+
+
+def latest_stamp(client, business_id: str) -> str | None:
+    """A short fingerprint of the business's newest upload (time and batch), or None when there are none. Any
+    upload, re-upload or replacement changes it, so a session can tell its data is out of date with one tiny read."""
+    rows = (db.table(client, "core.upload_history").select("uploaded_at, batch_id").eq("business_id", business_id)
+            .order("uploaded_at", desc=True).limit(1).execute().data) or []
+    return f"{rows[0]['uploaded_at']}|{rows[0]['batch_id']}" if rows else None

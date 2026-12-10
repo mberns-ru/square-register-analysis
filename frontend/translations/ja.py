@@ -351,4 +351,5 @@ STRINGS: dict[str, str] = {
     'Your latest sales data is from': '最新の売上データの日付は',
     'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'のため、ダッシュボードはその日までを表示しています。今週を見るには、データページで新しいSquareのエクスポートをアップロードしてください。',
     'Today': '今日',
+    'Updating with the latest uploads…': '最新のアップロードで更新しています…',
 }
