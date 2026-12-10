@@ -5,13 +5,35 @@ from __future__ import annotations
 import pandas as pd
 
 
+# The shape nearly every value in a US export has: optional minus, optional $, digits (thousands grouped by commas
+# or not), optional decimals. Always has a digit; no spaces, parentheses or decimal commas.
+_US = r"-?\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|-?\$?\.\d+"
+
+
 def parse_money(series: pd.Series) -> pd.Series:
     """Convert strings like '$1,234.50', '-$3.00', '($3.00)', and European formats such as '1 234,50 $US',
     '1.234,50 €' or '−3,00' to floats (blank or junk -> 0.0). A comma followed by one or two final digits is a
-    decimal comma; otherwise commas separate thousands."""
+    decimal comma; otherwise commas separate thousands.
+
+    Plain US amounts (see _US) and blanks take a fast path (one match, two literal replaces, a cast); everything
+    else goes through _parse_any, which handles every format. Both give the same number for a plain US amount."""
     if series.dtype.kind in "fi":
         return series.astype(float)
-    s = series.astype(str).str.strip()
+    s = series.astype(str)
+    out = pd.Series(0.0, index=s.index, name=series.name)
+    simple = s.str.fullmatch(_US).astype(bool)
+    if simple.any():
+        # (matched _US, so once $ and commas are gone every value is a plain number: a direct cast is safe)
+        out[simple] = s[simple].str.replace("$", "", regex=False).str.replace(",", "", regex=False).astype(float)
+    rest = ~simple & s.ne("")
+    if rest.any():
+        out[rest] = _parse_any(s[rest])
+    return out
+
+
+def _parse_any(series: pd.Series) -> pd.Series:
+    """parse_money for any format (several passes over the text)."""
+    s = series.str.strip()
     neg = (s.str.startswith("(") & s.str.endswith(")")) | s.str.startswith("-") | s.str.startswith("\u2212")
     s = s.str.replace(r"[^0-9.,]", "", regex=True)
     decimal_comma = s.str.contains(r",\d{1,2}$", regex=True)

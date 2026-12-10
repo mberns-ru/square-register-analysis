@@ -97,25 +97,40 @@ def localize(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def _read(src) -> pd.DataFrame:
-    buf = io.BytesIO(src) if isinstance(src, (bytes, bytearray)) else src
-    df = localize(pd.read_csv(buf, dtype=str, keep_default_na=False))
+    """One export as text columns (blank cells stay ""). Uses pandas' pyarrow CSV engine, which is faster; files it
+    can't parse (or no pyarrow) fall back to the default engine, so what is accepted doesn't change."""
+    data = src if isinstance(src, (bytes, bytearray)) else Path(src).read_bytes()
+    try:
+        df = pd.read_csv(io.BytesIO(data), dtype=str, keep_default_na=False, engine="pyarrow")
+    except Exception:  # noqa: BLE001 - pyarrow missing, or stricter about a malformed file
+        df = pd.read_csv(io.BytesIO(data), dtype=str, keep_default_na=False)
+    df = localize(df)
     return df[[c for c in df.columns if c in TX_KEEP or c in ITEM_KEEP]]
 
 
+def _try_read(src) -> pd.DataFrame | None:
+    try:
+        return _read(src)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+READ_THREADS = 8  # files are read in parallel (most of the time is spent outside the GIL)
+
+
 def _load(sources: list[Source], kind: str) -> tuple[pd.DataFrame, LoadReport]:
+    from concurrent.futures import ThreadPoolExecutor
+
     rep = LoadReport(files=len(sources))
+    with ThreadPoolExecutor(max_workers=max(1, min(READ_THREADS, len(sources)))) as pool:
+        read = list(pool.map(_try_read, [src for _, src in sources]))
     frames, seen = [], {}
-    for name, src in sources:
+    for (name, _), df in zip(sources, read):  # in the given order, as if read one by one
         period = file_period(name)
         if period in seen:  # same month uploaded twice
             rep.extra["Duplicate files skipped"] = rep.extra.get("Duplicate files skipped", 0) + 1
             continue
-        try:
-            df = _read(src)
-        except Exception:  # noqa: BLE001
-            rep.unreadable.append(name)
-            continue
-        if "Date" not in df.columns:
+        if df is None or "Date" not in df.columns:
             rep.unreadable.append(name)
             continue
         seen[period] = name
