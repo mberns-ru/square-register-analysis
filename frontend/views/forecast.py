@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from frontend import controls
 from frontend import theme as T
 from frontend.i18n import t
 import config
@@ -29,7 +30,7 @@ def render(ctx: Ctx) -> None:
     model = c1.selectbox(t("Model"), names, index=names.index(config.get_settings().forecast_default), key="fc_model",
                          format_func=model_label,
                          help=t("How the forecast is made. The models are described at the bottom of the page."))
-    today = _today()
+    today = controls.today()
     start = c2.date_input(t("Start date"), value=today, key="fc_start", format="MM/DD/YYYY",
                           min_value=(first + pd.Timedelta(days=MIN_HISTORY_DAYS)).date(),
                           max_value=max(today, last.date()) + timedelta(days=2 * 365),
@@ -117,17 +118,30 @@ def render(ctx: Ctx) -> None:
                             marker=dict(size=8, color=T.ORANGE, line=dict(color="#fff", width=2)),
                             customdata=list(zip(lo, hi)),
                             hovertemplate="%{y:$,.0f} (likely %{customdata[0]:$,.0f}–%{customdata[1]:$,.0f})")
+        gap = fc.gap if fc.gap is not None else pd.Series(dtype=float)
         if start > last + pd.Timedelta(days=1):  # days between the latest upload and the forecast: no data yet
             fig.add_vrect(x0=last + pd.Timedelta(hours=12), x1=start - pd.Timedelta(hours=12),
                           fillcolor=T.rgba(T.MUTED, .08), line_width=0)
-            fig.add_annotation(x=last + pd.Timedelta(hours=12), y=1, yref="paper", text="No data yet",
+            fig.add_annotation(x=last + pd.Timedelta(hours=12), y=1, yref="paper", text="No data yet: forecast",
                                showarrow=False, xanchor="left", yanchor="top", xshift=6,
                                font=dict(color=T.MUTED, size=12))
+        if not gap.empty:  # the same model's forecast for those days, so the chart doesn't go blank
+            gap_line = svc.smooth(pd.concat([gap, f]))[gap.index] if smoothed else gap
+            fig.add_scatter(x=list(gap_line.index) + [f.index[0]], y=list(gap_line) + [line.iloc[0]],
+                            name="Forecast, no data yet", mode="lines",
+                            line=dict(color=T.ORANGE, width=2, dash="dash", shape="spline" if smoothed else "linear"),
+                            hovertemplate="%{y:$,.0f}")
         # Where the forecast begins
         fig.add_vline(x=start - pd.Timedelta(hours=12), line=dict(color=T.LINE, width=1))
         fig.add_annotation(x=start - pd.Timedelta(hours=12), y=1, yref="paper", text="Forecast →", showarrow=False,
                            xanchor="left", yanchor="top", xshift=6, font=dict(color=T.MUTED, size=12))
-        fig.update_yaxes(tickprefix="$", rangemode="tozero")
+        # Open zoomed on the 30 days before the forecast and the forecast itself (double-click to see it all)
+        x0, x1 = start - pd.Timedelta(days=ZOOM_BEFORE_DAYS), end + pd.Timedelta(hours=12)
+        shown = [hist, band_hi, gap, ly_line if ly.notna().any() else None, chk_line]
+        top = max((float(v[(v.index >= x0) & (v.index <= x1)].max()) for v in shown
+                   if v is not None and v.notna().any() and ((v.index >= x0) & (v.index <= x1)).any()), default=0)
+        fig.update_xaxes(range=[x0, x1])
+        fig.update_yaxes(tickprefix="$", rangemode="tozero", **({"range": [0, top * 1.08]} if top > 0 else {}))
         fig.update_layout(hovermode="x unified", bargap=0.25)
         T.chart(fig, 400, key="fc_main")
 
@@ -165,17 +179,7 @@ def render(ctx: Ctx) -> None:
 
 
 MIN_HISTORY_DAYS = 56  # the earliest start date leaves the models this much history to learn from
-
-
-def _today() -> date:
-    """Today in the viewer's time zone (the browser's), else the server's."""
-    try:
-        tz = st.context.timezone
-        if tz:
-            return pd.Timestamp.now(tz=tz).date()
-    except Exception:  # noqa: BLE001 - no browser context (tests, bare mode)
-        pass
-    return date.today()
+ZOOM_BEFORE_DAYS = 30  # the chart opens on this many days before the start date, then the forecast
 
 
 def _week(start: pd.Timestamp) -> str:

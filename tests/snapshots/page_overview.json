@@ -1,38 +1,35 @@
 {
  "markdown": [
-  "<div class=\"page-h\"><h1>Dashboard</h1><span class=\"sub\">Jun 3, 2026 – Aug 31, 2026</span></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Net sales\">Net sales</div><div class=\"num\">$21,925</div><div class=\"dlt neg\" title=\"-26.5% vs prior period\">-26.5% vs prior period</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Transactions\">Transactions</div><div class=\"num\">2,739</div><div class=\"dlt neg\" title=\"-25.3% vs prior period\">-25.3% vs prior period</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Average ticket\">Average ticket</div><div class=\"num\">$8.00</div><div class=\"dlt neg\" title=\"-1.7% vs prior period\">-1.7% vs prior period</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\" title=\"Estimated profit\">Estimated profit</div><div class=\"num\">-$30,984</div><div class=\"dlt neg\" title=\"after $52,137 expenses and fees\">after $52,137 expenses and fees</div></div>",
+  "<div class=\"page-h\"><h1>Dashboard</h1><span class=\"sub\">Aug 31, 2026 – Sep 6, 2026</span></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Net sales\">Net sales</div><div class=\"num\">$171</div><div class=\"dlt pos\" title=\"+4.4% vs same days last week\">+4.4% vs same days last week</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Transactions\">Transactions</div><div class=\"num\">23</div><div class=\"dlt pos\" title=\"+4.5% vs same days last week\">+4.5% vs same days last week</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Average ticket\">Average ticket</div><div class=\"num\">$7.45</div><div class=\"dlt neg\" title=\"-0.2% vs same days last week\">-0.2% vs same days last week</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Rest of the week\">Rest of the week</div><div class=\"num\">$1,948</div><div class=\"dlt \" title=\"forecast, Tue–Sun\">forecast, Tue–Sun</div></div>",
   "",
-  "<p class=\"card-title\">Net sales trend<span class=\"pill\">7-day</span></p><p class=\"card-sub\">7-day average, against the same days last year</p>",
+  "<p class=\"card-title\">This week, day by day<span class=\"pill\">Aug 31–Sep 6</span></p><p class=\"card-sub\">Gray: days already past. Orange: today and the rest of the week, forecast.</p>",
   "<p class=\"card-title\">Highlights</p><p class=\"card-sub\">What stood out in this period</p>",
-  "<div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Best day</div><div class=\"card-sub\" style=\"margin:0 !important\">Saturday, Aug 22</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">$602</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Slowest day</div><div class=\"card-sub\" style=\"margin:0 !important\">Tuesday, Aug 25</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">$118</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Busiest hour</div><div class=\"card-sub\" style=\"margin:0 !important\">$3,344 in the period</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">8–9 am</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">How customers pay</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">Card 80% · Cash 14%</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Dining</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">For Here 51% · To Go 40%</div></div>",
+  "<div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Best day</div><div class=\"card-sub\" style=\"margin:0 !important\">Monday, Aug 31</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">$171</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Slowest day</div><div class=\"card-sub\" style=\"margin:0 !important\">Monday, Aug 31</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">$171</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Busiest hour</div><div class=\"card-sub\" style=\"margin:0 !important\">$52 in the period</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">8–9 am</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">How customers pay</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">Card 80% · Cash 18%</div></div><div style=\"display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #E1E1F8\"><div><div style=\"font-size:.86rem;color:#67677A\">Dining</div></div><div style=\"font-weight:600;color:#272740;text-align:right\">For Here 43% · To Go 39%</div></div>",
   "<p class=\"card-title\">Top categories</p><p class=\"card-sub\">Share of item net sales</p>",
-  "<div class=\"pbar\"><div class=\"row\"><span>Coffee</span><span>41%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Food</span><span>20%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:49.1%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Bakery</span><span>17%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:41.0%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Tea</span><span>13%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:32.6%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Drinks</span><span>5%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:12.3%;background:#5B5BD6\"></div></div></div>"
+  "<div class=\"pbar\"><div class=\"row\"><span>Coffee</span><span>56%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:100.0%;background:#5B5BD6\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Bakery</span><span>14%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:25.3%;background:#EE8A4E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>(none)</span><span>11%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:18.9%;background:#ADADEA\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Food</span><span>10%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:18.3%;background:#F6BF9E\"></div></div></div><div class=\"pbar\"><div class=\"row\"><span>Tea</span><span>6%</span></div><div class=\"track\"><div class=\"fill\" style=\"width:10.5%;background:#5B5BD6\"></div></div></div>"
  ],
- "captions": [],
+ "captions": [
+  "Totals cover Aug 31, 2026 – Aug 31, 2026."
+ ],
  "info": [],
  "dataframes": [],
  "charts": [
   {
-   "sha": "10a992a791c22587",
+   "sha": "655db7717fc87a07",
    "traces": [
     {
      "type": "bar",
-     "name": "Daily",
-     "n": 90
+     "name": "Forecast",
+     "n": 7
     },
     {
      "type": "scatter",
-     "name": "7-day average",
-     "n": 90
-    },
-    {
-     "type": "scatter",
-     "name": "Same days last year",
-     "n": 90
+     "name": "Same weekday last year",
+     "n": 7
     }
    ]
   }

@@ -64,6 +64,8 @@ class SalesForecast:
     smooth_high: pd.Series | None = None
     start: pd.Timestamp | None = None        # first forecast day (the day after origin unless a later start was asked)
     range_tested: bool = True                # False: the likely range couldn't be tested this far ahead of the data
+    gap: pd.Series | None = None             # forecast for the days between the last day of data and `start` (empty
+                                             # when the forecast starts the day after the data)
 
     @property
     def lead_days(self) -> int:
@@ -148,7 +150,8 @@ def sales_forecast(daily_all: pd.DataFrame, horizon: int, model: str = DEFAULT_F
         if not tested:  # not enough history to test this far ahead: the next-days range, flagged as untested
             bt = walk_forward(model, s, min(horizon, MAX_BACKTEST_HORIZON), windows=4)
     fc = get_forecaster(model)
-    f = fc.forecast(s, origin, total).iloc[lead - 1:]
+    raw = fc.forecast(s, origin, total)
+    f, gap = raw.iloc[lead - 1:], raw.iloc[:lead - 1]
     spread = bt.rel_sd if pd.notna(bt.rel_sd) else FALLBACK_REL_SD
     actual = mark_gaps(full).reindex(f.index)
     known = actual > 0
@@ -164,8 +167,31 @@ def sales_forecast(daily_all: pd.DataFrame, horizon: int, model: str = DEFAULT_F
         mape=bt.mape, rel_sd=bt.rel_sd, train_days=train_days, train_start=s.index.min(), actual=actual,
         actual_mape=float((abs(f[known] - actual[known]) / actual[known]).mean() * 100) if known.any() else float("nan"),
         smooth_sales=fs, smooth_low=(fs * (1 - BAND_Z * wk)).clip(lower=0), smooth_high=fs * (1 + BAND_Z * wk),
-        start=start, range_tested=tested,
+        start=start, range_tested=tested, gap=gap,
     )
+
+
+def extend_through(daily_all: pd.DataFrame, end: pd.Timestamp, model: str = DEFAULT_FORECASTER) -> pd.DataFrame:
+    """The daily table carried on to `end` (e.g. today) when the data stops before it: the missing days get forecast
+    net sales and transactions (processing fees at the recent fee rate; other columns 0). A "Forecast" column marks
+    which days are forecast. Unchanged (plus Forecast=False) when the data already reaches `end`."""
+    out = daily_all.assign(Forecast=False)
+    last, end = daily_all.index.max(), pd.Timestamp(end).normalize()
+    if end <= last:
+        return out
+    days = (end - last).days
+    fc = get_forecaster(model)
+    sales = fc.forecast(daily_all["Net Sales"], last, days)
+    txns = fc.forecast(daily_all["Transactions"], last, days).reindex(sales.index).fillna(0).round()
+    recent = daily_all.tail(90)
+    rate = recent["Processing Fees"].sum() / recent["Net Sales"].sum() if recent["Net Sales"].sum() > 0 else 0.0
+    fut = pd.DataFrame(0.0, index=sales.index, columns=daily_all.columns)
+    fut["Net Sales"], fut["Transactions"], fut["Processing Fees"] = sales, txns, sales * rate
+    if "Avg Ticket" in fut:
+        fut["Avg Ticket"] = (sales / txns).where(txns > 0)
+    fut["Forecast"] = True
+    fut.index.name = daily_all.index.name
+    return pd.concat([out, fut])
 
 
 def recent_check(daily_all: pd.DataFrame, horizon: int, model: str, train_days: int | None) -> SalesForecast | None:
