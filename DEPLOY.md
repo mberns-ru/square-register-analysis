@@ -15,6 +15,9 @@ automatically: each step is done by someone with access to that service.
    - `20261209000000_organisations.sql`: organisations with locations, per-person permissions; every existing
      business becomes a location in its own organisation, and everyone at a location can now upload sales data
    - `20261210000000_pinned_insights.sql`: charts and tables pinned from the AI Analyst, saved per location
+   - `20261211000000_longer_query_timeout.sql`: signed-in users' queries may run 30 s (Supabase's default is 8 s)
+   - `20261212000000_stop_raw_copies.sql`: uploads store only the cleaned rows (and rejected rows), no raw copy
+   - `20261213000000_items_stored_once.sql`: overlapping item exports no longer store a sale's items twice
 2. **Project Settings → Data API → Exposed schemas** must include `public`, `core` and `analytics` (not `raw`).
 3. **Advisors → Security Advisor** should show no new issues.
 4. Make the first app admin: `update public.profiles set app_role = 'admin' where id = '<user id>';`
