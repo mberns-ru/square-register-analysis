@@ -62,8 +62,68 @@ def _read(text: str, files: list) -> tuple[list[dict], list[str]]:
     return drafts, problems
 
 
-def _capture_panel(ctx: Ctx) -> None:
+PER_MONTH = {"Monthly": 1.0, "Weekly": 52 / 12, "Yearly": 1 / 12}  # the recurring frequencies, as monthly amounts
+
+
+def _per(freq: str) -> str:
+    return {"Monthly": t("Per month"), "Weekly": t("Per week"), "Yearly": t("Per year")}[freq]
+
+
+def _add_panel(ctx: Ctx) -> None:
+    """Add expenses: receipts and purchases, or regular costs (rent, payroll...) as monthly/weekly/yearly
+    estimates."""
     T.card_header(t("Add expenses"), t("Snap or upload receipts, or describe what you bought"))
+    purchases, regular = st.tabs([t("Receipts and purchases"), t("Regular costs")])
+    with purchases:
+        _capture_panel(ctx)
+    with regular:
+        _recurring_panel(ctx)
+
+
+def _recurring_panel(ctx: Ctx) -> None:
+    """A short form for a cost that repeats, like rent per month. It goes into the book as an estimate, spread
+    over the days it covers like every recurring row."""
+    st.caption(t("Rent, payroll, utilities and other costs that repeat. They're added as estimates: change them "
+                 "in the expense book below once you have the bills."))
+    first = ctx.tx_all["Day"].min().date() if ctx.has_tx else date.today().replace(day=1)
+    can = session.can_edit()
+    with st.form("exp_recurring", clear_on_submit=True, border=False):
+        c1, c2, c3 = st.columns([1.2, 1, 1])
+        cat = c1.selectbox(t("Category"), EXPENSE_CATEGORIES, key="rc_cat")
+        amount = c2.number_input(t("Amount"), min_value=0.0, step=50.0, format="%.2f", value=None,
+                                 placeholder="e.g. 3000", key="rc_amount")
+        freq = c3.selectbox(t("How often"), list(PER_MONTH), format_func=_per, key="rc_freq")
+        c4, c5 = st.columns(2)
+        start = c4.date_input(t("Since"), value=first, key="rc_start", format="MM/DD/YYYY",
+                              help=t("The first day this cost applies. Defaults to the first day of your sales data."))
+        end = c5.date_input(t("Until (optional)"), value=None, key="rc_end", format="MM/DD/YYYY",
+                            help=t("Leave empty if it's still going."))
+        desc = st.text_input(t("Description"), placeholder="e.g. Storefront lease", key="rc_desc")
+        add = st.form_submit_button(t("Add estimate"), icon=":material/add:", width="stretch", disabled=not can)
+    if add:
+        if not amount:
+            st.warning(t("Enter an amount."), icon=":material/warning:")
+        elif end is not None and start is not None and end < start:
+            st.warning(t("The end date is before the start date."), icon=":material/warning:")
+        else:
+            row = {"Category": cat, "Description": desc.strip() or cat, "Vendor": "", "Amount": float(amount),
+                   "Frequency": freq, "Start Date": start or first, "End Date": end, "Status": "Estimated",
+                   "Receipt": None}
+            _set_book(pd.concat([session.expense_book(), pd.DataFrame([row])], ignore_index=True))
+            st.toast(f"Added {row['Description']}: {T.money(row['Amount'], 2)} {_per(freq).lower()} (estimated)",
+                     icon=":material/check:")
+            st.rerun()
+    if not can:
+        st.caption(t("Your role can't add expenses."))
+    book = session.expense_book()
+    rec = book[book["Frequency"].isin(list(PER_MONTH)) & book["Status"].eq("Estimated")] if not book.empty else book
+    if not rec.empty:
+        monthly = sum(float(a or 0) * PER_MONTH[f] for a, f in zip(rec["Amount"], rec["Frequency"]))
+        st.caption(f"{len(rec)} estimated regular cost{'s' if len(rec) != 1 else ''} in the book, about "
+                   f"{T.money(monthly)} a month in all.")
+
+
+def _capture_panel(ctx: Ctx) -> None:
     st.session_state.setdefault("exp_chat", [])
     for role, msg in st.session_state.exp_chat[-4:]:
         cls = "bubble-q" if role == "user" else "bubble-a"
@@ -267,7 +327,7 @@ def render(ctx: Ctx) -> None:
         controls.period_bar(_days.min().date(), _days.max().date(), rolling=False)
     left, right = st.columns([1, 1.25], gap="medium")
     with left, st.container(key="card_capture"):
-        _capture_panel(ctx)
+        _add_panel(ctx)
     with right, st.container(key="card_draft"):
         _review_panel()
 

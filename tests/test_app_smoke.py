@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -193,3 +194,30 @@ def test_upload_summary_explains_skipped_rows():
     assert at.expander[0].label == "Why 3 rows were skipped"
     text = " ".join(m.value for m in at.expander[0].markdown)
     assert "**2** · Item rows whose sale isn't uploaded yet" in text and "**1** · Bad date" in text
+
+
+def test_add_a_regular_cost_as_an_estimate(data_dir):
+    """Expenses → Regular costs: rent per month goes into the book as an estimated monthly row."""
+    at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT).run()
+    before = len(at.session_state.expenses)
+    at.selectbox(key="rc_cat").set_value("Rent")
+    at.number_input(key="rc_amount").set_value(3200.0)
+    at.selectbox(key="rc_freq").set_value("Monthly")
+    at.text_input(key="rc_desc").set_value("Storefront lease")
+    next(b for b in at.button if b.label == "Add estimate").click().run()
+    _no_exceptions(at)
+    book = at.session_state.expenses
+    assert len(book) == before + 1
+    row = book.iloc[-1]
+    assert (row["Category"], row["Description"], row["Amount"], row["Frequency"], row["Status"]) == \
+        ("Rent", "Storefront lease", 3200.0, "Monthly", "Estimated")
+    assert row["Start Date"] is not None and pd.isna(row["End Date"])
+
+
+def test_regular_cost_needs_an_amount(data_dir):
+    at = AppTest.from_function(_page_script, args=("expenses", str(data_dir), str(ROOT)), default_timeout=TIMEOUT).run()
+    before = len(at.session_state.expenses)
+    next(b for b in at.button if b.label == "Add estimate").click().run()
+    _no_exceptions(at)
+    assert len(at.session_state.expenses) == before
+    assert any("Enter an amount" in w.value for w in at.warning)
