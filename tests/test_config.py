@@ -21,7 +21,7 @@ def clean(monkeypatch, tmp_path):
 
 def test_defaults(clean):
     s = config.get_settings()
-    assert s.supabase_url is None and s.api_url is None and s.forecast_default == "seasonal_blend"
+    assert s.supabase_url is None and s.api_url is None and s.forecast_default == "gradient_boosting"
     assert s.llm_default.startswith("anthropic:") and s.log_level == "INFO" and s.max_receipt_mb == 10
 
 

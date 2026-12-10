@@ -1,6 +1,7 @@
 """The period (and rolling-average window) a page analyses, picked on the page itself, not in the sidebar.
 
-The Dashboard always shows the last 90 days. Pages that analyse a period (Items, Refunds, Seasonality, Expenses,
+The Dashboard always shows 90 days centred on today: the past DASHBOARD_PAST_DAYS (days after the latest upload are
+forecast) and today plus the next DASHBOARD_FUTURE_DAYS, forecast. Pages that analyse a period (Items, Refunds, Seasonality, Expenses,
 Reports) show a compact bar under their title; the choice is kept for the session, so moving between those pages
 keeps the same dates. The analyst's "Open <page>" buttons set it too (frontend/views/analyst.py).
 """
@@ -17,6 +18,20 @@ PRESETS = {"Last 30 days": 30, "Last 90 days": 90, "Last 12 months": 365, "All t
 DEFAULT = "Last 90 days"
 WINDOWS = [3, 7, 14, 28, 30, 60, 90]
 DEFAULT_WINDOW = 7
+DASHBOARD_PAST_DAYS = 45    # the Dashboard's chart: this many days before today (gray)...
+DASHBOARD_FUTURE_DAYS = 45  # ...then today and the days after it, forecast (orange)
+
+
+def today() -> date:
+    """Today in the viewer's time zone (the browser's), else the server's."""
+    try:
+        import pandas as pd
+        tz = st.context.timezone
+        if tz:
+            return pd.Timestamp.now(tz=tz).date()
+    except Exception:  # noqa: BLE001 - no browser context (tests, bare mode)
+        pass
+    return date.today()
 
 
 def resolve(min_d: date, max_d: date, fixed: bool = False) -> tuple[date, date, int]:

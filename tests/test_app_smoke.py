@@ -11,13 +11,28 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = str(ROOT / "frontend" / "app.py")
 TIMEOUT = 120
 
-PAGES = ["overview", "items", "expenses", "refunds", "forecast", "seasonality", "reports", "settings"]
+PAGES = ["overview", "items", "expenses", "refunds", "forecast", "seasonality", "reports", "cumulative", "settings"]
 
 
 def open_analyst(at: AppTest) -> AppTest:
-    """Open the AI analyst's side drawer (closed until its button on the right edge is pressed)."""
+    """Open the AI Analyst page: the corner button opens the small analyst window, which links to the full page."""
     at.button(key="analyst_toggle").click().run()
+    at.button(key="analyst_open_page").click().run()
     return at
+
+
+def test_corner_button_opens_the_analyst_over_the_page(point_app_at, data_dir):
+    """The corner button asks from a small window without leaving the page; the chat carries over to the page."""
+    point_app_at(data_dir)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at.button(key="analyst_toggle").click().run()
+    at.chat_input(key="analyst_mini_input").set_value("Net sales by month this year").run()
+    _no_exceptions(at)
+    assert at.session_state._current_page == "Overview" and len(at.session_state.analyst_log) == 1
+    at.button(key="analyst_open_page").click().run()
+    _no_exceptions(at)
+    assert at.session_state._current_page == "Analyst"
+    assert any("Net sales by month this year" in m.value for m in at.markdown)
 
 
 def wait_for_data(at: AppTest) -> AppTest:

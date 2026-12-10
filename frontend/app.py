@@ -14,7 +14,10 @@ metric calls and read receipts. Without it, a built-in rule-based planner is use
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pandas as pd
+
 import streamlit as st
 
 import sys
@@ -31,7 +34,7 @@ from frontend import i18n  # noqa: E402
 from frontend.i18n import t  # noqa: E402
 from services.ingestion import local_sources, make_ctx, signature  # noqa: E402
 from frontend import controls, pins, session  # noqa: E402
-from frontend.views import analyst, data, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
+from frontend.views import analyst, cumulative, data, expenses, forecast, items, legal, login, overview, refunds, reports, seasonality, settings  # noqa: E402,E501
 
 import config  # noqa: E402
 from utils.logging import configure as configure_logging  # noqa: E402
@@ -85,11 +88,13 @@ pages = {
                            icon=":material/calendar_month:", url_path="seasonality"),
     "Reports": st.Page(lambda: reports.render(st.session_state._ctx), title=t("Reports"),
                        icon=":material/description:", url_path="reports"),
+    "Cumulative": st.Page(lambda: cumulative.render(st.session_state._ctx), title=t("Cumulative"),
+                          icon=":material/stacked_line_chart:", url_path="cumulative"),
     "Data": st.Page(data.render, title=t("Data"), icon=":material/upload:", url_path="data"),
     "Settings": st.Page(settings.render, title=t("Settings"), icon=":material/settings:", url_path="settings"),
 }
 if not session.can_view_pnl():  # expenses and profit & loss are behind the "See profit & loss" switch
-    for name in ("Expenses", "Reports"):
+    for name in ("Expenses", "Reports", "Cumulative"):
         pages.pop(name, None)
 if not session.can_use_analyst():
     pages.pop("Analyst", None)
@@ -136,8 +141,14 @@ if tx_all.empty and items_all.empty:
 base = tx_all if not tx_all.empty else items_all
 min_d, max_d = base["Day"].min().date(), base["Day"].max().date()
 
-# The period each page analyses: the Dashboard always shows the last 90 days; other pages pick it on the page
-start, end, window = controls.resolve(min_d, max_d, fixed=nav.url_path in ("", "dashboard"))
+# The period each page analyses: the Dashboard's is the DASHBOARD_PAST_DAYS before today, through today (its chart then
+# carries on DASHBOARD_FUTURE_DAYS into the future, forecast); other pages pick it on the page
+dashboard = nav.url_path in ("", "dashboard")
+if dashboard and not tx_all.empty:
+    end = controls.today()
+    start, window = min(end, max(min_d, end - timedelta(days=controls.DASHBOARD_PAST_DAYS))), controls.DEFAULT_WINDOW
+else:
+    start, end, window = controls.resolve(min_d, max_d, fixed=dashboard)
 
 st.session_state._ctx = make_ctx(ds, start, end, window)
 

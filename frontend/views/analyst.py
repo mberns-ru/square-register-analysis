@@ -1,6 +1,6 @@
 """AI Analyst page: chat about the business's sales over a chosen period, see the data behind each answer, open
 the page that charts it, and pin its chart or tables to the Dashboard or that page (frontend/pins.py). Other pages
-show a small button that opens this page."""
+show a small button that opens the analyst in a small window over the page; both share one chat history."""
 
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def _actions(a: Answer, i: int, dmin, dmax) -> None:
                       help=f"{t('Open')} · {fmt_date(r.start, '%b %-d, %Y')} – {fmt_date(r.end, '%b %-d, %Y')}")
 
 
-def _render_exchange(q: str, a: Answer, i: int, dmin, dmax) -> None:
+def _render_exchange(q: str, a: Answer, i: int, dmin, dmax, mini: bool = False) -> None:
     """One turn of the conversation: the question on the right; the reply on the left with what it found. A
     question for a picture opens on the chart, with the data a tab away; a question for numbers opens on the
     table, with the chart a tab away."""
@@ -116,6 +116,11 @@ def _render_exchange(q: str, a: Answer, i: int, dmin, dmax) -> None:
     st.markdown(f'<div class="chat-you"><span class="bubble-q">{T.esc(q)}</span></div>', unsafe_allow_html=True)
     with st.chat_message("assistant", avatar=":material/auto_awesome:"):
         st.markdown(a.text.replace("$", "\\$"))
+        if mini:  # the small window: the reply and its chart; tables, pins and links are on the full page
+            fig = answer_charts.bars_figure(a.bars) if a.bars else answer_charts.figure_for(a.tables)
+            if fig is not None:
+                T.chart(fig, 200, key=f"mini_chart_{i}", bg=T.TINT)
+            return
         fig = (answer_charts.bars_figure(a.bars) if a.bars else answer_charts.figure_for(a.tables))
         height = 220 if a.bars else answer_charts.chart_height(a.tables)
 
@@ -156,13 +161,67 @@ def _pin_menu(a: Answer, i: int, goto: list[Route]) -> None:
 
 
 def floating_button() -> None:
-    """A small round button in the corner of every other page that opens the Analyst page."""
+    """A small round button in the corner of every other page that opens the analyst in a small window over the
+    page (the same conversation as the Analyst page)."""
     page = st.session_state.get("_pages", {}).get("Analyst")
     if page is None:
         return
     with st.container(key="analyst_fab"):
         if st.button("", key="analyst_toggle", icon=":material/auto_awesome:", help=t("AI Analyst")):
-            st.switch_page(page)
+            st.session_state.mini_open = True
+    if st.session_state.get("mini_open"):  # stays open across reruns of the page until it is closed
+        st.dialog(t("AI Analyst"), width="medium", on_dismiss=_close_mini)(_mini_window)()
+
+
+def _close_mini() -> None:
+    st.session_state.mini_open = False
+
+
+def _default_period(dmin, dmax) -> tuple[Period, int]:
+    """The period the Analyst page is set to (questions without dates use it), and its rolling window."""
+    from frontend import controls
+    from utils.dates import range_label
+    start, end, window = controls.resolve(dmin, dmax)
+    return Period(start, end, range_label(start, end)), window
+
+
+def _mini_window() -> None:
+    """The analyst in a small window: the conversation so far, a box to ask, and a link to the full page. Runs as
+    its own fragment, so asking doesn't close it or rerun the page underneath."""
+    ctx = st.session_state.get("_ctx")
+    if ctx is None or ctx.tx_all.empty:
+        st.info(t("Upload transaction exports to ask the analyst."))
+        return
+    log = st.session_state.setdefault("analyst_log", [])
+    st.session_state.setdefault("analyst_focus", list(FOCUS))
+    dmin, dmax = ctx.tx_all["Day"].min().date(), ctx.tx_all["Day"].max().date()
+    m = _metrics(ctx.tx_all, ctx.items_all, (len(ctx.tx_all), len(ctx.items_all), str(ctx.tx_all["Day"].max())))
+    period, window = _default_period(dmin, dmax)
+    last = pd.Timestamp(dmax).strftime("%B")
+    prev = (pd.Timestamp(dmax) - pd.DateOffset(months=1)).strftime("%B")
+
+    asked = None
+    with st.container(key="mini_thread", height=420):
+        if not log:
+            st.caption(f"{t('Questions without dates use')} {period.label}.")
+            for i, sug in enumerate([q.format(last=last, prev=prev) for q in FOCUS["Sales"]]):
+                if st.button(sug, key=f"mini_sug_{i}", type="secondary", width="stretch"):
+                    asked = sug
+        for i, (_, q_, a_) in enumerate(log):
+            _render_exchange(q_, a_, i, dmin, dmax, mini=True)
+    q = st.chat_input("Ask a follow-up…" if log else f"Ask anything, e.g. why was {last} slow?",
+                      key="analyst_mini_input") or asked
+    with st.container(horizontal=True, gap="small", key="mini_actions"):
+        if st.button(t("Open the AI Analyst page"), key="analyst_open_page", icon=":material/open_in_full:",
+                     type="secondary"):
+            st.session_state.mini_open = False
+            st.switch_page(st.session_state._pages["Analyst"])
+        if log and st.button("", key="mini_clear", type="secondary", icon=":material/add_comment:", help=t("New chat")):
+            st.session_state.analyst_log = []
+            st.rerun()
+    if q:
+        _answer(q, m, period, window, dmin, dmax)
+        st.rerun()
 
 
 # What the analyst can work with (its approved metric functions cover these), with questions to start from
@@ -214,9 +273,9 @@ def render_page(ctx: Ctx) -> None:
     focus = st.session_state.analyst_focus or list(FOCUS)
     focus_txt = t("Everything") if len(focus) == len(FOCUS) else ", ".join(_focus_label(f) for f in focus)
     with st.container(key="analyst_bar", horizontal=True, vertical_alignment="center", gap="small"):
-        st.markdown(f'<div class="ab-title"><span style="color:{T.INDIGO}">✦</span> {t("AI Analyst")}</div>'
-                    f'<div class="ab-sum">{T.esc(focus_txt)} · {T.esc(ctx.range_label())}'
-                    + (f" · {T.esc(model)}" if model else "") + "</div>",
+        st.markdown(f'<div class="ab-head"><div class="ab-title"><span style="color:{T.INDIGO}">✦</span> '
+                    f'{t("AI Analyst")}</div><div class="ab-sum">{T.esc(focus_txt)} · {T.esc(ctx.range_label())}'
+                    + (f" · {T.esc(model)}" if model else "") + "</div></div>",
                     unsafe_allow_html=True)
         if log:
             if st.button("", key="analyst_clear", type="secondary", icon=":material/add_comment:",
@@ -240,7 +299,7 @@ def render_page(ctx: Ctx) -> None:
 
     pending = st.session_state.pop("pending_q", None)  # from a suggestion or another page
     if pending:
-        _answer(pending, m, ctx, dmin, dmax)
+        _answer(pending, m, Period(ctx.start, ctx.end, ctx.range_label()), ctx.window, dmin, dmax)
 
     last = pd.Timestamp(dmax).strftime("%B")
     prev = (pd.Timestamp(dmax) - pd.DateOffset(months=1)).strftime("%B")
@@ -260,18 +319,18 @@ def render_page(ctx: Ctx) -> None:
                     _render_exchange(q_, a_, i, dmin, dmax)
     q = st.chat_input("Ask a follow-up…" if log else f"Ask anything, e.g. why was {last} slow?", key="analyst_input")
     if q:
-        _answer(q, m, ctx, dmin, dmax)
+        _answer(q, m, Period(ctx.start, ctx.end, ctx.range_label()), ctx.window, dmin, dmax)
         st.rerun()
 
 
-def _answer(q: str, m: Metrics, ctx: Ctx, dmin, dmax) -> None:
+def _answer(q: str, m: Metrics, period: Period, window: int, dmin, dmax) -> None:
     log = st.session_state.analyst_log
     hist = _focus_note()
     for _, pq, pa in log[-MEMORY:]:
         hist += [{"role": "user", "content": pq}, {"role": "assistant", "content": pa.text}]
     with st.spinner("Thinking…"):
         try:
-            ans = session.answer(q, m, Period(ctx.start, ctx.end, ctx.range_label()), dmin, dmax, ctx.window, hist,
+            ans = session.answer(q, m, period, dmin, dmax, window, hist,
                                  st.session_state.get("analyst_model"))
         except Exception as e:  # noqa: BLE001
             ans = Answer(f"I couldn't answer that with the approved metrics ({e}). Try naming a month, a metric "

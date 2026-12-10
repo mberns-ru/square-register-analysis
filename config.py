@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     llm_choices: RouteList = ["anthropic:claude-sonnet-5-5", "openai:gpt-4o-mini"]  # check the OpenAI model name
 
     # Forecasting
-    forecast_default: str = "seasonal_blend"  # one of services/ml/registry.py FORECASTERS
+    forecast_default: str = "gradient_boosting"  # one of services/ml/registry.py FORECASTERS
     events_file: str | None = None  # CSV of local events, closures and exact term dates (utils/academic_calendar.py)
 
     # API

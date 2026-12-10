@@ -219,12 +219,16 @@ div.st-key-analyst_fab button {{ width: 56px; height: 56px; min-height: 56px; bo
                                 background: {INDIGO} !important; border: none !important; box-shadow: 0 8px 24px {SHADOW}; }}
 div.st-key-analyst_fab button * {{ color: #fff !important; font-size: 1.5rem !important; }}
 /* Analyst focus mode: a toolbar on top, the conversation in a centred column */
-div.st-key-analyst_bar {{ background: {CARD}; border-radius: 14px; padding: 8px 14px;
-                          box-shadow: 0 4px 14px {SHADOW}; border-left: 4px solid {INDIGO}; }}
-div.st-key-analyst_bar [data-testid="stMarkdownContainer"] {{ flex: 1; }}
+div.st-key-analyst_bar {{ background: {CARD}; border-radius: 14px; padding: 10px 16px; height: auto !important;
+                          box-shadow: 0 4px 14px {SHADOW}; border-left: 4px solid {INDIGO}; overflow: visible; }}
+/* the title and summary: take the free width, wrap instead of spilling out of the bar */
+div.st-key-analyst_bar [data-testid="stElementContainer"]:has(.ab-head) {{ flex: 1 1 0; min-width: 0; height: auto !important; }}
+div.st-key-analyst_bar [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+.ab-head {{ display: flex; flex-direction: column; gap: 2px; padding: 2px 0; overflow-wrap: anywhere; }}
 div.st-key-analyst_bar button {{ min-height: 32px !important; padding: 2px 10px !important; }}
 .ab-title {{ font-size: 1.05rem; font-weight: 700; color: {INK}; line-height: 1.2; }}
-.ab-sum {{ font-size: .78rem; color: {MUTED}; margin-top: 2px; }}
+.ab-sum {{ font-size: .78rem; color: {MUTED}; line-height: 1.35; }}
+div.st-key-mini_thread [data-testid="stChatMessage"] {{ background: {TINT}; border-radius: 14px; padding: 10px 14px; }}
 div.st-key-analyst_focus_chat {{ max-width: 920px; margin: 0 auto; width: 100%; }}
 .stPlotlyChart .main-svg {{ background: transparent !important; }}
 
