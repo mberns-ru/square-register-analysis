@@ -339,4 +339,9 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': '链接可能已过期或已被使用：请登录，或重新创建账户以获取新链接。',
     "That confirmation link didn't work": '该确认链接无效',
     'Your email is confirmed. Sign in below to get started.': '你的邮箱已确认。请在下方登录开始使用。',
+    'Latest data': '最新数据',
+    'Week of': '周：',
+    'Your latest sales data is from': '你最新的销售数据日期为',
+    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': '所以仪表盘显示到那天为止。在“数据”页面上传更新的 Square 导出文件即可查看本周。',
+    'Today': '今天',
 }

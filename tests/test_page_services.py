@@ -314,3 +314,13 @@ def test_staffing_and_prep_follow_the_start_date(dataset):
     assert forecast.prep_list(dataset["items"], last, n=3, start=later) != forecast.prep_list(dataset["items"], last, n=3)
     grid = forecast.staffing_grid(dataset["tx"], daily["Transactions"], last, start=later)
     assert grid.values.sum() > 0
+
+
+def test_dashboard_centres_on_the_latest_data_once_it_is_old(monkeypatch):
+    from datetime import date
+
+    from frontend import controls
+    monkeypatch.setattr(controls, "today", lambda: date(2026, 12, 10))
+    assert controls.dashboard_anchor(date(2026, 12, 6)) == date(2026, 12, 10)  # recent: today, gap forecast
+    assert controls.dashboard_anchor(date(2026, 12, 3)) == date(2026, 12, 10)  # exactly a week: still today
+    assert controls.dashboard_anchor(date(2026, 8, 31)) == date(2026, 8, 31)   # months old: the latest data

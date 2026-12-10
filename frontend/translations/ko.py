@@ -343,4 +343,9 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': '만료되었거나 이미 사용되었을 수 있습니다. 로그인하거나, 새 링크를 받으려면 계정을 다시 만드세요.',
     "That confirmation link didn't work": '그 확인 링크가 작동하지 않았습니다',
     'Your email is confirmed. Sign in below to get started.': '이메일이 확인되었습니다. 아래에서 로그인해 시작하세요.',
+    'Latest data': '최근 데이터',
+    'Week of': '주간 시작',
+    'Your latest sales data is from': '최근 매출 데이터 날짜는',
+    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': '이므로 대시보드는 그날까지를 보여 줍니다. 이번 주를 보려면 데이터 페이지에서 최신 Square 내보내기를 업로드하세요.',
+    'Today': '오늘',
 }

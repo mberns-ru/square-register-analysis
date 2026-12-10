@@ -353,4 +353,9 @@ STRINGS: dict[str, str] = {
     'It may have expired or been used already: sign in, or create the account again to get a new link.': 'Puede que haya caducado o ya se haya usado: inicia sesión o crea la cuenta de nuevo para recibir otro enlace.',
     "That confirmation link didn't work": 'Ese enlace de confirmación no funcionó',
     'Your email is confirmed. Sign in below to get started.': 'Tu correo está confirmado. Inicia sesión abajo para empezar.',
+    'Latest data': 'Últimos datos',
+    'Week of': 'Semana del',
+    'Your latest sales data is from': 'Tus datos de ventas más recientes son del',
+    'so the Dashboard shows the days up to then. Upload newer Square exports on the Data page to see this week.': 'así que el Panel muestra los días hasta entonces. Sube exportaciones de Square más recientes en la página Datos para ver esta semana.',
+    'Today': 'Hoy',
 }

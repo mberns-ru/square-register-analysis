@@ -145,7 +145,7 @@ min_d, max_d = base["Day"].min().date(), base["Day"].max().date()
 # carries on DASHBOARD_FUTURE_DAYS into the future, forecast); other pages pick it on the page
 dashboard = nav.url_path in ("", "dashboard")
 if dashboard and not tx_all.empty:
-    end = controls.today()
+    end = controls.dashboard_anchor(max_d)  # today, or the latest data when that's more than a week old
     start, window = min(end, max(min_d, end - timedelta(days=controls.DASHBOARD_PAST_DAYS))), controls.DEFAULT_WINDOW
 else:
     start, end, window = controls.resolve(min_d, max_d, fixed=dashboard)
