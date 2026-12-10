@@ -5,7 +5,7 @@ from __future__ import annotations
 from models import db
 from models.schemas import ExpenseRow
 
-COLUMNS = "incurred_on, ends_on, frequency, category, vendor, description, amount, status, document_path"
+COLUMNS = "expense_id, incurred_on, ends_on, frequency, category, vendor, description, amount, status, document_path"
 
 
 def fetch(client, business_id: str) -> list[dict]:

@@ -182,28 +182,100 @@ def test_logging_configures_once(capsys):
     configure("WARNING")
 
 
-class _Pages:
-    """A fake select builder over `n` rows that records which ranges were asked for."""
+def _or_terms(s: str) -> list[str]:
+    """Top-level comma-separated terms of a PostgREST or=(...) body, ignoring commas in quotes or brackets."""
+    out, depth, quoted, cur, i = [], 0, False, "", 0
+    while i < len(s):
+        c = s[i]
+        if quoted and c == "\\":
+            cur += s[i:i + 2]
+            i += 2
+            continue
+        if c == '"':
+            quoted = not quoted
+        elif not quoted and c == "(":
+            depth += 1
+        elif not quoted and c == ")":
+            depth -= 1
+        if c == "," and not quoted and depth == 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += c
+        i += 1
+    return out + [cur] if cur else out
 
-    def __init__(self, n, log):
-        self.n, self.log, self.lo, self.hi = n, log, 0, 0
 
-    def order(self, _col):
+def _or_match(term: str, row: dict, cast) -> bool:
+    if term.startswith("and("):
+        return all(_or_match(t, row, cast) for t in _or_terms(term[4:-1]))
+    col, op, val = term.split(".", 2)
+    val = val[1:-1].replace('\\"', '"').replace("\\\\", "\\") if val.startswith('"') else val
+    a, b = row[col], cast(col, val)
+    return a == b if op == "eq" else a > b
+
+
+class _Rows:
+    """A fake select builder over `rows` that applies the filters, order and limit fetch_all uses (no OFFSET)."""
+
+    def __init__(self, rows, log):
+        self.rows, self.log, self.preds, self.cols, self.desc, self.n = rows, log, [], [], False, None
+
+    def _cast(self, col, v):
+        return type(self.rows[0][col])(v) if self.rows else v
+
+    def gt(self, c, v):
+        self.preds.append(lambda r: r[c] > self._cast(c, v))
         return self
 
-    def range(self, lo, hi):
-        self.lo, self.hi = lo, hi
+    def gte(self, c, v):
+        self.preds.append(lambda r: r[c] >= self._cast(c, v))
+        return self
+
+    def lt(self, c, v):
+        self.preds.append(lambda r: r[c] < self._cast(c, v))
+        return self
+
+    def or_(self, s):
+        terms = _or_terms(s)
+        self.preds.append(lambda r: any(_or_match(t, r, self._cast) for t in terms))
+        return self
+
+    def order(self, col, desc=False):
+        self.cols.append(col)
+        self.desc = desc
+        return self
+
+    def limit(self, n):
+        self.n = n
         return self
 
     def execute(self):
-        self.log.append(self.lo)
-        return type("R", (), {"data": [{"i": i} for i in range(self.lo, min(self.hi + 1, self.n))]})()
+        self.log.append(self.n)
+        keep = [r for r in self.rows if all(p(r) for p in self.preds)]
+        keep.sort(key=lambda r: tuple(r[c] for c in self.cols), reverse=self.desc)
+        return type("R", (), {"data": keep[:self.n]})()
 
 
 @pytest.mark.parametrize("n", [0, 1, 999, 1000, 1001, 6000, 6999, 7000, 13500])
 @pytest.mark.parametrize("parallel", [1, 6])
 def test_fetch_all_returns_every_row_in_order(n, parallel):
+    log, rows = [], [{"i": i} for i in range(n)]
+    got = db.fetch_all(lambda: _Rows(rows, log), order=["i"], page_size=1000, parallel=parallel)
+    assert [r["i"] for r in got] == list(range(n))
+    assert len(log) <= n // 1000 + 2 + 2 * parallel  # a page per 1000 rows, plus at most one short page per range
+
+
+@pytest.mark.parametrize("parallel", [1, 4])
+@pytest.mark.parametrize("same_time", [False, True])
+def test_fetch_all_pages_by_two_columns_with_ties(parallel, same_time):
+    """Many rows share a time; ids carry characters PostgREST would otherwise read as syntax."""
+    from datetime import datetime, timedelta
+    t0 = datetime(2026, 1, 1, 9)
+    rows = [{"sold_at": (t0 + timedelta(minutes=0 if same_time else k // 7)).isoformat() + "+00:00",
+             "transaction_id": f'tx,{k:05d}."q'} for k in range(5321)]
     log = []
-    rows = db.fetch_all(lambda: _Pages(n, log), order=["i"], page_size=1000, parallel=parallel)
-    assert [r["i"] for r in rows] == list(range(n))
-    assert len(log) <= n // 1000 + 1 + (parallel - 1)  # at most one batch of extra (empty) requests
+    got = db.fetch_all(lambda: _Rows(rows, log), order=["sold_at", "transaction_id"], page_size=500,
+                       parallel=parallel)
+    want = sorted(rows, key=lambda r: (r["sold_at"], r["transaction_id"]))
+    assert got == want
