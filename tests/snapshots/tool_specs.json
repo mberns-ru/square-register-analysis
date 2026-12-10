@@ -280,5 +280,274 @@
     "end"
    ]
   }
+ },
+ {
+  "name": "correlations",
+  "description": "Correlation between daily (or weekly) series over a date range, e.g. does discounting move net sales, do two items sell together day to day, is a metric trending. Gives Pearson r, Spearman rho, the number of periods and a plain-words strength for every pair. Correlation is not causation. A daily series: one of ['net_sales', 'gross_sales', 'transactions', 'avg_ticket', 'tips', 'discounts', 'refunds', 'units'], 'item:<item name>' or 'category:<category name>' (units sold), or a calendar feature ['weekend', 'day_of_week', 'month_of_year', 'trend'].",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "series": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "2 to 8 series specs"
+    },
+    "grain": {
+     "type": "string",
+     "enum": [
+      "day",
+      "week"
+     ]
+    },
+    "lag_days": {
+     "type": "integer",
+     "description": "Compare each series with the later ones shifted this many days later (0 = same day). Day grain only."
+    }
+   },
+   "required": [
+    "start",
+    "end",
+    "series"
+   ]
+  }
+ },
+ {
+  "name": "sales_drivers",
+  "description": "What drives a daily metric: fits one regression over trading days with the day of the week, the month (when the range spans 2+ months) and a linear trend, and returns each factor's effect against a Monday baseline, the trend per 30 days, and R² (how much of the day-to-day variation those factors explain).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "metric": {
+     "type": "string",
+     "enum": [
+      "net_sales",
+      "gross_sales",
+      "transactions",
+      "avg_ticket",
+      "tips",
+      "discounts",
+      "refunds",
+      "units"
+     ]
+    },
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    }
+   },
+   "required": [
+    "metric",
+    "start",
+    "end"
+   ]
+  }
+ },
+ {
+  "name": "metric_cross",
+  "description": "Two-way breakdown of a metric, e.g. transactions by weekday x hour (for staffing), category share by daypart, item units by month. value='average_per_day' divides by the trading days in each bucket; 'share_of_row' gives each column's % of its row.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "metric": {
+     "type": "string",
+     "enum": [
+      "net_sales",
+      "gross_sales",
+      "transactions",
+      "avg_ticket",
+      "tips",
+      "discounts",
+      "refunds",
+      "units"
+     ]
+    },
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "rows": {
+     "type": "string",
+     "enum": [
+      "day",
+      "week",
+      "month",
+      "weekday",
+      "daypart",
+      "hour",
+      "category",
+      "item",
+      "dining_option"
+     ]
+    },
+    "columns": {
+     "type": "string",
+     "enum": [
+      "day",
+      "week",
+      "month",
+      "weekday",
+      "daypart",
+      "hour",
+      "category",
+      "item",
+      "dining_option"
+     ]
+    },
+    "value": {
+     "type": "string",
+     "enum": [
+      "total",
+      "average_per_day",
+      "share_of_row"
+     ]
+    },
+    "top": {
+     "type": "integer",
+     "description": "For item/category rows, keep only the top N (default 15)"
+    }
+   },
+   "required": [
+    "metric",
+    "start",
+    "end",
+    "rows",
+    "columns"
+   ]
+  }
+ },
+ {
+  "name": "menu_engineering",
+  "description": "Menu engineering: classifies each item by popularity (units vs the 70% rule) and average selling price (vs the menu's weighted average) into Star (popular, high price), Plowhorse (popular, low price), Puzzle (unpopular, high price) and Dog (unpopular, low price). Price stands in for margin: there are no item costs in the data.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "category": {
+     "type": "string",
+     "description": "Optional: only this category"
+    }
+   },
+   "required": [
+    "start",
+    "end"
+   ]
+  }
+ },
+ {
+  "name": "basket_pairs",
+  "description": "Items bought together in the same transaction (market-basket analysis): for each pair, how many baskets had both, support (% of multi-item baskets), confidence each way, and lift (>1 means bought together more than chance). Give `item` to see only what goes with that item.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "item": {
+     "type": "string",
+     "description": "Optional: one item's companions only"
+    },
+    "n": {
+     "type": "integer"
+    },
+    "min_count": {
+     "type": "integer",
+     "description": "Ignore pairs seen fewer times"
+    },
+    "rank_by": {
+     "type": "string",
+     "enum": [
+      "lift",
+      "count"
+     ]
+    }
+   },
+   "required": [
+    "start",
+    "end"
+   ]
+  }
+ },
+ {
+  "name": "price_scenario",
+  "description": "Price what-if for one item: revenue and units if its price changed by price_change_pct, under a constant price elasticity. When the item's own weekly price varied enough, also estimates its elasticity from the data (log-log fit); otherwise uses the given elasticity (default -1.0) and shows -0.5/-1/-1.5 for comparison. A model-based estimate, not a forecast.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "item": {
+     "type": "string"
+    },
+    "start": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "end": {
+     "type": "string",
+     "description": "ISO date YYYY-MM-DD (inclusive)"
+    },
+    "price_change_pct": {
+     "type": "number"
+    },
+    "elasticity": {
+     "type": "number",
+     "description": "Assumed % change in units per 1% price change (negative)"
+    }
+   },
+   "required": [
+    "item",
+    "start",
+    "end",
+    "price_change_pct"
+   ]
+  }
+ },
+ {
+  "name": "run_python",
+  "description": "Run Python you write when no other tool can answer (custom segments, cohorts, retention, regressions, clustering, simulations...). The code gets two pandas DataFrames, `tx` (one row per payment or refund) and `items` (one row per item line), with the columns listed under 'Columns for code' in the system prompt; `pd` and `np` are ready, and math, statistics, itertools, collections, datetime, functools, re, json, scipy.stats/optimize/cluster and sklearn (linear_model, cluster, preprocessing, metrics, tree, ensemble, decomposition, model_selection) can be imported. It must assign its answer to `result`: a number, a dict, or a summary table (results that are the data's own rows or include IDs are refused). No files, network, names starting with _, eval/query, or to_*/read_* methods besides to_dict/to_frame/to_numpy/to_list/to_period/to_timestamp/to_datetime/to_numeric. Limit 30 s. print() output comes back too. Filter by date with the `Day` column (a datetime). Errors come back as text: fix the code and try again.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string",
+     "description": "Python source that assigns `result`"
+    },
+    "purpose": {
+     "type": "string",
+     "description": "A short title for what it calculates, shown with the result"
+    }
+   },
+   "required": [
+    "code"
+   ]
+  }
  }
 ]

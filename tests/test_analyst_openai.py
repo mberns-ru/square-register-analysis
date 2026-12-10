@@ -106,10 +106,10 @@ def test_invalid_json_arguments_are_reported_to_the_model(openai_fake, metrics):
     assert f.requests[1]["messages"][-2]["tool_calls"][0]["function"]["arguments"] == '{"metric": "tips", '
 
 
-def test_gives_up_after_six_rounds(openai_fake, metrics):
-    f = openai_fake([oa_reply(None, [oa_tool(i, "metric_total", metric="tips", **JULY)]) for i in range(6)])
+def test_gives_up_after_ten_rounds(openai_fake, metrics):
+    f = openai_fake([oa_reply(None, [oa_tool(i, "metric_total", metric="tips", **JULY)]) for i in range(10)])
     a = _ask("loop", metrics, {"openai": "k"}, "openai:gpt-test")
-    assert "couldn't finish" in a.text and len(f.requests) == 6
+    assert "couldn't finish" in a.text and len(f.requests) == 10
 
 
 def test_openai_failing_falls_back_to_claude(openai_fake, metrics, monkeypatch):

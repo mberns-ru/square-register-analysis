@@ -16,12 +16,13 @@ from services.analyst.answer import Answer
 from services.analyst.llm.base import LLMProvider, ToolResult
 from services.analyst.llm.router import LLMRouter, LLMUnavailable
 from services.analyst.rule_based import answer_rule_based
+from services.analysis import describe
 from services.metrics import REGISTRY, Metrics, call, fmt_call, tool_specs
 from utils.constants import METRIC_LABEL
 from utils.dates import Period
 
-MAX_TOOL_ROUNDS = 6
-MAX_TOKENS = 4000  # newer models think before answering, and the thinking counts against this
+MAX_TOOL_ROUNDS = 10  # multi-step analyses chain several tools (look, narrow down, test, compare)
+MAX_TOKENS = 6000  # newer models think before answering, and the thinking counts against this
 HISTORY_TURNS = 12  # earlier messages (6 exchanges) sent with each question, so follow-ups make sense
 N_FUNCTIONS = len(REGISTRY)
 
@@ -43,8 +44,25 @@ def _jsonable(x):
     return x
 
 
+def _trace(name: str, args: dict) -> str:
+    """How a call is listed under the answer: run_python as its title, then the code on the following lines."""
+    if name == "run_python":
+        return f"run_python(purpose={args.get('purpose', 'Custom analysis')})\n{args.get('code', '')}"
+    return fmt_call(name, **args)
+
+
+def _frames(out) -> list[pd.DataFrame]:
+    """The non-empty tables in a tool result: the result itself, or the tables inside a dict result."""
+    found = [out] if isinstance(out, pd.DataFrame) else [v for v in out.values() if isinstance(v, pd.DataFrame)] \
+        if isinstance(out, dict) else []
+    return [f for f in found if not f.empty]
+
+
 def _table_title(name: str, args: dict, taken: list[str]) -> str:
     """A readable title for a metric call's table, e.g. "Net sales by week" rather than "Metric by"."""
+    if name == "run_python":
+        title = str(args.get("purpose") or "Custom analysis")
+        return title if title not in taken else f"{title} ({len(taken) + 1})"
     metric = METRIC_LABEL.get(args.get("metric", ""), str(args.get("metric", "")).replace("_", " "))
     if name == "metric_by" and metric:
         title = f"{metric} by {str(args.get('by', '')).replace('_', ' ')}"
@@ -56,7 +74,7 @@ def _table_title(name: str, args: dict, taken: list[str]) -> str:
     return title
 
 
-def _system_prompt(default: Period, data_min: date, data_max: date) -> str:
+def _system_prompt(default: Period, data_min: date, data_max: date, about: str = "") -> str:
     return (
         "You are the analyst inside a cafe's sales dashboard, chatting with the owner. Talk like a sharp, friendly "
         "colleague who knows their numbers: plain words, no jargon, no filler. Explain why things happened, not just "
@@ -70,7 +88,18 @@ def _system_prompt(default: Period, data_min: date, data_max: date) -> str:
         "do outside research. If the tools can't answer something, say so plainly and suggest what they can show. "
         f"Data covers {data_min} to {data_max}. If no dates are given, use the selected range {default.start} to "
         f"{default.end}. Month names without a year mean the most recent such month in the data. Say which dates "
-        "you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on."
+        "you used. Dayparts: Morning before 11am, Midday 11am-1pm, Afternoon 1pm-5pm, Evening 5pm on.\n\n"
+        "Bigger questions (what drives sales, what to change, staffing, pricing, the menu, what sells together) "
+        "need an analysis, not one lookup: decide what would answer it, then chain tools over several rounds, "
+        "e.g. sales_drivers to see the weekly pattern, metric_cross for weekday x hour demand, correlations to "
+        "test a hunch, menu_engineering and basket_pairs for the menu, price_scenario for a price change. Look "
+        "at a result before choosing the next step. In the answer, say what you checked and how sure it is: "
+        "correlation is not causation, small samples are shaky, and price_scenario figures rest on an "
+        "elasticity assumption, so say which one. When no tool fits (cohorts, repeat customers, custom segments, "
+        "regressions, clustering), write pandas code with run_python, using the exact column names below; "
+        "return a small summary table or a few numbers, never rows of the data. You don't see the raw data, only "
+        "the description below and what the tools return; use the exact item and category names listed.\n\n"
+        f"What's in the data (no figures):\n{about}"
     )
 
 
@@ -78,7 +107,7 @@ def answer_with_llm(provider: LLMProvider, q: str, m: Metrics, default: Period, 
                     history: list[dict]) -> Answer:
     """Let the model call approved metric functions (up to MAX_TOOL_ROUNDS rounds), then answer."""
     engine = f"{provider.label} ({provider.model})"
-    system = _system_prompt(default, data_min, data_max)
+    system = _system_prompt(default, data_min, data_max, describe(m))
     msgs = [{"role": h["role"], "text": h["content"]} for h in history[-HISTORY_TURNS:]] + [{"role": "user", "text": q}]
     calls, tables = [], []
     for _ in range(MAX_TOOL_ROUNDS):
@@ -95,9 +124,9 @@ def answer_with_llm(provider: LLMProvider, q: str, m: Metrics, default: Period, 
                 continue
             try:
                 out = call(m, tc.name, **tc.input)
-                calls.append(fmt_call(tc.name, **tc.input))
-                if isinstance(out, pd.DataFrame) and not out.empty:
-                    tables.append((_table_title(tc.name, tc.input, [t for t, _ in tables]), out))
+                calls.append(_trace(tc.name, tc.input))
+                for frame in _frames(out):
+                    tables.append((_table_title(tc.name, tc.input, [t for t, _ in tables]), frame))
                 content = json.dumps(_jsonable(out), default=str)
             except Exception as e:  # noqa: BLE001
                 content = f"error: {e}"

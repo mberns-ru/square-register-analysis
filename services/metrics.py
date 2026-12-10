@@ -226,7 +226,8 @@ def tool_specs() -> list[dict]:
     specs = []
     for f in REGISTRY.values():
         sig = inspect.signature(f.fn)
-        required = [p for p, v in sig.parameters.items() if p != "self" and v.default is inspect._empty]
+        params = list(sig.parameters.items())[1:]  # the first is the Metrics instance (self, or m in services.analysis)
+        required = [p for p, v in params if v.default is inspect._empty]
         specs.append({"name": f.name, "description": f.description,
                       "input_schema": {"type": "object", "properties": f.params, "required": required}})
     return specs
@@ -236,9 +237,12 @@ def call(m: Metrics, fn_name: str, /, **kwargs):
     """Run an approved metric function. Positional-only, so model-supplied arguments can't collide with ours."""
     if fn_name not in REGISTRY:
         raise ValueError(f"{fn_name} is not an approved metric function")
-    return getattr(m, fn_name)(**kwargs)
+    return REGISTRY[fn_name].fn(m, **kwargs)
 
 
 def fmt_call(fn_name: str, /, **kwargs) -> str:
     args = ", ".join(f"{k}={v!r}" if not isinstance(v, str) else f"{k}={v}" for k, v in kwargs.items())
     return f"{fn_name}({args})"
+
+
+from services import analysis  # noqa: E402,F401  registers the multi-step analysis tools after the metric ones

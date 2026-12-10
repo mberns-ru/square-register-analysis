@@ -93,8 +93,9 @@ def test_anomalies_refunds_best_worst(metrics):
 
 def test_registry_and_tool_specs():
     from services.metrics import REGISTRY, tool_specs
-    assert sorted(REGISTRY) == ["anomalies", "best_worst_days", "compare_periods", "item_movers", "metric_by",
-                                "metric_total", "refunds_by_reason", "top_items"]
+    assert sorted(REGISTRY) == ["anomalies", "basket_pairs", "best_worst_days", "compare_periods", "correlations",
+                                "item_movers", "menu_engineering", "metric_by", "metric_cross", "metric_total",
+                                "price_scenario", "refunds_by_reason", "run_python", "sales_drivers", "top_items"]
     assert_snapshot("tool_specs", tool_specs())
 
 

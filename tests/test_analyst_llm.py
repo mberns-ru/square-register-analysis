@@ -114,11 +114,11 @@ def test_tool_errors_are_reported_back_to_the_model(fake, metrics):
     assert_snapshot("llm_tool_errors", _record(f, a))
 
 
-def test_gives_up_after_six_rounds(fake, metrics):
+def test_gives_up_after_ten_rounds(fake, metrics):
     f = fake([("tool_use", [tool(i, "metric_total", metric="tips", start="2026-07-01", end="2026-07-31")])
-              for i in range(6)])
+              for i in range(10)])
     a = _ask("Loop forever", metrics)
-    assert "couldn't finish" in a.text and len(f.requests) == 6 and len(a.calls) == 6
+    assert "couldn't finish" in a.text and len(f.requests) == 10 and len(a.calls) == 10
     assert_snapshot("llm_gives_up", _record(f, a))
 
 
