@@ -254,3 +254,13 @@ def test_discounts_and_unpriced_items_when_booking():
     assert [(r["Description"], r["Amount"], r["Category"]) for r in rows] == [
         ("Cups ×1 @ $54.50, less $3.00 member discount", 51.5, "Supplies"),
         ("Towels (not itemized)", 10.0, "Supplies")]
+
+
+def test_smoothed_forecast_keeps_totals_and_narrows_the_band(dataset):
+    fc = forecast.sales_forecast(dataset["daily"], 60, "seasonal_blend")
+    inner = slice(3, -3)  # away from the ends, every point averages a full week
+    assert fc.smooth_sales.iloc[inner].sum() == pytest.approx(fc.sales.iloc[inner].sum(), rel=0.02)
+    assert fc.smooth_sales.diff().abs().mean() < fc.sales.diff().abs().mean() / 2  # far less day-to-day swing
+    width = lambda lo, hi, mid: ((hi - lo) / mid).median()  # noqa: E731
+    assert width(fc.smooth_low, fc.smooth_high, fc.smooth_sales) < width(fc.low, fc.high, fc.sales)
+    assert (fc.smooth_low >= 0).all()

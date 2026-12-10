@@ -314,4 +314,6 @@ STRINGS: dict[str, str] = {
     'Unusual days': '异常日',
     'Upload transaction exports to ask the analyst.': '上传交易导出文件后即可询问分析师。',
     'Work with': '分析内容',
+    'Smoothed': '平滑',
+    "Show a 7-day average of the forecast instead of each day's ups and downs. Totals are the same.": '显示预测的 7 天平均值，而不是每天的起伏。总计不变。',
 }

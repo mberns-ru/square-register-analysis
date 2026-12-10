@@ -1,10 +1,10 @@
 {
  "markdown": [
   "<div class=\"page-h\"><h1>Seasonality</h1><span class=\"sub\">Patterns by month, weekday and hour</span></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Strongest month</div><div class=\"num\">October</div><div class=\"dlt pos\">+17% vs a typical month</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Softest month</div><div class=\"num\">July</div><div class=\"dlt neg\">-26% vs a typical month</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Best weekday</div><div class=\"num\">Saturday</div><div class=\"dlt \">$335 avg</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Biggest daypart</div><div class=\"num\">Morning</div><div class=\"dlt \">47% of sales · before 11am</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Strongest month\">Strongest month</div><div class=\"num\">October</div><div class=\"dlt pos\" title=\"+17% vs a typical month\">+17% vs a typical month</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Softest month\">Softest month</div><div class=\"num\">July</div><div class=\"dlt neg\" title=\"-26% vs a typical month\">-26% vs a typical month</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Best weekday\">Best weekday</div><div class=\"num\">Saturday</div><div class=\"dlt \" title=\"$335 avg\">$335 avg</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Biggest daypart\">Biggest daypart</div><div class=\"num\">Morning</div><div class=\"dlt \" title=\"47% of sales · before 11am\">47% of sales · before 11am</div></div>",
   "",
   "<p class=\"card-title\">Year over year</p><p class=\"card-sub\">Monthly net sales for each year in the data</p>",
   "<p class=\"card-title\">Seasonal index</p><p class=\"card-sub\">Each month vs the yearly average (100 = typical)</p>",

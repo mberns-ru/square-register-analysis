@@ -1,10 +1,10 @@
 {
  "markdown": [
   "<div class=\"page-h\"><h1>Dashboard</h1><span class=\"sub\">Jun 3, 2026 – Aug 31, 2026</span></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Net sales</div><div class=\"num\">$21,925</div><div class=\"dlt neg\">-26.5% vs prior period</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Transactions</div><div class=\"num\">2,739</div><div class=\"dlt neg\">-25.3% vs prior period</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Average ticket</div><div class=\"num\">$8.00</div><div class=\"dlt neg\">-1.7% vs prior period</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Estimated profit</div><div class=\"num\">-$30,984</div><div class=\"dlt neg\">after $52,137 expenses and fees</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Net sales\">Net sales</div><div class=\"num\">$21,925</div><div class=\"dlt neg\" title=\"-26.5% vs prior period\">-26.5% vs prior period</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Transactions\">Transactions</div><div class=\"num\">2,739</div><div class=\"dlt neg\" title=\"-25.3% vs prior period\">-25.3% vs prior period</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Average ticket\">Average ticket</div><div class=\"num\">$8.00</div><div class=\"dlt neg\" title=\"-1.7% vs prior period\">-1.7% vs prior period</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Estimated profit\">Estimated profit</div><div class=\"num\">-$30,984</div><div class=\"dlt neg\" title=\"after $52,137 expenses and fees\">after $52,137 expenses and fees</div></div>",
   "",
   "<p class=\"card-title\">Net sales trend<span class=\"pill\">7-day</span></p><p class=\"card-sub\">7-day average, against the same days last year</p>",
   "<p class=\"card-title\">Highlights</p><p class=\"card-sub\">What stood out in this period</p>",

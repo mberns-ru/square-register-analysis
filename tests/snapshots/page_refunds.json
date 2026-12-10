@@ -1,11 +1,11 @@
 {
  "markdown": [
   "<div class=\"page-h\"><h1>Refunds</h1><span class=\"sub\">Jun 3, 2026 – Aug 31, 2026</span></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Refunded</div><div class=\"num\">$238.61</div><div class=\"dlt pos\">-6% vs prior</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Refunds</div><div class=\"num\">32</div><div class=\"dlt \">36 in prior period</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Refund rate</div><div class=\"num\">1.08%</div><div class=\"dlt \">of net sales</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Same-day refunds</div><div class=\"num\">28%</div><div class=\"dlt \">likely ring-up mistakes</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Matched to payment</div><div class=\"num\">100%</div><div class=\"dlt \">0 partial refunds</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Refunded\">Refunded</div><div class=\"num\">$238.61</div><div class=\"dlt pos\" title=\"-6% vs prior\">-6% vs prior</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Refunds\">Refunds</div><div class=\"num\">32</div><div class=\"dlt \" title=\"36 in prior period\">36 in prior period</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Refund rate\">Refund rate</div><div class=\"num\">1.08%</div><div class=\"dlt \" title=\"of net sales\">of net sales</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Same-day refunds\">Same-day refunds</div><div class=\"num\">28%</div><div class=\"dlt \" title=\"likely ring-up mistakes\">likely ring-up mistakes</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Matched to payment\">Matched to payment</div><div class=\"num\">100%</div><div class=\"dlt \" title=\"0 partial refunds\">0 partial refunds</div></div>",
   "",
   "<p class=\"card-title\">Refunds over time</p><p class=\"card-sub\">Monthly amount refunded (hover for the count)</p>",
   "<p class=\"card-title\">Why refunds happen</p><p class=\"card-sub\">By reason, amount refunded</p>",

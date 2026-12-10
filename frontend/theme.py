@@ -213,7 +213,9 @@ div.st-key-analyst_focus_chat {{ max-width: 920px; margin: 0 auto; width: 100%; 
 .tile {{ background: {CARD}; border-radius: 18px; padding: 14px 18px; box-shadow: 0 6px 22px {SHADOW}; }}
 .tile .lbl {{ font-size: .74rem; color: {MUTED}; }}
 .tile .num {{ font-size: 1.45rem; font-weight: 600; color: {INK}; line-height: 1.25; }}
-.tile .dlt {{ font-size: .74rem; font-weight: 500; }}
+.tile .dlt {{ font-size: .74rem; font-weight: 500; min-height: 1.2em; white-space: nowrap; overflow: hidden;
+             text-overflow: ellipsis; }}
+.tile .lbl, .tile .num {{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .dlt.pos {{ color: {GOOD}; }} .dlt.neg {{ color: {BAD}; }}
 
 /* Progress bars */
@@ -380,11 +382,11 @@ def kpi_block(value: str, delta_pct: float | None, note: str) -> str:
 
 
 def tile(label: str, value: str, delta: str | None = None, positive: bool | None = None) -> str:
-    d = ""
-    if delta:
-        cls = "pos" if positive else "neg" if positive is not None else ""
-        d = f'<div class="dlt {cls}">{esc(delta)}</div>'
-    return f'<div class="tile"><div class="lbl">{esc(label)}</div><div class="num">{esc(value)}</div>{d}</div>'
+    # Every tile has a one-line note (empty when there's nothing to say), so tiles in a row are the same height
+    cls = ("pos" if positive else "neg" if positive is not None else "") if delta else ""
+    d = f'<div class="dlt {cls}" title="{esc(delta)}">{esc(delta)}</div>' if delta else '<div class="dlt">&nbsp;</div>'
+    return (f'<div class="tile"><div class="lbl" title="{esc(label)}">{esc(label)}</div>'
+            f'<div class="num">{esc(value)}</div>{d}</div>')
 
 
 def tiles(items: list[str]) -> None:

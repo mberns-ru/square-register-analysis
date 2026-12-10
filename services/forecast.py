@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 from services.ml.base import Backtest, backtest, mark_gaps
@@ -17,6 +18,7 @@ MAX_BACKTEST_HORIZON = 28
 
 
 AUTO = "auto"
+SMOOTH_DAYS = 7  # the smoothed view: a centred 7-day average, so each point covers one of every weekday
 TRAIN_CHOICES = (None, 730, 365, 182)  # all history, 2 years, 1 year, 6 months (longest first: ties keep more)
 
 
@@ -35,6 +37,28 @@ class SalesForecast:
     train_start: pd.Timestamp | None = None  # first day learned from
     actual: pd.Series | None = None          # what really sold on the forecast days (NaN where not known yet)
     actual_mape: float = float("nan")        # forecast vs actual, % over days with sales (nan if none known)
+    smooth_sales: pd.Series | None = None    # 7-day centred average of `sales` (same total over full weeks)
+    smooth_low: pd.Series | None = None      # likely range for that average, from how far off 7-day totals were
+    smooth_high: pd.Series | None = None
+
+
+def smooth(s: pd.Series, days: int = SMOOTH_DAYS) -> pd.Series:
+    """A centred moving average: takes out the day-to-day (weekday) swing and keeps the level and turns."""
+    return s.rolling(days, center=True, min_periods=1).mean()
+
+
+def weekly_spread(bt: Backtest, days: int = SMOOTH_DAYS) -> float:
+    """Relative spread of the backtest's misses on `days`-day totals (smaller than daily: daily misses partly
+    cancel within a week). nan without enough backtest days."""
+    e = bt.errors
+    if e is None or e.empty:
+        return float("nan")
+    parts = []
+    for _, g in e.sort_index().groupby("origin"):
+        tot = g[["f", "a"]].rolling(days, min_periods=days).sum().dropna()
+        parts.append((tot["a"] - tot["f"]) / tot["f"].replace(0, np.nan))
+    rel = pd.concat(parts).dropna() if parts else pd.Series(dtype=float)
+    return float(rel.std()) if len(rel) > 2 else float("nan")
 
 
 def training_window(s: pd.Series, origin: pd.Timestamp | None = None, train_days: int | None = None) -> pd.Series:
@@ -77,6 +101,9 @@ def sales_forecast(daily_all: pd.DataFrame, horizon: int, model: str = DEFAULT_F
     spread = bt.rel_sd if pd.notna(bt.rel_sd) else FALLBACK_REL_SD
     actual = mark_gaps(full).reindex(f.index)
     known = actual > 0
+    fs = smooth(f)
+    wk = weekly_spread(bt)
+    wk = wk if pd.notna(wk) else spread / np.sqrt(SMOOTH_DAYS)
     return SalesForecast(
         model=model, origin=origin, sales=f,
         low=(f * (1 - BAND_Z * spread)).clip(lower=0), high=f * (1 + BAND_Z * spread),
@@ -84,6 +111,7 @@ def sales_forecast(daily_all: pd.DataFrame, horizon: int, model: str = DEFAULT_F
         transactions=fc.forecast(training_window(daily_all["Transactions"], origin, train_days), origin, horizon),
         mape=bt.mape, rel_sd=bt.rel_sd, train_days=train_days, train_start=s.index.min(), actual=actual,
         actual_mape=float((abs(f[known] - actual[known]) / actual[known]).mean() * 100) if known.any() else float("nan"),
+        smooth_sales=fs, smooth_low=(fs * (1 - BAND_Z * wk)).clip(lower=0), smooth_high=fs * (1 + BAND_Z * wk),
     )
 
 

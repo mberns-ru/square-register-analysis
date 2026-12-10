@@ -22,13 +22,16 @@ def render(ctx: Ctx) -> None:
 
     s = ctx.daily_all["Net Sales"]
     last = s.index.max()
-    c1, c2 = st.columns([2.2, 1.5], vertical_alignment="bottom")
+    c1, c2, c3 = st.columns([2.2, 1.5, 0.9], vertical_alignment="bottom")
     names = list(FORECASTERS)
     model = c1.selectbox(t("Model"), names, index=names.index(config.get_settings().forecast_default), key="fc_model",
                          format_func=lambda n: n.replace("_", " ").capitalize(),
                          help=t("How the forecast is made. The Compare models card below scores each one on your data."))
     horizon = c2.segmented_control(t("Horizon"), [14, 30, 60, 90], default=30, format_func=lambda x: f"{x} days",
                                    key="fc_h") or 30
+    smoothed = c3.toggle(t("Smoothed"), value=True, key="fc_smooth",
+                         help=t("Show a 7-day average of the forecast instead of each day's ups and downs. "
+                                "Totals are the same."))
     with st.spinner("Forecasting…"):
         fc = _forecast(ctx.daily_all, horizon, model)
         check = _check(ctx.daily_all, horizon, model, fc.train_days)
@@ -52,7 +55,8 @@ def render(ctx: Ctx) -> None:
         T.card_header(t("Daily net sales forecast"),
                       f"From {fmt_date(origin + pd.Timedelta(days=1), '%b %-d, %Y')}. Learns from "
                       f"{_window_label(fc.train_days)} (picked automatically: what forecast best recently). "
-                      "Band shows the typical miss (80%).",
+                      + ("Smoothed: 7-day average; band = typical miss on a week (80%)." if smoothed else
+                         "Band shows the typical miss on a day (80%)."),
                       pill=model.replace("_", " "))
         hist = mark_gaps(s)[s.index > origin - pd.Timedelta(days=max(90, horizon + 14))]  # months never uploaded show as a gap, not $0
         hist = hist[hist.first_valid_index():]  # don't open on empty space
@@ -62,19 +66,35 @@ def render(ctx: Ctx) -> None:
         fig.add_scatter(x=hist.index, y=hist.rolling(ctx.window, min_periods=1).mean(),
                         name=f"Actual ({ctx.window}-day avg)", mode="lines",
                         line=dict(color=T.INDIGO, width=2.5, shape="spline", smoothing=0.6), hovertemplate="%{y:$,.0f}")
-        fig.add_scatter(x=list(f.index) + list(f.index[::-1]), y=list(hi) + list(lo[::-1]), fill="toself",
+        if smoothed:  # a 7-day average: the level and turns, not each day's swing
+            line, band_lo, band_hi = fc.smooth_sales, fc.smooth_low, fc.smooth_high
+            ly_line = svc.smooth(ly) if ly.notna().any() else ly
+            chk_line = svc.smooth(check.sales) if check is not None else None
+        else:
+            line, band_lo, band_hi, ly_line = f, lo, hi, ly
+            chk_line = check.sales if check is not None else None
+        fig.add_scatter(x=list(f.index) + list(f.index[::-1]), y=list(band_hi) + list(band_lo[::-1]), fill="toself",
                         fillcolor=T.rgba(T.ORANGE, .12), line=dict(width=0), name="Likely range", hoverinfo="skip")
-        if check is not None:
-            fig.add_scatter(x=check.sales.index, y=check.sales, name=f"Forecast made {horizon} days ago",
-                            mode="lines", line=dict(color=T.ORANGE, width=1.8, dash="dash"),
+        if chk_line is not None:
+            fig.add_scatter(x=chk_line.index, y=chk_line, name=f"Forecast made {horizon} days ago",
+                            mode="lines", line=dict(color=T.ORANGE, width=1.8, dash="dash", shape="spline"),
                             hovertemplate="%{y:$,.0f}")
         if ly.notna().any():
-            fig.add_scatter(x=f.index, y=ly.values, name="Same days last year", mode="lines",
-                            line=dict(color=T.MUTED, width=1.5, dash="dot"), hovertemplate="%{y:$,.0f}")
-        fig.add_scatter(x=f.index, y=f, name="Forecast", mode="lines+markers", line=dict(color=T.ORANGE, width=2.5),
-                        marker=dict(size=8, color=T.ORANGE, line=dict(color="#fff", width=2)),
-                        customdata=list(zip(lo, hi)),
-                        hovertemplate="%{y:$,.0f} (likely %{customdata[0]:$,.0f}–%{customdata[1]:$,.0f})")
+            fig.add_scatter(x=f.index, y=ly_line.values, name="Same days last year", mode="lines",
+                            line=dict(color=T.MUTED, width=1.5, dash="dot", shape="spline" if smoothed else "linear"),
+                            hovertemplate="%{y:$,.0f}")
+        if smoothed:
+            fig.add_scatter(x=f.index, y=f, name="Forecast, each day", mode="markers",
+                            marker=dict(size=5, color=T.rgba(T.ORANGE, .45)), hovertemplate="%{y:$,.0f}")
+            fig.add_scatter(x=f.index, y=line, name="Forecast (7-day average)", mode="lines",
+                            line=dict(color=T.ORANGE, width=3, shape="spline", smoothing=0.8),
+                            customdata=list(zip(band_lo, band_hi)),
+                            hovertemplate="%{y:$,.0f} a day (likely %{customdata[0]:$,.0f}–%{customdata[1]:$,.0f})")
+        else:
+            fig.add_scatter(x=f.index, y=f, name="Forecast", mode="lines+markers", line=dict(color=T.ORANGE, width=2.5),
+                            marker=dict(size=8, color=T.ORANGE, line=dict(color="#fff", width=2)),
+                            customdata=list(zip(lo, hi)),
+                            hovertemplate="%{y:$,.0f} (likely %{customdata[0]:$,.0f}–%{customdata[1]:$,.0f})")
         # Where history ends and the forecast begins
         fig.add_vline(x=origin + pd.Timedelta(hours=12), line=dict(color=T.LINE, width=1))
         fig.add_annotation(x=origin + pd.Timedelta(hours=12), y=1, yref="paper", text="Forecast →", showarrow=False,

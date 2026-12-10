@@ -328,4 +328,6 @@ STRINGS: dict[str, str] = {
     'Unusual days': 'Jours inhabituels',
     'Upload transaction exports to ask the analyst.': "Importez des exports de transactions pour interroger l'analyste.",
     'Work with': 'Travailler avec',
+    'Smoothed': 'Lissé',
+    "Show a 7-day average of the forecast instead of each day's ups and downs. Totals are the same.": 'Affiche une moyenne sur 7 jours de la prévision plutôt que les hauts et les bas de chaque jour. Les totaux sont identiques.',
 }

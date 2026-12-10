@@ -318,4 +318,6 @@ STRINGS: dict[str, str] = {
     'Unusual days': '평소와 다른 날',
     'Upload transaction exports to ask the analyst.': '분석가에게 질문하려면 거래 내보내기를 업로드하세요.',
     'Work with': '다룰 항목',
+    'Smoothed': '부드럽게',
+    "Show a 7-day average of the forecast instead of each day's ups and downs. Totals are the same.": '날마다의 오르내림 대신 예측의 7일 평균을 보여줍니다. 합계는 같습니다.',
 }

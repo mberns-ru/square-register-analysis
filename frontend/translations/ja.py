@@ -321,4 +321,6 @@ STRINGS: dict[str, str] = {
     'Unusual days': 'いつもと違う日',
     'Upload transaction exports to ask the analyst.': 'アナリストに質問するには取引のエクスポートをアップロードしてください。',
     'Work with': '扱う内容',
+    'Smoothed': '平滑化',
+    "Show a 7-day average of the forecast instead of each day's ups and downs. Totals are the same.": '日ごとの上下ではなく、予測の7日平均を表示します。合計は変わりません。',
 }

@@ -1,10 +1,10 @@
 {
  "markdown": [
   "<div class=\"page-h\"><h1>Reports</h1><span class=\"sub\">Jun 3, 2026 – Aug 31, 2026</span></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Net sales</div><div class=\"num\">$21,925</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Processing fees</div><div class=\"num\">$773</div><div class=\"dlt \">3.5% of sales</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Operating expenses</div><div class=\"num\">$52,137</div></div>",
-  "<div class=\"tile\"><div class=\"lbl\">Estimated profit</div><div class=\"num\">-$30,984</div><div class=\"dlt neg\">-141.3% margin</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Net sales\">Net sales</div><div class=\"num\">$21,925</div><div class=\"dlt\">&nbsp;</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Processing fees\">Processing fees</div><div class=\"num\">$773</div><div class=\"dlt \" title=\"3.5% of sales\">3.5% of sales</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Operating expenses\">Operating expenses</div><div class=\"num\">$52,137</div><div class=\"dlt\">&nbsp;</div></div>",
+  "<div class=\"tile\"><div class=\"lbl\" title=\"Estimated profit\">Estimated profit</div><div class=\"num\">-$30,984</div><div class=\"dlt neg\" title=\"-141.3% margin\">-141.3% margin</div></div>",
   "",
   "<p class=\"card-title\">Monthly profit &amp; loss</p><p class=\"card-sub\">Net sales, costs and estimated profit</p>",
   "<p class=\"card-title\">Monthly P&amp;L table</p><div style=\"height:6px\"></div>",
