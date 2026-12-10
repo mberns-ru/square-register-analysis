@@ -59,12 +59,16 @@ def _numbers(a: Answer, i: int | None = None) -> None:
             st.markdown(f'<p class="card-sub" style="margin:4px 0 2px 0 !important">{T.esc(title)}</p>',
                         unsafe_allow_html=True)
         st.dataframe(_for_display(df), hide_index=True, width="stretch", height=min(38 + 35 * len(df), 320))
-    trace = "<br>".join(T.esc(c) for c in a.calls) or "(no metric calls)"
+    code = [c.split("\n", 1) for c in a.calls if "\n" in c]  # run_python: a title line, then the code it ran
+    trace = "<br>".join(T.esc(c.split("\n", 1)[0]) for c in a.calls) or "(no metric calls)"
     rng = f"Range: {T.esc(a.range_note)}<br>" if a.range_note else ""
     with st.expander(t("How this was calculated"), icon=":material/functions:"):
         st.markdown(f'<div class="trace" style="border:none;margin:0;padding:0">{rng}Calculated with:<br>{trace}<br>'
                     f'Voided transactions excluded; refunds netted against payments. '
                     f'Engine: {T.esc(engine_name(a.engine))}.</div>', unsafe_allow_html=True)
+        for title, src in code:
+            st.caption(title)
+            st.code(src, language="python")
 
 
 VIZ_WORDS = re.compile(r"\b(chart|graph|plot|visual|visuali[sz]e|trend|over time|draw|show me)", re.I)
